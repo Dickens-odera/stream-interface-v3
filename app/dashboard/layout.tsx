@@ -17,7 +17,7 @@ interface DashboardLayoutProps {
 }
 
 const queryClient = new QueryClient();
-
+ 
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <WagmiProvider config={config}>
