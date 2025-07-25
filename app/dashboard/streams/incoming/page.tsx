@@ -68,7 +68,7 @@ export default function IncomingStreams() {
   ];
 
   const handleStreamClick = (stream: typeof incomingStreams[0]) => {
-    router.push(`/stream/${stream.id}`);
+    router.push(`/dashboard/streams/incoming/${stream.id}`);
   };
 
   return (

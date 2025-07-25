@@ -1,4 +1,4 @@
-'use client'
+//'use client'
 
 import { getDefaultConfig } from '@rainbow-me/rainbowkit';
 import {
@@ -7,19 +7,23 @@ import {
   trustWallet,
   okxWallet,
   rabbyWallet,
+  phantomWallet,
+  rainbowWallet
 } from '@rainbow-me/rainbowkit/wallets';
 import {
-  arbitrum,
-  base,
-  bsc,
-  celo,
   linea,
-  polygon,
+  base,
+  celo,
+  arbitrum,
+  bsc,
+  polygon
 } from 'wagmi/chains';
 
+const projectId = process.env.NEXT_PUBLIC_REOWN_PROJECT_ID!
+
 export const config = getDefaultConfig({
-  appName: 'Vesting Streams App',
-  projectId: 'YOUR_PROJECT_ID',
+  appName: 'Ajira Pay Finance',
+  projectId: projectId as string,
   chains: [
     base,
     linea,
@@ -34,11 +38,14 @@ export const config = getDefaultConfig({
       wallets: [
         metaMaskWallet,
         coinbaseWallet,
+        phantomWallet,
         trustWallet,
         okxWallet,
         rabbyWallet,
+        rainbowWallet
       ],
     },
   ],
-  ssr: false,
+  ssr: false, //true for server-side rendering
+  appDescription: "Real-time token streaming and vesting for onchain teams."
 });

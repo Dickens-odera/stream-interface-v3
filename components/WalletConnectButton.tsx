@@ -47,13 +47,11 @@ export function WalletConnectButton() {
         }) => {
           // Note: If your app doesn't use authentication, you
           // can remove all 'authenticationStatus' checks
-          const ready = mounted && authenticationStatus !== 'loading';
+          const ready = mounted;
           const connected =
             ready &&
             account &&
-            chain &&
-            (!authenticationStatus ||
-              authenticationStatus === 'authenticated');
+            chain ;
 
           // Check for terms when connection status changes
           if (connected && account?.address && !pendingConnection) {

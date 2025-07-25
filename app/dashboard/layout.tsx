@@ -7,10 +7,17 @@ import { WalletConnectButton } from '@/components/WalletConnectButton';
 import { WagmiProvider } from 'wagmi';
 import { config } from "@/lib/wagmi";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RainbowKitProvider } from '@rainbow-me/rainbowkit';
+import { RainbowKitProvider, darkTheme } from '@rainbow-me/rainbowkit';
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
+import { RainbowKitSiweNextAuthProvider } from '@rainbow-me/rainbowkit-siwe-next-auth';
+import { SessionProvider } from 'next-auth/react';
+import type { Session } from 'next-auth';
+import dynamic from 'next/dynamic';
+
+
+//const WalletConnectButton = dynamic(() => import('@/components/WalletConnectButton'),{ ssr: false });
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -22,7 +29,18 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
     <WagmiProvider config={config}>
       <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider>
+        <RainbowKitProvider 
+            theme={darkTheme({
+              accentColor: '#7b3fe4',
+              accentColorForeground: 'white',
+              borderRadius: 'small',
+              fontStack: 'system',
+              overlayBlur: 'small',
+          })}
+          //  theme={darkTheme({
+          //     ...darkTheme.accentColors.orange,
+          // })}
+        >
           <TooltipProvider>
             <Toaster />
             <Sonner />

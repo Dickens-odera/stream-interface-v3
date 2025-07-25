@@ -156,10 +156,10 @@ export default function Staking() {
               <Tabs defaultValue="stake" className="space-y-6">
                 <TabsList className="grid w-full grid-cols-2 bg-muted/20">
                   <TabsTrigger value="stake" className="data-[state=active]:bg-gradient-primary data-[state=active]:text-white">
-                    Stake Tokens
+                    Stake
                   </TabsTrigger>
                   <TabsTrigger value="unstake" className="data-[state=active]:bg-gradient-primary data-[state=active]:text-white">
-                    Unstake Tokens
+                    Unstake
                   </TabsTrigger>
                 </TabsList>
 
