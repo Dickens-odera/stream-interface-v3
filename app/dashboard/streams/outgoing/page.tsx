@@ -25,7 +25,7 @@ export default function OutgoingStreams() {
       chainName: "Linea"
     },
     {
-      id: "6", // Added missing id
+      id: "6", 
       direction: "outgoing" as const,
       tokenName: "USDC",
       amount: "800.00",
@@ -34,12 +34,12 @@ export default function OutgoingStreams() {
       timeRemaining: "1h 45m",
       rate: "0.25",
       status: "active" as const,
-      chain: "linea", // Added missing chain
-      createdAt: "2024-01-16", // Added missing createdAt
+      chain: "linea", 
+      createdAt: "2024-01-16", 
       chainName: "Linea"
     },
     {
-      id: "7", // Added missing id
+      id: "7", 
       direction: "outgoing" as const,
       tokenName: "FOXY",
       amount: "2,000.00",
@@ -48,14 +48,14 @@ export default function OutgoingStreams() {
       timeRemaining: "Completed",
       rate: "5.0",
       status: "completed" as const,
-      chain: "linea", // Added missing chain
-      createdAt: "2024-01-14", // Added missing createdAt
+      chain: "linea",
+      createdAt: "2024-01-14",
       chainName: "Linea"
     }
   ];
 
   const handleCreateNewStream = () => {
-    router.push('/new-stream');
+    router.push('/dashboard/streams/create');
   };
 
   const handleStreamClick = (stream: typeof outgoingStreams[0]) => {

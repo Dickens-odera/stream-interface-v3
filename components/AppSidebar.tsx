@@ -38,6 +38,12 @@ const navigationItems = [
     description: "Dashboard overview"
   },
   { 
+    title: "New Stream", 
+    url: "/dashboard/streams/create", 
+    icon: Plus,
+    description: "Create new stream"
+  },
+  { 
     title: "Incoming Streams", 
     url: "/dashboard/streams/incoming", 
     icon: ArrowDownToLine,
@@ -66,12 +72,6 @@ const navigationItems = [
     url: "/dashboard/staking", 
     icon: PiggyBankIcon,
     description: "Stake AJP tokens"
-  },
-  { 
-    title: "New Stream", 
-    url: "/dashboard/streams/create", 
-    icon: Plus,
-    description: "Create new stream"
   },
   { 
     title: "Referral Program", 

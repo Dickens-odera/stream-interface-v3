@@ -1,5 +1,3 @@
-//'use client'
-
 import { getDefaultConfig } from '@rainbow-me/rainbowkit';
 import {
   metaMaskWallet,
@@ -46,6 +44,6 @@ export const config = getDefaultConfig({
       ],
     },
   ],
-  ssr: false, //true for server-side rendering
+  ssr: true, //true for server-side rendering
   appDescription: "Real-time token streaming and vesting for onchain teams."
 });
