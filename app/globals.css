@@ -1,4 +1,5 @@
 @import "./style.css";
+@import '@rainbow-me/rainbowkit/styles.css';
 
 @tailwind base;
 @tailwind components;

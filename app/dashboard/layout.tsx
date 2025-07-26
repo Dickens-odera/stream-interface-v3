@@ -16,9 +16,6 @@ import { SessionProvider } from 'next-auth/react';
 import type { Session } from 'next-auth';
 import dynamic from 'next/dynamic';
 
-
-//const WalletConnectButton = dynamic(() => import('@/components/WalletConnectButton'),{ ssr: false });
-
 interface DashboardLayoutProps {
   children: React.ReactNode;
 }

@@ -23,8 +23,8 @@ export const config = getDefaultConfig({
   appName: 'Ajira Pay Finance',
   projectId: projectId as string,
   chains: [
-    base,
     linea,
+    base,
     arbitrum,
     bsc,
     celo,
