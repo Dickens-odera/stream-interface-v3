@@ -122,7 +122,7 @@ export default function Portfolio() {
                 <div className="flex justify-between items-center">
                   <div>
                     <button 
-                      onClick={() => router.push(`/token/${token.token}`)}
+                      onClick={() => router.push(`/dashboard/portfolio/tokens/${token.token}`)}
                       className="text-left hover:text-primary transition-colors"
                     >
                       <p className="text-2xl font-bold text-foreground">{token.amount}</p>
