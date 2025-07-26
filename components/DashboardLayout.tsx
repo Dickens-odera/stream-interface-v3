@@ -4,6 +4,8 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
 import { Particles } from "./Particles";
 import { WalletConnectButton } from './WalletConnectButton';
+import { WalletConnectButtonAuth } from "./WalletConnectButtonAuth";
+import { WalletConnectButtonAuthImprovised } from "./WalletConnectButtonAuthImprovised";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -33,6 +35,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             {/* Wallet connection */}
             <div className="flex items-center gap-4">
               <WalletConnectButton />
+              {/* <WalletConnectButtonAuth /> */}
+              {/* <WalletConnectButtonAuthImprovised /> */}
             </div>
           </header>
 

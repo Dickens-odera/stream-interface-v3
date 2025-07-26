@@ -15,7 +15,9 @@ import { RainbowKitSiweNextAuthProvider } from '@rainbow-me/rainbowkit-siwe-next
 import { SessionProvider } from 'next-auth/react';
 import type { Session } from 'next-auth';
 import dynamic from 'next/dynamic';
-
+import { Providers } from "../providers";
+import { WalletConnectButtonAuth } from "@/components/WalletConnectButtonAuth";
+import { WalletConnectButtonAuthImprovised } from "@/components/WalletConnectButtonAuthImprovised";
 interface DashboardLayoutProps {
   children: React.ReactNode;
 }
@@ -24,23 +26,7 @@ const queryClient = new QueryClient();
  
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
-    <WagmiProvider config={config}>
-      <QueryClientProvider client={queryClient}>
-        <RainbowKitProvider 
-            theme={darkTheme({
-              accentColor: '#7b3fe4',
-              accentColorForeground: 'white',
-              borderRadius: 'small',
-              fontStack: 'system',
-              overlayBlur: 'small',
-          })}
-          //  theme={darkTheme({
-          //     ...darkTheme.accentColors.orange,
-          // })}
-        >
-          <TooltipProvider>
-            <Toaster />
-            <Sonner />
+      <Providers>
             <SidebarProvider>
             <div className="min-h-screen flex w-full bg-background relative overflow-hidden">
               {/* Cosmic background particles */}
@@ -63,6 +49,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
                   {/* Wallet connection */}
                   <div className="flex items-center gap-4">
                     <WalletConnectButton />
+                    {/* <WalletConnectButtonAuthImprovised/> */}
+                    {/* <WalletConnectButtonAuth/> */}
                   </div>
                 </header>
 
@@ -73,9 +61,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </div>
             </div>
           </SidebarProvider>
-          </TooltipProvider>
-        </RainbowKitProvider>
-      </QueryClientProvider>
-    </WagmiProvider>
+  </Providers>
+
   );
 }
