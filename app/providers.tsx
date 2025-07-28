@@ -32,7 +32,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
                 <TooltipProvider>
                     <Toaster />
                     <Sonner />
-                    {children}
+                     {children}
                 </TooltipProvider>
             </RainbowKitProvider>
           </RainbowKitSiweNextAuthProvider>

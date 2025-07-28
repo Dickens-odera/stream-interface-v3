@@ -4,30 +4,19 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { Particles } from "@/components/Particles";
 import { WalletConnectButton } from '@/components/WalletConnectButton';
-import { WagmiProvider } from 'wagmi';
-import { config } from "@/lib/wagmi";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { RainbowKitProvider, darkTheme } from '@rainbow-me/rainbowkit';
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { RainbowKitSiweNextAuthProvider } from '@rainbow-me/rainbowkit-siwe-next-auth';
-import { SessionProvider } from 'next-auth/react';
-import type { Session } from 'next-auth';
-import dynamic from 'next/dynamic';
 import { Providers } from "../providers";
 import { WalletConnectButtonAuth } from "@/components/WalletConnectButtonAuth";
 import { WalletConnectButtonAuthImprovised } from "@/components/WalletConnectButtonAuthImprovised";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 interface DashboardLayoutProps {
   children: React.ReactNode;
 }
-
-const queryClient = new QueryClient();
  
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
       <Providers>
-            <SidebarProvider>
+        <ProtectedRoute>
+          <SidebarProvider>
             <div className="min-h-screen flex w-full bg-background relative overflow-hidden">
               {/* Cosmic background particles */}
               <Particles />
@@ -61,6 +50,7 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
               </div>
             </div>
           </SidebarProvider>
+        </ProtectedRoute>
   </Providers>
 
   );
