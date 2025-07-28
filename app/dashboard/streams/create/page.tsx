@@ -34,9 +34,11 @@ export default function NewStream() {
     setSelectedChainId(chain)
 
     const tokens = getTokens(chain);
-    
+
     setTokens(tokens)
+
     setSelectedToken(tokens[0])
+    
     setSelectedTokenAddress(tokens[0].id)
 
   },[setSelectedChainId, setTokens, setSelectedTokenAddress, setSelectedToken])
@@ -48,7 +50,7 @@ export default function NewStream() {
 
     const chainAssets = getTokens(selectedChainId);
 
-    const token = chainAssets.find((token) => token.id == value)
+    const token = chainAssets.find((token) => token.id.toLowerCase() == value.toLowerCase())
 
     if(token != undefined){
       setSelectedToken(token)
