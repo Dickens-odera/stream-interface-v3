@@ -11,3 +11,43 @@ export const KAVA_MAINNET_ID: number = 2222;
 export const KAVA_TESTNET_ID: number = 2221;
 export const CELO_MAINNET_ID: number = 42220;
 export const BASE_MAINNET_CHAIN_ID: number = 8453;
+
+export interface ChainProps{
+     id: number;
+     name: string;
+     logoUri?: string,
+     isActive: boolean
+}
+
+export const SUPPORTED_CHAINS: ChainProps[] = [
+    {
+        id: CELO_MAINNET_ID,
+        name: 'Celo',
+        isActive: true 
+    },
+    {
+        id: LINEA_MAINNET_ID,
+        name: "Linea",
+        isActive: true
+    },
+    {
+        id: POLYGON_MAINNET_ID,
+        name: "Polygon",
+        isActive: true
+    },
+    {
+        id: BSC_MAINNET_ID,
+        name: 'Binance Smart Chain',
+        isActive: true
+    },
+    {
+        id: BASE_MAINNET_CHAIN_ID,
+        name: "Base",
+        isActive: true
+    },
+    {
+        id: ARBITRUM_MAINNET_ID,
+        name: "Arbitrum One",
+        isActive: true
+    }
+]

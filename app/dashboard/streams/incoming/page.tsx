@@ -1,13 +1,46 @@
 'use client'
 
+import { useEffect, useState } from "react";
 import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
 import { ArrowDownToLine, DollarSign, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { getIncomingStreams, getOutgoingStreams, IncomingStreamData } from "@/graphql/stream";
+import { useChainId,useAccount } from "wagmi";
 
 export default function IncomingStreams() {
   const router = useRouter();
+  const chainId = useChainId()
+  const {address} = useAccount();
   
+  const [incomingStreamData, setIncomingStreamData] = useState<IncomingStreamData[]>([])
+  const [outgoingStreamData, setOutgoingStreamData] = useState<IncomingStreamData[]>([])
+
+  const getIncomingStreamsData = async() =>{
+      if(!chainId || !address) return;
+
+      const streams = await getIncomingStreams(chainId, address as `0x${string}`)
+      setIncomingStreamData(streams)
+  }
+
+  const getOutgoingStreamsData = async() =>{
+    if(!chainId || !address) return;
+
+      const streams = await getOutgoingStreams(chainId, address as `0x${string}`)
+      setOutgoingStreamData(streams)
+  }
+
+  useEffect(()=>{
+    getIncomingStreamsData();
+  },[chainId, address])
+
+  useEffect(()=>{
+    getOutgoingStreamsData();
+  },[chainId, address])
+
+  console.log(`Incoming Streams ${incomingStreamData.length}`)
+  console.log(outgoingStreamData[0].token)
+
   const incomingStreams = [
     {
       id: "1",

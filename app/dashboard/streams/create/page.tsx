@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,9 +8,49 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowRight, Calendar, DollarSign, Settings, Zap } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { useChainId } from "wagmi";
+import { isAddress } from "ethers";
+import { BigNumber } from "@ethersproject/bignumber";
+import { getTokens, TokenItem } from "@/helpers/tokens";
+import { SUPPORTED_CHAINS } from "@/lib/constants/chains"
+import Image from "next/image";
 
 export default function NewStream() {
   const [streamType, setStreamType] = useState<"payment" | "vesting" | "salary">("payment");
+  const activeChainId = useChainId()
+  const [selectedChainId, setSelectedChainId] = useState<number>(activeChainId)
+  const [tokens, setTokens] = useState<TokenItem[]>(getTokens(selectedChainId))
+
+  const [recipient, setRecipient ] = useState<string>("")
+  const [amount, setAmount] = useState<BigNumber>(BigNumber.from(0))
+  const [token, setSelectedToken] = useState<TokenItem|null>(tokens[0])
+  const [selectedTokenAddress, setSelectedTokenAddress] = useState<string>("")
+
+  const handleChainSelection = useCallback((value:string) =>{
+    if(!value) return;
+
+    const chain = parseInt(value)
+    setSelectedChainId(chain)
+
+    const tokens = getTokens(chain);
+    setTokens(tokens)
+
+  },[setSelectedChainId, setTokens])
+
+  const handleAssetSelection = useCallback((value: string) =>{
+    if(!value) return;
+
+    setSelectedTokenAddress(value)
+
+    const chainAssets = getTokens(selectedChainId);
+
+    const token = chainAssets.find((token) => token.id == value)
+
+    if(token != undefined){
+      setSelectedToken(token)
+    }
+  },[selectedChainId, setSelectedTokenAddress, setSelectedToken])
 
   return (
     <div className="space-y-8">
@@ -48,25 +88,33 @@ export default function NewStream() {
             
             <button
               onClick={() => setStreamType("vesting")}
+              disabled
               className={`p-4 rounded-lg border transition-all duration-300 text-left ${
                 streamType === "vesting" 
                   ? "border-primary bg-primary/10 shadow-glow" 
                   : "border-border/50 hover:border-primary/50"
               }`}
             >
-              <h3 className="font-semibold text-foreground mb-2">Token Vesting</h3>
+             <div className="flex flex-row justify-between">
+                <h3 className="font-semibold text-foreground mb-2">Token Vesting</h3>
+                <Badge className="bg-gradient-cosmic">Comming Soon</Badge>
+              </div>
               <p className="text-sm text-muted-foreground">Create vesting schedules with cliffs</p>
             </button>
             
             <button
               onClick={() => setStreamType("salary")}
+              disabled
               className={`p-4 rounded-lg border transition-all duration-300 text-left ${
                 streamType === "salary" 
                   ? "border-primary bg-primary/10 shadow-glow" 
                   : "border-border/50 hover:border-primary/50"
               }`}
             >
-              <h3 className="font-semibold text-foreground mb-2">Recurring Salary</h3>
+               <div className="flex flex-row justify-between">
+                <h3 className="font-semibold text-foreground mb-2">Recurring Salary</h3>
+                <Badge className="bg-gradient-cosmic">Comming Soon</Badge>
+              </div>
               <p className="text-sm text-muted-foreground">Set up continuous salary payments</p>
             </button>
           </div>
@@ -89,39 +137,45 @@ export default function NewStream() {
               <Input 
                 id="recipient"
                 placeholder="0x742d35cc6abf4f1a..." 
+                onChange={(e) => setRecipient(e.target.value)}
                 className="bg-muted/20 border-border/50 focus:border-primary"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="token" className="text-foreground">Token</Label>
-                <Select>
+            <div className="space-y-2">
+                <Label htmlFor="chain" className="text-foreground">Chain</Label>
+                <Select onValueChange={(e) => handleChainSelection(e)}>
                   <SelectTrigger className="bg-muted/20 border-border/50">
-                    <SelectValue placeholder="Select token" />
+                    <SelectValue placeholder="Select chain" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="usdc">USDC</SelectItem>
-                    <SelectItem value="eth">ETH</SelectItem>
-                    <SelectItem value="matic">MATIC</SelectItem>
-                    <SelectItem value="avax">AVAX</SelectItem>
+                    {
+                      SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) =>(
+                        <SelectItem value={chain.id.toString()}>{chain.name}</SelectItem>
+                      ))
+                    }
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="chain" className="text-foreground">Chain</Label>
-                <Select>
+                <Label htmlFor="token" className="text-foreground">Token</Label>
+                <Select onValueChange={(e) => handleAssetSelection(e)}>
                   <SelectTrigger className="bg-muted/20 border-border/50">
-                    <SelectValue placeholder="Select chain" />
+                    <SelectValue placeholder="Select token" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="base">Base</SelectItem>
-                    <SelectItem value="arbitrum">Arbitrum</SelectItem>
-                    <SelectItem value="optimism">Optimism</SelectItem>
-                    <SelectItem value="avalanche">Avalanche</SelectItem>
-                    <SelectItem value="celo">Celo</SelectItem>
-                    <SelectItem value="linea">Linea</SelectItem>
+                    {
+                      tokens.map((token) =>(
+                        <SelectItem value={token.id}>
+                          <div className="flex flex-row items-start gap-2">
+                            <Image src={token.image} alt="tokenLogo" width={25} height={25} className="rounded-full"/>
+                            {token.text}
+                          </div>
+                        </SelectItem>
+                      ))
+                    }
                   </SelectContent>
                 </Select>
               </div>
@@ -133,6 +187,7 @@ export default function NewStream() {
                 id="amount"
                 placeholder="1000.00" 
                 type="number"
+                onChange={(e) => setAmount(BigNumber.from(e.target.value))}
                 className="bg-muted/20 border-border/50 focus:border-primary"
               />
             </div>
@@ -141,6 +196,7 @@ export default function NewStream() {
               <Label htmlFor="description" className="text-foreground">Description (Optional)</Label>
               <Textarea 
                 id="description"
+                onChange={(e) =>{}}
                 placeholder="Payment for services rendered..."
                 className="bg-muted/20 border-border/50 focus:border-primary resize-none"
                 rows={3}
@@ -169,7 +225,16 @@ export default function NewStream() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="duration" className="text-foreground">Duration</Label>
+                <Label htmlFor="startDate" className="text-foreground">End Date</Label>
+                <Input 
+                  id="endDate"
+                  type="datetime-local"
+                  className="bg-muted/20 border-border/50 focus:border-primary"
+                />
+              </div>
+
+              {/* <div className="space-y-2">
+                <Label htmlFor="duration" className="text-foreground">End Date</Label>
                 <Select>
                   <SelectTrigger className="bg-muted/20 border-border/50">
                     <SelectValue placeholder="Select duration" />
@@ -182,7 +247,7 @@ export default function NewStream() {
                     <SelectItem value="custom">Custom</SelectItem>
                   </SelectContent>
                 </Select>
-              </div>
+              </div> */}
             </div>
 
             {streamType === "vesting" && (
