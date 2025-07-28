@@ -34,9 +34,12 @@ export default function NewStream() {
     setSelectedChainId(chain)
 
     const tokens = getTokens(chain);
+    
     setTokens(tokens)
+    setSelectedToken(tokens[0])
+    setSelectedTokenAddress(tokens[0].id)
 
-  },[setSelectedChainId, setTokens])
+  },[setSelectedChainId, setTokens, setSelectedTokenAddress, setSelectedToken])
 
   const handleAssetSelection = useCallback((value: string) =>{
     if(!value) return;
