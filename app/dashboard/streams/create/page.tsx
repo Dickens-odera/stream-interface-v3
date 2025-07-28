@@ -38,7 +38,7 @@ export default function NewStream() {
     setTokens(tokens)
 
     setSelectedToken(tokens[0])
-    
+
     setSelectedTokenAddress(tokens[0].id)
 
   },[setSelectedChainId, setTokens, setSelectedTokenAddress, setSelectedToken])
@@ -102,7 +102,7 @@ export default function NewStream() {
             >
              <div className="flex flex-row justify-between">
                 <h3 className="font-semibold text-foreground mb-2">Token Vesting</h3>
-                <Badge className="bg-gradient-cosmic">Comming Soon</Badge>
+                <Badge className="bg-gradient-cosmic">Coming Soon</Badge>
               </div>
               <p className="text-sm text-muted-foreground">Create vesting schedules with cliffs</p>
             </button>
@@ -118,7 +118,7 @@ export default function NewStream() {
             >
                <div className="flex flex-row justify-between">
                 <h3 className="font-semibold text-foreground mb-2">Recurring Salary</h3>
-                <Badge className="bg-gradient-cosmic">Comming Soon</Badge>
+                <Badge className="bg-gradient-cosmic">Coming Soon</Badge>
               </div>
               <p className="text-sm text-muted-foreground">Set up continuous salary payments</p>
             </button>
