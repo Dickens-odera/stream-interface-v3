@@ -2,14 +2,14 @@ import { NextAuthOptions } from 'next-auth';
 import { getCsrfToken } from 'next-auth/react';
 import { SiweMessage } from 'siwe';
 import CredentialsProvider from 'next-auth/providers/credentials';
-
+ 
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
       name: 'Ethereum',
       credentials: {
         message: {
-          label: 'Message',
+          label: 'Message',      
           type: 'text',
           placeholder: '0x0',
         },

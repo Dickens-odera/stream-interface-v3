@@ -1,0 +1,20 @@
+import { format, render, cancel, register } from 'timeago.js';
+
+export const transformDate = (timestamp: any) => {
+    var a = new Date(timestamp * 1000);
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var year = a.getFullYear();
+    var month = months[a.getMonth()];
+    var date = a.getDate();
+    var hour = a.getHours();
+    var min = a.getMinutes();
+    var sec = a.getSeconds();
+    var time = date + ' ' + month + ' ' + year + ' ' + hour + ':' + min + ':' + sec ;
+    return time;
+}
+
+export const formatDate = (timeStamp: any) => {
+ const unixTimestamp = timeStamp * 1000
+ const duration = format(unixTimestamp)
+ return duration.toString()
+}
