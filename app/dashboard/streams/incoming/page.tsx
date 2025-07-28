@@ -38,9 +38,6 @@ export default function IncomingStreams() {
     getOutgoingStreamsData();
   },[chainId, address])
 
-  console.log(`Incoming Streams ${incomingStreamData.length}`)
-  console.log(outgoingStreamData[0].token)
-
   const incomingStreams = [
     {
       id: "1",
