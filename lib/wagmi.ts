@@ -6,7 +6,11 @@ import {
   okxWallet,
   rabbyWallet,
   phantomWallet,
-  rainbowWallet
+  rainbowWallet,
+  binanceWallet,
+  bybitWallet,
+  bitgetWallet,
+  frameWallet
 } from '@rainbow-me/rainbowkit/wallets';
 import {
   linea,
@@ -32,15 +36,18 @@ export const config = getDefaultConfig({
   ],
   wallets: [
     {
-      groupName: 'Popular',
+      groupName: 'Recommended',
       wallets: [
         metaMaskWallet,
+        binanceWallet,
+        bybitWallet,
         coinbaseWallet,
+        bitgetWallet,
         phantomWallet,
         trustWallet,
         okxWallet,
         rabbyWallet,
-        rainbowWallet
+        frameWallet
       ],
     },
   ],

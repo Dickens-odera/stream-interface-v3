@@ -130,6 +130,7 @@ const TOKENS: TokenMap = {
     { value: "0x2C1b868d6596a18e32E61B901E4060C872647b6C", decimals: 18, image: "", id: "WETH", text: "WETH"}
   ],
   [LINEA_MAINNET_ID]: [
+    //TODO Fetch additional Linea tokens here -> https://raw.githubusercontent.com/RamsesExchange/ramses-assets/refs/heads/main/blockchains/linea/tokenlist.json
     { value: "0xA219439258ca9da29E9Cc4cE5596924745e12B93", decimals: 6, image: "", id: "USDT", text: "USDT"},
     { value: "0x176211869cA2b568f2A7D4EE941E073a821EE1ff", decimals: 6, image: "", id: "USDC", text: "USDC"},
     { value: "0x5B16228B94b68C7cE33AF2ACc5663eBdE4dCFA2d", decimals: 18, image: "", id: "LINK", text: "LINK"},
@@ -146,6 +147,11 @@ const TOKENS: TokenMap = {
     { value: "0x43E8809ea748EFf3204ee01F08872F063e44065f", decimals: 18, image: "", id: "MENDI", text: "MENDI"},
     { value: "0x808d7c71ad2ba3FA531b068a2417C63106BC0949", decimals: 18, image: "", id: "STG", text: "STG"},
     { value: "0x1a51b19CE03dbE0Cb44C1528E34a7EDD7771E9Af", decimals: 18, image: "", id: "LYNX", text: "LYNX"},
+    //{ value: "0x5fbdf89403270a1846f5ae7d113a989f850d1566", decimals: 18, image: "", id: "FOXY", text: "FOXY"}
+    //{ value: "0x82cc61354d78b846016b559e3ccd766fa7e793d5", decimals: 18, image: "", id: "LINDA", text: "LINDA"},
+    //{ value: "0xacb54d07ca167934f57f829bee2cc665e1a5ebef", decimals: 18, image: "", id: "CROAK", text: "CROAk"},
+    //{ value: "0xb1afd04774c02ae84692619448b08ba79f19b1ff", decimals: 18, image: "", id: "frxETH", text: "frxETH"},
+    //{ value: "0xb5bedd42000b71fdde22d3ee8a79bd49a568fc8f", decimals: 18, image: "", id: "wstETH", text: "wstETH"}
     // { value: "0x9201f3b9DfAB7C13Cd659ac5695D12D605B5F1e6", decimals: 18, image: "", id: "ECP", text: "ECP"},
     // { value: "0x0B1A02A7309dFbfAD1Cd4adC096582C87e8A3Ac1", decimals: 18, image: "", id: "HZN", text: "HZN"},
   ],
