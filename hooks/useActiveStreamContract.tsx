@@ -320,6 +320,89 @@ export function useActiveStreamContract()  {
     return [activeStreamContract, activeStreamContractAbi];
 }
 
+export const useActiveStreamContractByChainId = (chainId: number) =>{
+      const [activeStreamContract, setActiveStreamContract] = useState<string>("");
+    const [activeStreamContractAbi, setActiveStreamContractAbi] = useState<any>();
+
+    useEffect(( ) => {
+        if(!chainId){
+            return;
+        }
+        
+        switch(chainId as AjiraPayChainId){
+            case BASE_MAINNET_CHAIN_ID:
+              setActiveStreamContract(BASE_MAINNET_STREAM_CONTRACT_ADDRESS);
+              setActiveStreamContractAbi(BASE_MAINNET_V2_STREAM_CONTRACT_ABI);
+              break;
+            case ARBITRUM_MAINNET_ID:
+                setActiveStreamContract(ARBITRUM_ONE_MAINNET_V2_STREAM_CONTRACT_ADDRESS);
+                setActiveStreamContractAbi(ARBITRUM_ONE_MAINNET_V2_STREAM_CONTRACT_ABI);
+                break;
+            case KAVA_MAINNET_ID:
+                setActiveStreamContract(STREAM_VAULT_ADDRESS_KAVA_MAINNET_V1);
+                setActiveStreamContractAbi(KAVA_MAINNET_STREAM_VAULT_V1_ABI)
+                break;
+            case KAVA_TESTNET_ID:
+                setActiveStreamContract(KAVA_EVM_TESTNET_STREAM_VAULT_V5);
+                setActiveStreamContractAbi(KAVA_EVM_TESTNET_STREAM_VAULT_V5_CONTRACT_ABI)
+                break;
+            case POLYGON_MAINNET_ID:
+                setActiveStreamContract(POLYGON_POS_MAINNET_V2_STREAM_CONTRACT_ADDRESS);
+                setActiveStreamContractAbi(POLYGON_POS_MAINNET_V2_STREAM_CONTRACT_ABI)
+                break;
+            case OPTIMISM_MAINNET_ID:
+                setActiveStreamContract(STREAM_ADDRESS_OPTIMISM_MAINNET);
+                //setActiveStreamContractAbi(OPTIMISM_MAINNET_STREAM_ABI)
+                break;
+            case ETHEREUM_MAINNET_ID:
+                setActiveStreamContract(STREAM_ADDRESS_ETHEREUM_MAINNET);
+                //setActiveStreamContractAbi(ETHEREUM_MAINNET_STREAM_ABI)
+                break;
+            case CELO_MAINNET_ID:
+                setActiveStreamContract(CELO_MAINNET_V2_STREAM_CONTRACT_ADDRESS); //
+                setActiveStreamContractAbi(CELO_MAINNET_V2_STREAM_CONTRACT_ABI)
+                break;
+                
+            case BSC_TESTNET_ID:
+              setActiveStreamContract(STREAM_ADDRESS_BSC_TESTNET_PROXY)
+              setActiveStreamContractAbi(BSC_TESTNET_STREAM_IMPLEMENTATION_ABI)
+              break;
+            case LINEA_TESTNET_ID:
+              //v1
+              // setActiveStreamContract(LINEA_TESTNET_V1_STREAM_VAULT_ADDRESS)
+              // setActiveStreamContractAbi(LINEA_TESTNET_V1_STREAM_VAULT_ABI)
+
+              //v2 migartions
+              setActiveStreamContract(LINEA_GOERLI_MIGRATED_STREAM_CONTRACT_ADDRESS)
+              setActiveStreamContractAbi(LINEA_GOERLI_MIGRATED_STREAM_CONTRACT_ABI)
+
+              break;
+            case LINEA_MAINNET_ID:
+              // setActiveStreamContract(LINEA_MAINNET_V1_STREAM_VAULT_ADDRESS)
+              // setActiveStreamContractAbi(LINEA_MAINNET_V1_STREAM_VAULT_ABI)
+
+              //v2
+              //LINEA_MAINNET_MIGRATED_STREAM_CONTRACT_ADDRESS
+              //LINEA_MAINNET_MIGRATED_STREAM_CONTRACT_ABI
+              setActiveStreamContract(LINEA_MAINNET_MIGRATED_STREAM_CONTRACT_ADDRESS)
+              setActiveStreamContractAbi(LINEA_MAINNET_MIGRATED_STREAM_CONTRACT_ABI)
+
+              break;
+            
+            case BSC_MAINNET_ID:
+              setActiveStreamContract(BSC_MAINNET_V2_STREAM_CONTRACT_ADDRESS)
+              setActiveStreamContractAbi(BSC_MAINNET_V2_STREAM_CONTRACT_ABI)
+              break;
+            default:
+                setActiveStreamContract(STREAM_VAULT_ADDRESS_KAVA_MAINNET_V1);
+                //setActiveStreamContractAbi(AJIRA_PAY_STREAM_ABI)
+        }
+        
+    },[chainId, activeStreamContract, setActiveStreamContract, setActiveStreamContractAbi, activeStreamContractAbi])
+
+    return [activeStreamContract, activeStreamContractAbi];
+}
+
 export function useContractWrite(abi: ContractInterface, contractAddress?: string): Contract {
     const chainId  = useChainId()
 

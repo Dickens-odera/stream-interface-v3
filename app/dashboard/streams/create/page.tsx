@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,12 +9,26 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { ArrowRight, Calendar, DollarSign, Settings, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { useChainId } from "wagmi";
+import { 
+  useChainId, 
+  useReadContract, 
+  useWriteContract, 
+  useWaitForTransactionReceipt, 
+  type BaseError, 
+  useAccount
+} from "wagmi";
 import { isAddress } from "ethers";
 import { BigNumber } from "@ethersproject/bignumber";
 import { getTokens, TokenItem } from "@/helpers/tokens";
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains"
 import Image from "next/image";
+import { useActiveStreamContract, useActiveStreamContractByChainId, useContract } from "@/hooks/useActiveStreamContract";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { toast } from "sonner";
+import { Zero } from "@ethersproject/constants";
+import { Contract, ContractInterface } from "@ethersproject/contracts";
+import erc20ABI from "@/lib/constants/abis/erc20";
+import { bigNumberToHumanFormat } from "@/lib/utils";
 
 export default function NewStream() {
   const [streamType, setStreamType] = useState<"payment" | "vesting" | "salary">("payment");
@@ -23,9 +37,34 @@ export default function NewStream() {
   const [tokens, setTokens] = useState<TokenItem[]>(getTokens(selectedChainId))
 
   const [recipient, setRecipient ] = useState<string>("")
-  const [amount, setAmount] = useState<BigNumber>(BigNumber.from(0))
+  const [amount, setAmount] = useState<string>("")
   const [token, setSelectedToken] = useState<TokenItem|null>(tokens[0])
   const [selectedTokenAddress, setSelectedTokenAddress] = useState<string>("")
+  const [description, setDescription] = useState<string>("")
+
+  const [startDate, setStartDate] = useState<string>("")
+  const [endDate, setEndDate] = useState<string>("")
+
+  const [tokenAllowance, setTokenAllowance] = useState<BigNumber>(Zero);
+  const [tokenBalance, setTokenBalance] = useState<string>("0");
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const [activeStreamContract, activeStreamContractAbi] = useActiveStreamContractByChainId(selectedChainId)
+  const {address: currentUserAddress} = useAccount()
+
+  const erc20ContractInterface: Contract = useContract(false, erc20ABI, token?.value)
+
+  const { 
+      data: hash,
+      error,
+      isPending, 
+      writeContract 
+  } = useWriteContract()
+
+  const humanTokenBalance = useCallback((): string => {
+      return token ? bigNumberToHumanFormat(tokenBalance, token?.decimals) : "";
+  }, [token, tokenBalance]);
 
   const handleChainSelection = useCallback((value:string) =>{
     if(!value) return;
@@ -41,7 +80,7 @@ export default function NewStream() {
 
     setSelectedTokenAddress(tokens[0].id)
 
-  },[setSelectedChainId, setTokens, setSelectedTokenAddress, setSelectedToken])
+  },[])
 
   const handleAssetSelection = useCallback((value: string) =>{
     if(!value) return;
@@ -55,7 +94,154 @@ export default function NewStream() {
     if(token != undefined){
       setSelectedToken(token)
     }
-  },[selectedChainId, setSelectedTokenAddress, setSelectedToken])
+  },[selectedChainId])
+
+  const validateForm = useCallback((): boolean => {
+      const newErrors: Record<string, string> = {};
+
+      if (!recipient || !isAddress(recipient)) {
+        newErrors.recipient = "Please enter a valid Ethereum address";
+      }
+
+      if (!amount || parseFloat(amount) <= 0) {
+        newErrors.amount = "Please enter a valid amount greater than 0";
+      }
+
+      if (!token) {
+        newErrors.token = "Please select a token";
+      }
+
+      if (!startDate) {
+        newErrors.startDate = "Please select a start date";
+      }
+
+      if (!endDate) {
+        newErrors.endDate = "Please select an end date";
+      }
+
+      if (startDate && endDate && new Date(startDate) >= new Date(endDate)) {
+        newErrors.endDate = "End date must be after start date";
+      }
+
+      if (startDate && new Date(startDate) <= new Date()) {
+        newErrors.startDate = "Start date must be in the future";
+      }
+
+      setErrors(newErrors);
+      return Object.keys(newErrors).length === 0;
+  }, [recipient, amount, token, startDate, endDate]);
+
+  const getStreamRates = useMemo(() => {
+      if (!amount || !startDate || !endDate || !token) {
+        return { perSecond: "0", perHour: "0", perDay: "0" };
+      }
+
+      const start = new Date(startDate).getTime();
+      const end = new Date(endDate).getTime();
+      const durationSeconds = (end - start) / 1000;
+
+      if (durationSeconds <= 0) return { perSecond: "0", perHour: "0", perDay: "0" };
+
+      const totalAmount = parseFloat(amount);
+      const perSecond = totalAmount / durationSeconds;
+      const perHour = perSecond * 3600;
+      const perDay = perSecond * 86400;
+
+      return {
+        perSecond: perSecond.toFixed(6),
+        perHour: perHour.toFixed(4),
+        perDay: perDay.toFixed(2)
+      };
+  }, [amount, startDate, endDate, token]);
+
+  const handleSaveDraft = useCallback(() => {
+      const draftData = {
+        recipient,
+        amount,
+        token,
+        description,
+        startDate,
+        endDate,
+        streamType,
+        chainId: selectedChainId,
+      };
+
+      localStorage.setItem('streamDraft', JSON.stringify(draftData));
+    toast.success("Draft saved successfully!");
+  }, [recipient, amount, token, description, startDate, endDate, streamType, selectedChainId]);
+
+  const saveStreamToDraft = () =>{
+
+  }
+
+  const calculateSafeStreamDeposit = useCallback((streamAmountBn: BigNumber, totalSeconds: BigNumber): BigNumber => {
+    let deposit: BigNumber;
+    if(streamAmountBn <= BigNumber.from('0') || 
+        totalSeconds <= BigNumber.from('0') || 
+        totalSeconds == undefined || 
+          streamAmountBn == undefined)
+      {
+          deposit = BigNumber.from('0')
+      }else{
+          deposit = streamAmountBn.sub(streamAmountBn > BigNumber.from('0') ? streamAmountBn.mod(totalSeconds) : BigNumber.from('0'));
+      }
+      return deposit
+  },[])
+    
+    const streamStartTime: BigNumber = BigNumber.from(Math.floor(startDate ? new Date(startDate).getTime() / 1000 : 0));
+    const streamStopTime: BigNumber = BigNumber.from(Math.floor(endDate ? new Date(endDate).getTime() / 1000: 0));
+    const totalSeconds: BigNumber = streamStopTime.sub(streamStartTime);
+    const streamAmountBn: BigNumber = BigNumber.from(amount ? amount: 0);
+
+    const streamDeposit = calculateSafeStreamDeposit(streamAmountBn, totalSeconds)
+  
+    const createStream = () =>{
+      if (!validateForm()) {
+        toast.error("Please fix the form errors before proceeding");
+        return;
+      }
+    }
+
+    const { isLoading: isConfirming, isSuccess: isConfirmed } = 
+      useWaitForTransactionReceipt({ 
+        hash, 
+    }) 
+
+    useEffect(() => {    
+      const controller: AbortController = new AbortController();
+  
+      async function getTokenInfo(): Promise<void> {
+        if(!activeChainId || !currentUserAddress) { return };
+  
+        if(!token || token == undefined){return;}
+              
+        try{
+          const newTokenBalance: string = await erc20ContractInterface.balanceOf(currentUserAddress);
+  
+          if (controller.signal.aborted) {return;}
+          
+          setTokenBalance(newTokenBalance);
+  
+          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, activeStreamContract);
+  
+          if (controller.signal.aborted) {
+              return;
+          }
+                  
+          setTokenAllowance(newTokenAllowance);
+        }catch(error){
+          if (!controller.signal.aborted) {
+            console.error("Error while reading token info", error);
+          }
+        }
+  
+      }
+      void getTokenInfo()
+  
+    return () => {
+        controller.abort();
+      };
+  }, [activeChainId, currentUserAddress, erc20ContractInterface, activeStreamContract, token]);
 
   return (
     <div className="space-y-8">
@@ -143,6 +329,7 @@ export default function NewStream() {
                 id="recipient"
                 placeholder="0x742d35cc6abf4f1a..." 
                 onChange={(e) => setRecipient(e.target.value)}
+                value={recipient}
                 className="bg-muted/20 border-border/50 focus:border-primary"
               />
             </div>
@@ -150,16 +337,22 @@ export default function NewStream() {
             <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
                 <Label htmlFor="chain" className="text-foreground">Chain</Label>
-                <Select onValueChange={(e) => handleChainSelection(e)}>
+                <Select onValueChange={(e) => handleChainSelection(e)} defaultValue={selectedChainId.toString()}>
                   <SelectTrigger className="bg-muted/20 border-border/50">
                     <SelectValue placeholder="Select chain" />
                   </SelectTrigger>
                   <SelectContent>
                     {
                       SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) =>(
-                        <SelectItem value={chain.id.toString()}>
+                        <SelectItem key={chain.id} value={chain.id.toString()}>
                           <div className="flex flex-row items-start gap-2">
-                            <Image src={chain.logoUri as string} alt="chainLogo" width={25} height={25} className="rounded-full"/>
+                            <Image 
+                                src={chain.logoUri as string} 
+                                alt="chainLogo" 
+                                width={25} 
+                                height={25} 
+                                className="rounded-full"
+                            />
                               {chain.name}
                           </div>
                         </SelectItem>
@@ -178,9 +371,15 @@ export default function NewStream() {
                   <SelectContent>
                     {
                       tokens.map((token) =>(
-                        <SelectItem value={token.id}>
+                        <SelectItem key={token.id} value={token.id}>
                           <div className="flex flex-row items-start gap-2">
-                            <Image src={token.image} alt="tokenLogo" width={25} height={25} className="rounded-full"/>
+                            <Image 
+                              src={token.image} 
+                              alt="tokenLogo" 
+                              width={25} 
+                              height={25} 
+                              className="rounded-full"
+                          />
                             {token.text}
                           </div>
                         </SelectItem>
@@ -188,6 +387,12 @@ export default function NewStream() {
                     }
                   </SelectContent>
                 </Select>
+                <div className="flex flex-row justify-between">
+                  <small>Balance:</small> 
+                  <small>
+                    {humanTokenBalance()} {token?.text}
+                  </small>
+                </div>
               </div>
             </div>
 
@@ -197,7 +402,7 @@ export default function NewStream() {
                 id="amount"
                 placeholder="1000.00" 
                 type="number"
-                onChange={(e) => setAmount(BigNumber.from(e.target.value))}
+                onChange={(e) => setAmount(e.target.value)}
                 className="bg-muted/20 border-border/50 focus:border-primary"
               />
             </div>
@@ -206,7 +411,8 @@ export default function NewStream() {
               <Label htmlFor="description" className="text-foreground">Description (Optional)</Label>
               <Textarea 
                 id="description"
-                onChange={(e) =>{}}
+                onChange={(e) => setDescription(e.target.value)}
+                value={description}
                 placeholder="Payment for services rendered..."
                 className="bg-muted/20 border-border/50 focus:border-primary resize-none"
                 rows={3}
@@ -220,7 +426,7 @@ export default function NewStream() {
           <CardHeader>
             <CardTitle className="text-xl text-foreground flex items-center gap-2">
               <Calendar className="w-5 h-5 text-crypto-pink" />
-              Stream Timing
+              Stream Duration
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -230,15 +436,19 @@ export default function NewStream() {
                 <Input 
                   id="startDate"
                   type="datetime-local"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
                   className="bg-muted/20 border-border/50 focus:border-primary"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="startDate" className="text-foreground">End Date</Label>
+                <Label htmlFor="endDate" className="text-foreground">End Date</Label>
                 <Input 
                   id="endDate"
                   type="datetime-local"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
                   className="bg-muted/20 border-border/50 focus:border-primary"
                 />
               </div>
@@ -290,16 +500,16 @@ export default function NewStream() {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Rate per second:</span>
-                  <span className="text-crypto-cyan font-mono">0.001157 USDC</span>
+                  <span className="text-crypto-cyan font-mono">0.001157 {token?.text}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Rate per hour:</span>
-                  <span className="text-crypto-cyan font-mono">4.167 USDC</span>
+                  <span className="text-crypto-cyan font-mono">4.167 {token?.text}</span>
                 </div>
-                <div className="flex justify-between">
+                {/* <div className="flex justify-between">
                   <span className="text-muted-foreground">Estimated gas:</span>
                   <span className="text-foreground">~$0.50</span>
-                </div>
+                </div> */}
               </div>
             </div>
           </CardContent>
@@ -311,7 +521,7 @@ export default function NewStream() {
         <Button variant="outline" className="px-8">
           Save as Draft
         </Button>
-        <Button className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow">
+        <Button onClick={() => {}} className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow">
           Create Stream
           <ArrowRight className="w-4 h-4 ml-2" />
         </Button>
