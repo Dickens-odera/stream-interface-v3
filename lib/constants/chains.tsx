@@ -1,3 +1,10 @@
+import BASE_LOGO from "@/assets/images/logo/chains/base.png"
+import CELO_LOGO from "@/assets/images/logo/chains/celo.png"
+import LINEA_LOGO from "@/assets/images/logo/chains/linea.png"
+import POLYGON_LOGO from "@/assets/images/logo/chains/polygon.png"
+import ARBITRUM_LOGO from "@/assets/images/logo/chains/arbitrum.png"
+import BSC_LOGO from "@/assets/images/logo/chains/bsc.png"
+
 export const ARBITRUM_MAINNET_ID: number = 42161;
 export const AVALANCHE_MAINNET_ID: number = 43114;
 export const BSC_MAINNET_ID: number = 56;
@@ -23,31 +30,37 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
     {
         id: CELO_MAINNET_ID,
         name: 'Celo',
-        isActive: true 
+        isActive: true,
+        logoUri: CELO_LOGO.src 
     },
     {
         id: LINEA_MAINNET_ID,
         name: "Linea",
-        isActive: true
+        isActive: true,
+        logoUri: LINEA_LOGO.src
     },
     {
         id: POLYGON_MAINNET_ID,
         name: "Polygon",
-        isActive: true
+        isActive: true,
+        logoUri: POLYGON_LOGO.src
     },
     {
         id: BSC_MAINNET_ID,
         name: 'Binance Smart Chain',
-        isActive: true
+        isActive: true,
+        logoUri: BSC_LOGO.src
     },
     {
         id: BASE_MAINNET_CHAIN_ID,
         name: "Base",
-        isActive: true
+        isActive: true,
+        logoUri: BASE_LOGO.src
     },
     {
         id: ARBITRUM_MAINNET_ID,
         name: "Arbitrum One",
-        isActive: true
+        isActive: true,
+        logoUri: ARBITRUM_LOGO.src
     }
 ]

@@ -157,7 +157,12 @@ export default function NewStream() {
                   <SelectContent>
                     {
                       SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) =>(
-                        <SelectItem value={chain.id.toString()}>{chain.name}</SelectItem>
+                        <SelectItem value={chain.id.toString()}>
+                          <div className="flex flex-row items-start gap-2">
+                            <Image src={chain.logoUri as string} alt="chainLogo" width={25} height={25} className="rounded-full"/>
+                              {chain.name}
+                          </div>
+                        </SelectItem>
                       ))
                     }
                   </SelectContent>

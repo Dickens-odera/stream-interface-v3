@@ -43,9 +43,9 @@ export const config = getDefaultConfig({
         bybitWallet,
         coinbaseWallet,
         bitgetWallet,
+        okxWallet,
         phantomWallet,
         trustWallet,
-        okxWallet,
         rabbyWallet,
         frameWallet
       ],
