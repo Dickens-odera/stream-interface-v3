@@ -634,7 +634,7 @@ export default function NewStream() {
               disabled={approvalWaitIsPending || approvalWaitIsLoading}
               >
                 {
-                    approvalWaitIsPending ? "Processing..." : approvalWaitIsLoading ? "Requesting...": `Approve ${token?.text}`
+                    approveLoading ? "Processing..." : `Approve ${token?.text}`
                 }
               
             <ArrowRight className="w-4 h-4 ml-2" />
