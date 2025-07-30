@@ -51,7 +51,7 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
     },
     {
         id: BSC_MAINNET_ID,
-        name: 'Binance Smart Chain',
+        name: 'BSC',
         isActive: true,
         logoUri: BSC_LOGO.src,
         alias: 'bsc'
@@ -65,7 +65,7 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
     },
     {
         id: ARBITRUM_MAINNET_ID,
-        name: "Arbitrum One",
+        name: "Arbitrum",
         isActive: true,
         logoUri: ARBITRUM_LOGO.src,
         alias: "arbitrum"

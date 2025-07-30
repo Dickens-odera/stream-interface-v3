@@ -51,7 +51,7 @@ export default function IncomingStreams() {
       status: "active" as const,
       chain: "base",
       createdAt: "2024-01-15",
-      chainName: "Linea"
+      chainName: "Base"
     },
     {
       id: "2",
@@ -65,7 +65,7 @@ export default function IncomingStreams() {
       status: "completed" as const,
       chain: "arbitrum",
       createdAt: "2024-01-14",
-      chainName: "Linea"
+      chainName: "Arbitrum"
     },
     {
       id: "3",
@@ -77,7 +77,7 @@ export default function IncomingStreams() {
       timeRemaining: "6h 30m",
       rate: "0.0001",
       status: "active" as const,
-      chain: "optimism",
+      chain: "linea",
       createdAt: "2024-01-16",
       chainName: "Linea"
     },
@@ -91,7 +91,7 @@ export default function IncomingStreams() {
       timeRemaining: "4h 20m",
       rate: "0.02",
       status: "active" as const,
-      chain: "avalanche",
+      chain: "linea",
       createdAt: "2024-01-13",
       chainName: "Linea"
     }
