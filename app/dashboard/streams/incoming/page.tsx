@@ -38,7 +38,13 @@ export default function IncomingStreams() {
 
   const queryClient = useQueryClient()
 
-  const query = useQuery({
+  const {
+    data: streamApiData, 
+    isError, 
+    isPending, 
+    isLoading, 
+    isSuccess
+  } = useQuery({
     queryKey: ['incomingStreams'],
     queryFn: getStreamApiData
   })
@@ -54,7 +60,7 @@ export default function IncomingStreams() {
     }
   })
 
-  console.log(query.data);
+  console.log(streamApiData);
 
   const incomingStreams = [
     {
