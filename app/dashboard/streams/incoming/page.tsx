@@ -33,7 +33,7 @@ export default function IncomingStreams() {
   },[chainId, address])
 
   const getStreamApiData = async() =>{
-    await fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "incoming")
+    return fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "incoming")
   }
 
   const queryClient = useQueryClient()
