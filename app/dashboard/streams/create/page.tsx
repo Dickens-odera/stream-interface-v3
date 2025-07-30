@@ -51,6 +51,11 @@ export default function NewStream() {
   const [tokenBalance, setTokenBalance] = useState<string>("0");
 
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [streamRates, setStreamRates] = useState<{
+    perSecond: string;
+    perHour: string;
+    perDay: string;
+  }>({ perSecond: '0', perHour: '0', perDay: '0' });
 
   const [activeStreamContract, activeStreamContractAbi] = useActiveStreamContractByChainId(selectedChainId)
   const {address: currentUserAddress} = useAccount()
@@ -147,9 +152,9 @@ export default function NewStream() {
       const perDay = perSecond * 86400;
 
       return {
-        perSecond: perSecond.toFixed(6),
-        perHour: perHour.toFixed(4),
-        perDay: perDay.toFixed(2)
+        perSecond: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals || DEFAULT_ERC20_DECIMALS)).toFixed(6).toString() : "0",
+        perHour: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals || DEFAULT_ERC20_DECIMALS)).toFixed(4).toString() : "0",
+        perDay: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals || DEFAULT_ERC20_DECIMALS)).toFixed(2).toString() : "0"
       };
   }, [amount, startDate, endDate, token]);
 
@@ -276,6 +281,10 @@ export default function NewStream() {
         controller.abort();
       };
   }, [activeChainId, currentUserAddress, erc20ContractInterface, activeStreamContract, token]);
+
+  useEffect(() => {
+    setStreamRates(getStreamRates);
+  }, [getStreamRates]);
 
   return (
     <div className="space-y-8">
@@ -547,7 +556,7 @@ export default function NewStream() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Rate per second:</span>
-                  <span className="text-crypto-cyan font-mono">0 {token?.text}</span>
+                  <span className="text-crypto-cyan font-mono">{streamRates.perSecond} {token?.text}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Start Date:</span>
