@@ -79,7 +79,7 @@ export default function NewStream() {
   const {openChainModal, chainModalOpen} = useChainModal()
 
   const {data: resolvedEnsAddress, error, isSuccess: ensAdressFetched} = useEnsAddress({
-    name: normalize(recipient)
+    name: recipient != "" ? normalize(recipient): ""
   })
 
   console.log(resolvedEnsAddress != undefined)
