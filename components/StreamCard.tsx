@@ -54,7 +54,7 @@ export function StreamCard({
 
   return (
     <Card
-      onClick={() => handleStreamClick} 
+      onClick={handleStreamClick} 
       className="bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-card group cursor-pointer">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
