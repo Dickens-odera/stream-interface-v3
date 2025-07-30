@@ -8,6 +8,12 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { getOutgoingStreams, IncomingStreamData } from "@/graphql/stream";
 import { useChainId, useAccount } from "wagmi";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient
+} from '@tanstack/react-query'
+import { fetchStreamsFromApiByChain } from "@/app/actions/streams";
 
 export default function OutgoingStreams() {
   const router = useRouter();
@@ -26,6 +32,30 @@ export default function OutgoingStreams() {
   useEffect(()=>{
     getOutgoingStreamsData();
   },[chainId, address])
+
+  const getOutgoingStreamApiData = async() =>{
+      await fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "outgoing")
+  }
+  
+  const queryClient = useQueryClient()
+  
+  const query = useQuery({
+    queryKey: ['outgoingStreams'],
+    queryFn: getOutgoingStreamApiData
+  })
+  
+  const createStream = async() =>{}
+  
+  const mutation = useMutation({
+    mutationFn: createStream,
+    onSuccess: () =>{
+      queryClient.invalidateQueries({
+        queryKey: ['outgoingStreams']
+      })
+    }
+  })
+  
+  console.log(query.data);
 
   const outgoingStreams = [
     {

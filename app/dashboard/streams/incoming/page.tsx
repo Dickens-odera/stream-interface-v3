@@ -12,6 +12,7 @@ import {
   useMutation,
   useQueryClient
 } from '@tanstack/react-query'
+import { fetchStreamsFromApiByChain } from "@/app/actions/streams";
 
 export default function IncomingStreams() {
   const router = useRouter();
@@ -31,7 +32,29 @@ export default function IncomingStreams() {
     getIncomingStreamsData();
   },[chainId, address])
 
+  const getStreamApiData = async() =>{
+    await fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "incoming")
+  }
+
   const queryClient = useQueryClient()
+
+  const query = useQuery({
+    queryKey: ['incomingStreams'],
+    queryFn: getStreamApiData
+  })
+
+  const createStream = async() =>{}
+
+  const mutation = useMutation({
+    mutationFn: createStream,
+    onSuccess: () =>{
+      queryClient.invalidateQueries({
+        queryKey: ['incomingStreams']
+      })
+    }
+  })
+
+  console.log(query.data);
 
   const incomingStreams = [
     {

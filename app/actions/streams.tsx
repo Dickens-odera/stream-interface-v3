@@ -1,15 +1,32 @@
 "use server"
 
-export const fetchIncomingStreamsByChain = async(address: string, chainId: number)=>{
+export const fetchStreamsFromApiByChain = async(
+    address: string, 
+    chainId: number, 
+    flowType: "incoming" | "outgoing"
+)=>{
     try{
-        const endpoint = `${process.env.NEXT_PUBLIC_STREAM_BACKEND_BASE_API_URL!}/streams/incoming`;
+        const endpoint = `${process.env.NEXT_PUBLIC_STREAM_BACKEND_BASE_API_URL!}/streams/${flowType}`;
         const apiKey = process.env.STREAM_BACKEND_API_KEY!;
 
         if(!endpoint || !apiKey) return;
 
-        const payload = {
-            "sender": address as `0x${string}`,
-            "chain": chainId
+        let payload = {}
+
+        switch(flowType){
+            case "incoming":
+                payload = {
+                    "recipient": address as `0x${string}`,
+                    "chain": chainId 
+                }
+                break;
+
+            case "outgoing":
+                payload = {
+                    "sender": address as `0x${string}`,
+                    "chain": chainId 
+                }
+                break;
         }
         
         await fetch(endpoint, {
@@ -29,16 +46,4 @@ export const fetchIncomingStreamsByChain = async(address: string, chainId: numbe
     }catch(error){
         console.log(error)
     }
-}
-
-export const fetchOutgoingStreams = () =>{
-
-}
-
-export const fetchStreamDetail = () =>{
-
-}
-
-export const fetchOutgoingStreamsByChain = (chainId: number) =>{
-
 }
