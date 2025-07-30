@@ -1,14 +1,32 @@
 'use client'
 
+import { useEffect, useState } from "react";
 import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
 import { ArrowUpFromLine, DollarSign, Plus, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { getOutgoingStreams, IncomingStreamData } from "@/graphql/stream";
+import { useChainId, useAccount } from "wagmi";
 
 export default function OutgoingStreams() {
   const router = useRouter();
+  const chainId = useChainId()
+  const {address} = useAccount();
+
+  const [outgoingStreamData, setOutgoingStreamData] = useState<IncomingStreamData[]>([])
+
+  const getOutgoingStreamsData = async() =>{
+      if(!chainId || !address) return;
   
+        const streams = await getOutgoingStreams(chainId, address as `0x${string}`)
+        setOutgoingStreamData(streams)
+  }
+
+  useEffect(()=>{
+    getOutgoingStreamsData();
+  },[chainId, address])
+
   const outgoingStreams = [
     {
       id: "5",
@@ -59,7 +77,7 @@ export default function OutgoingStreams() {
   };
 
   const handleStreamClick = (stream: typeof outgoingStreams[0]) => {
-    router.push(`/stream/${stream.id}`);
+    router.push(`/dashboard/streams/outgoing/${stream.id}`);
   };
 
   return (

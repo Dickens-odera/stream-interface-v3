@@ -14,7 +14,6 @@ export default function IncomingStreams() {
   const {address} = useAccount();
   
   const [incomingStreamData, setIncomingStreamData] = useState<IncomingStreamData[]>([])
-  const [outgoingStreamData, setOutgoingStreamData] = useState<IncomingStreamData[]>([])
 
   const getIncomingStreamsData = async() =>{
       if(!chainId || !address) return;
@@ -23,19 +22,8 @@ export default function IncomingStreams() {
       setIncomingStreamData(streams)
   }
 
-  const getOutgoingStreamsData = async() =>{
-    if(!chainId || !address) return;
-
-      const streams = await getOutgoingStreams(chainId, address as `0x${string}`)
-      setOutgoingStreamData(streams)
-  }
-
   useEffect(()=>{
     getIncomingStreamsData();
-  },[chainId, address])
-
-  useEffect(()=>{
-    getOutgoingStreamsData();
   },[chainId, address])
 
   const incomingStreams = [
@@ -70,7 +58,7 @@ export default function IncomingStreams() {
     {
       id: "3",
       direction: "incoming" as const,
-      tokenName: "ETH",
+      tokenName: "WETH",
       amount: "0.85",
       sender: "0x9f8e7d6c5b4a3g2...",
       progress: 25,
