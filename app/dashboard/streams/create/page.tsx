@@ -193,31 +193,31 @@ export default function NewStream() {
       return deposit
   },[])
   
-    const {
-      data: tokenApprovalTxHash, 
-      isPending: approveLoading,
-      isError: approvalHasError,
-      isIdle: approveIsIdle,
-      isSuccess: approveIsSuccess,
-      error: approvalError,
-      writeContract: submitApprovalRequest,
-      writeContractAsync: submitApprovalRequestAsync
-    } = useWriteContract()
+  const {
+    data: tokenApprovalTxHash, 
+    isPending: approveLoading,
+    isError: approvalHasError,
+    isIdle: approveIsIdle,
+    isSuccess: approveIsSuccess,
+    error: approvalError,
+    writeContract: submitApprovalRequest,
+    writeContractAsync: submitApprovalRequestAsync
+  } = useWriteContract()
 
-    const {
-      data: approvalWaitData,
-      error: approvalWaitError,
-      isError: approvalWaiHasError,
-      isSuccess: approvalWaitItDone,
-      isPending: approvalWaitIsPending,
-      isLoading: approvalWaitIsLoading,
-      status: approvalWaitStatus,
-      failureReason: approvalWaitFailureReason
-    } = useWaitForTransactionReceipt({
+  const {
+    data: approvalWaitData,
+    error: approvalWaitError,
+    isError: approvalWaiHasError,
+    isSuccess: approvalWaitItDone,
+    isPending: approvalWaitIsPending,
+    isLoading: approvalWaitIsLoading,
+    status: approvalWaitStatus,
+    failureReason: approvalWaitFailureReason
+  } = useWaitForTransactionReceipt({
       hash: tokenApprovalTxHash,
-    });
+  });
 
-    const handleAssetApproval = () =>{
+  const handleAssetApproval = () =>{
       try{
         submitApprovalRequestAsync({
           address: token?.value as `0x${string}`,
@@ -233,7 +233,23 @@ export default function NewStream() {
           if(approvalError != null){
             toast.error(`${(approvalError as BaseError).shortMessage}`)
           }else{
-            toast.error(error.message)
+            const errorData = Object.entries(error);
+            let data = errorData.map( ([key, val]) => {
+              return `${val}`
+            });
+            const messageArray = error.shortMessage.split(" ")
+            const hasAjiraPayErrorMessage = messageArray.indexOf("Pay:") >= 0
+            let errorString;
+            let errorToDisplay;
+    
+            if(hasAjiraPayErrorMessage){
+                let index = messageArray.indexOf("Pay:")
+                errorString = messageArray.slice(index + 1)
+                errorToDisplay = errorString.join(" ")
+            }else{
+                errorToDisplay = error.shortMessage
+            }
+            toast.error(errorToDisplay)
           }
         })
       }catch(error:any){
