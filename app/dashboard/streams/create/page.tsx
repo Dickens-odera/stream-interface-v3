@@ -203,7 +203,7 @@ export default function NewStream() {
         abi: erc20ABI,
         functionName: 'approve',
         chainId: selectedChainId,
-        args: [activeStreamContract as `0x${string}`, MaxUint256.toString()],
+        args: [activeStreamContract as `0x${string}`, amount], //MaxUint256.toString()
       })
     }
 
