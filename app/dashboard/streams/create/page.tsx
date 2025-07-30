@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, useEffect } from "react";
+import { useCallback, useMemo, useState, useEffect, ChangeEventHandler, HTMLProps } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,10 +25,12 @@ import Image from "next/image";
 import { useActiveStreamContract, useActiveStreamContractByChainId, useContract } from "@/hooks/useActiveStreamContract";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast } from "sonner";
-import { Zero } from "@ethersproject/constants";
+import { Zero, MaxUint256 } from "@ethersproject/constants";
 import { Contract, ContractInterface } from "@ethersproject/contracts";
 import erc20ABI from "@/lib/constants/abis/erc20";
-import { bigNumberToHumanFormat } from "@/lib/utils";
+import { bigNumberToHumanFormat, bigNumberToRoundedHumanFormat } from "@/lib/utils";
+import { BigNumberInput } from 'big-number-input';
+import { format } from "date-fns";
 
 export default function NewStream() {
   const [streamType, setStreamType] = useState<"payment" | "vesting" | "salary">("payment");
@@ -55,12 +57,7 @@ export default function NewStream() {
 
   const erc20ContractInterface: Contract = useContract(false, erc20ABI, token?.value)
 
-  const { 
-      data: hash,
-      error,
-      isPending, 
-      writeContract 
-  } = useWriteContract()
+  const DEFAULT_ERC20_DECIMALS = 18;
 
   const humanTokenBalance = useCallback((): string => {
       return token ? bigNumberToHumanFormat(tokenBalance, token?.decimals) : "";
@@ -71,6 +68,8 @@ export default function NewStream() {
 
     const chain = parseInt(value)
     setSelectedChainId(chain)
+
+    setAmount("")
 
     const tokens = getTokens(chain);
 
@@ -187,25 +186,60 @@ export default function NewStream() {
       }
       return deposit
   },[])
-    
+  
+    const {
+      data: tokenApprovalTxHash, 
+      isPending: approveLoading,
+      isError: approveIsError,
+      isIdle: approveIsIdle,
+      isSuccess: approveIsSuccess,
+      error: approveError,
+      writeContract: submitApprovalRequest
+    } = useWriteContract()
+
+    const handleAssetApproval = () =>{
+      submitApprovalRequest({
+        address: token?.value as `0x${string}`,
+        abi: erc20ABI,
+        functionName: 'approve',
+        chainId: selectedChainId,
+        args: [activeStreamContract as `0x${string}`, MaxUint256.toString()],
+      })
+    }
+
+    const { isLoading: isConfirming, isSuccess: isConfirmed } =
+      useWaitForTransactionReceipt({
+        hash: tokenApprovalTxHash
+    })
+
     const streamStartTime: BigNumber = BigNumber.from(Math.floor(startDate ? new Date(startDate).getTime() / 1000 : 0));
     const streamStopTime: BigNumber = BigNumber.from(Math.floor(endDate ? new Date(endDate).getTime() / 1000: 0));
     const totalSeconds: BigNumber = streamStopTime.sub(streamStartTime);
     const streamAmountBn: BigNumber = BigNumber.from(amount ? amount: 0);
 
     const streamDeposit = calculateSafeStreamDeposit(streamAmountBn, totalSeconds)
-  
+
+    const { 
+      data: streamCreationTxHash,
+      error: streamCreationTxError,
+      isPending: streamCreationTxPending, 
+      writeContract: submitNewStreamTx
+    } = useWriteContract()
+
     const createStream = () =>{
       if (!validateForm()) {
         toast.error("Please fix the form errors before proceeding");
         return;
       }
-    }
 
-    const { isLoading: isConfirming, isSuccess: isConfirmed } = 
-      useWaitForTransactionReceipt({ 
-        hash, 
-    }) 
+      submitNewStreamTx({
+        address: activeStreamContract as `0x${string}`,
+        abi: activeStreamContractAbi,
+        functionName: "createStream",
+        chainId: selectedChainId,
+        args: [recipient, streamDeposit.toBigInt, token?.value as `0x${string}`, streamStartTime.toBigInt, streamStopTime.toBigInt],
+      })
+    }
 
     useEffect(() => {    
       const controller: AbortController = new AbortController();
@@ -388,8 +422,8 @@ export default function NewStream() {
                   </SelectContent>
                 </Select>
                 <div className="flex flex-row justify-between">
-                  <small>Balance:</small> 
-                  <small>
+                  <small className="bg-gradient-primary bg-clip-text text-transparent">Balance:</small> 
+                  <small className="bg-gradient-primary bg-clip-text text-transparent">
                     {humanTokenBalance()} {token?.text}
                   </small>
                 </div>
@@ -398,12 +432,18 @@ export default function NewStream() {
 
             <div className="space-y-2">
               <Label htmlFor="amount" className="text-foreground">Total Amount</Label>
-              <Input 
-                id="amount"
-                placeholder="1000.00" 
-                type="number"
-                onChange={(e) => setAmount(e.target.value)}
-                className="bg-muted/20 border-border/50 focus:border-primary"
+              <BigNumberInput           
+                value={amount}
+                onChange={(e) => setAmount(e)}
+                decimals={token?.decimals || DEFAULT_ERC20_DECIMALS}
+                renderInput={(props: HTMLProps<HTMLInputElement>) => (
+                  <Input
+                    value={String(props.value)} 
+                    placeholder={"Enter token Amount"} 
+                    onChange={props.onChange as ChangeEventHandler<HTMLInputElement>} 
+                    className="bg-muted/20 border-border/50 focus:border-primary"
+                  />
+                )}
               />
             </div>
 
@@ -499,12 +539,23 @@ export default function NewStream() {
               <h4 className="font-medium text-foreground mb-3">Stream Preview</h4>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Rate per second:</span>
-                  <span className="text-crypto-cyan font-mono">0.001157 {token?.text}</span>
+                  <span className="text-muted-foreground">Amount:</span>
+                  <span 
+                    className="text-crypto-cyan font-mono">
+                      {parseFloat(amount) > 0 ? parseFloat(amount)  / Math.pow(10, token?.decimals as number): 0} {token?.text}
+                    </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Rate per hour:</span>
-                  <span className="text-crypto-cyan font-mono">4.167 {token?.text}</span>
+                  <span className="text-muted-foreground">Rate per second:</span>
+                  <span className="text-crypto-cyan font-mono">0 {token?.text}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Start Date:</span>
+                  <span className="text-crypto-cyan font-mono">{format(new Date(startDate), "PPpp")}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">End Date:</span>
+                  <span className="text-crypto-cyan font-mono">{format(new Date(endDate), "PPpp")}</span>
                 </div>
                 {/* <div className="flex justify-between">
                   <span className="text-muted-foreground">Estimated gas:</span>
@@ -521,10 +572,22 @@ export default function NewStream() {
         <Button variant="outline" className="px-8">
           Save as Draft
         </Button>
-        <Button onClick={() => {}} className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow">
-          Create Stream
-          <ArrowRight className="w-4 h-4 ml-2" />
-        </Button>
+        {
+          tokenAllowance && amount && tokenAllowance.lt(BigNumber.from(amount)) && (
+          <Button onClick={handleAssetApproval} className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow">
+              Approve {token?.text}
+            <ArrowRight className="w-4 h-4 ml-2" />
+          </Button>
+          )
+        }
+          {
+            tokenAllowance && amount && tokenAllowance.gt(BigNumber.from(amount)) && (
+              <Button onClick={createStream} className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow">
+                Create Stream
+              <ArrowRight className="w-4 h-4 ml-2" />
+              </Button>
+            )
+          }
       </div>
     </div>
   );
