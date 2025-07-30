@@ -542,7 +542,7 @@ export default function NewStream() {
                   <span className="text-muted-foreground">Amount:</span>
                   <span 
                     className="text-crypto-cyan font-mono">
-                      {parseFloat(amount) > 0 ? parseFloat(amount)  / Math.pow(10, token?.decimals as number): 0} {token?.text}
+                      {parseFloat(amount) > 0 ? (parseFloat(amount)  / Math.pow(10, token?.decimals as number)).toFixed(2): 0} {token?.text}
                     </span>
                 </div>
                 <div className="flex justify-between">
