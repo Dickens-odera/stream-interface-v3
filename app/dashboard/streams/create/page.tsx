@@ -24,7 +24,7 @@ import { SUPPORTED_CHAINS } from "@/lib/constants/chains"
 import Image from "next/image";
 import { useActiveStreamContract, useActiveStreamContractByChainId, useContract } from "@/hooks/useActiveStreamContract";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { toast } from "sonner";
+import { toast as sonnerToast } from "sonner";
 import { Zero, MaxUint256 } from "@ethersproject/constants";
 import { Contract, ContractInterface } from "@ethersproject/contracts";
 import erc20ABI from "@/lib/constants/abis/erc20";
@@ -32,6 +32,7 @@ import { bigNumberToHumanFormat, bigNumberToRoundedHumanFormat } from "@/lib/uti
 import { BigNumberInput } from 'big-number-input';
 import { format } from "date-fns";
 import { AnyAaaaRecord } from "dns";
+import { useToast } from "@/hooks/use-toast";
 
 export default function NewStream() {
   const [streamType, setStreamType] = useState<"payment" | "vesting" | "salary">("payment");
@@ -64,6 +65,8 @@ export default function NewStream() {
   const erc20ContractInterface: Contract = useContract(false, erc20ABI, token?.value)
 
   const DEFAULT_ERC20_DECIMALS = 18;
+
+  const { toast } = useToast();
 
   const humanTokenBalance = useCallback((): string => {
       return token ? bigNumberToHumanFormat(tokenBalance, token?.decimals) : "";
@@ -172,7 +175,11 @@ export default function NewStream() {
       };
 
       localStorage.setItem('streamDraft', JSON.stringify(draftData));
-    toast.success("Draft saved successfully!");
+      toast({
+        title: "",
+        description: "Draft saved successfully!",
+        color: ""
+      })
   }, [recipient, amount, token, description, startDate, endDate, streamType, selectedChainId]);
 
   const saveStreamToDraft = () =>{
@@ -227,11 +234,11 @@ export default function NewStream() {
           args: [activeStreamContract as `0x${string}`, amount], //MaxUint256.toString()
         }).then((response) =>{
           if(approveIsSuccess){
-            toast.success(`Spending cap approved for ${amount} ${token?.text}`)
+            sonnerToast.success(`Spending cap approved for ${amount} ${token?.text}`)
           }
         }).catch((error: any) =>{
           if(approvalError != null){
-            toast.error(`${(approvalError as BaseError).shortMessage}`)
+            sonnerToast.error(`${(approvalError as BaseError).shortMessage}`)
           }else{
             const errorData = Object.entries(error);
             let data = errorData.map( ([key, val]) => {
@@ -249,11 +256,15 @@ export default function NewStream() {
             }else{
                 errorToDisplay = error.shortMessage
             }
-            toast.error(errorToDisplay)
+            toast({
+              title: `${token?.text} Approval`,
+              description: `${errorToDisplay}`
+            })
+            sonnerToast.error(errorToDisplay)
           }
         })
       }catch(error:any){
-          toast.error(error.message)
+          sonnerToast.error(error.message)
       }
     }
 
@@ -278,7 +289,7 @@ export default function NewStream() {
 
     const createStream = () =>{
       if (!validateForm()) {
-        toast.error("Please fix the form errors before proceeding");
+        sonnerToast.error("Please fix the form errors before proceeding");
         return;
       }
 
