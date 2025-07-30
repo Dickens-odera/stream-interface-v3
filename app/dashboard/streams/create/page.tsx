@@ -184,11 +184,7 @@ export default function NewStream() {
       };
 
       localStorage.setItem('streamDraft', JSON.stringify(draftData));
-      toast({
-        title: "",
-        description: "Draft saved successfully!",
-        color: ""
-      })
+      sonnerToast.success("Draft saved successfully!");
   }, [recipient, amount, token, description, startDate, endDate, streamType, selectedChainId]);
 
   const saveStreamToDraft = () =>{
@@ -269,7 +265,6 @@ export default function NewStream() {
               title: `${token?.text} Approval`,
               description: `${errorToDisplay}`
             })
-            sonnerToast.error(errorToDisplay)
           }
         })
       }catch(error:any){
