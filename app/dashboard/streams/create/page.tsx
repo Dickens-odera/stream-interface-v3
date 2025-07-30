@@ -712,7 +712,7 @@ export default function NewStream() {
                 className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
               >
                 {
-                  selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}`:approvalWaitIsLoading ? "Processing..." : `Create Stream`
+                  selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}`:streamWaitIsLoading ? "Processing..." : `Create Stream`
                 }
               <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
