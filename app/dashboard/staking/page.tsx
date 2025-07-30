@@ -66,9 +66,9 @@ export default function Staking() {
 
   const stakingHistory = [
     { action: "Stake", amount: "1,000 AJP", date: "2024-01-15", status: "Completed" },
-    { action: "Reward", amount: "25.5 AJP", date: "2024-01-14", status: "Completed" },
+    { action: "Claim", amount: "25.5 AJP", date: "2024-01-14", status: "Completed" },
     { action: "Stake", amount: "500 AJP", date: "2024-01-10", status: "Completed" },
-    { action: "Reward", amount: "18.2 AJP", date: "2024-01-09", status: "Completed" },
+    { action: "Claim", amount: "18.2 AJP", date: "2024-01-09", status: "Completed" },
   ];
 
   const handleStake = () => {
@@ -130,7 +130,7 @@ export default function Staking() {
           value={`${stakingStats.rewards} AJP`}
           subtitle="Ready to claim"
           icon={Target}
-          trend={{ value: "+5.2 AJP", positive: true }}
+          trend={{ value: "5.2 AJP", positive: true }}
           gradient="orange"
         />
         <StatsCard

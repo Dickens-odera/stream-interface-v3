@@ -120,21 +120,21 @@ export default function VestingSchedules() {
           value={activeSchedules.toString()}
           subtitle="Currently vesting"
           icon={Clock}
-          trend={{ value: "+2", positive: true }}
+          trend={{ value: "2", positive: true }}
         />
         <StatsCard
           title="Total Value Locked"
           value={`$${totalValue.toLocaleString()}`}
           subtitle="Across all schedules"
           icon={TrendingUp}
-          trend={{ value: "+12%", positive: true }}
+          trend={{ value: "12%", positive: true }}
         />
         <StatsCard
           title="Total Released"
           value={`$${totalReleased.toLocaleString()}`}
           subtitle="Released to date"
           icon={Users}
-          trend={{ value: "+8%", positive: true }}
+          trend={{ value: "8%", positive: true }}
         />
       </div>
 

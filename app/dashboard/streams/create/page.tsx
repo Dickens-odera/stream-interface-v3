@@ -31,6 +31,7 @@ import erc20ABI from "@/lib/constants/abis/erc20";
 import { bigNumberToHumanFormat, bigNumberToRoundedHumanFormat } from "@/lib/utils";
 import { BigNumberInput } from 'big-number-input';
 import { format } from "date-fns";
+import { AnyAaaaRecord } from "dns";
 
 export default function NewStream() {
   const [streamType, setStreamType] = useState<"payment" | "vesting" | "salary">("payment");
@@ -198,18 +199,26 @@ export default function NewStream() {
       isError: approveIsError,
       isIdle: approveIsIdle,
       isSuccess: approveIsSuccess,
-      error: approveError,
+      error: approvalError,
       writeContract: submitApprovalRequest
     } = useWriteContract()
 
     const handleAssetApproval = () =>{
-      submitApprovalRequest({
-        address: token?.value as `0x${string}`,
-        abi: erc20ABI,
-        functionName: 'approve',
-        chainId: selectedChainId,
-        args: [activeStreamContract as `0x${string}`, amount], //MaxUint256.toString()
-      })
+      try{
+        submitApprovalRequest({
+          address: token?.value as `0x${string}`,
+          abi: erc20ABI,
+          functionName: 'approve',
+          chainId: selectedChainId,
+          args: [activeStreamContract as `0x${string}`, amount], //MaxUint256.toString()
+        })
+      }catch(error:any){
+          if(approvalError){
+            toast.error(`${(approvalError as BaseError).shortMessage}`)
+          }else{
+            toast.error(error.message)
+          }
+      }
     }
 
     const { isLoading: isConfirming, isSuccess: isConfirmed } =
