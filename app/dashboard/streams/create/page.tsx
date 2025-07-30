@@ -78,12 +78,14 @@ export default function NewStream() {
 
   const {openChainModal, chainModalOpen} = useChainModal()
 
+  /** 
   const {data: resolvedEnsAddress, error, isSuccess: ensAdressFetched} = useEnsAddress({
     name: recipient != "" ? normalize(recipient): ""
   })
 
   console.log(resolvedEnsAddress != undefined)
-
+  */
+ 
   const humanTokenBalance = useCallback((): string => {
       return token ? bigNumberToHumanFormat(tokenBalance, token?.decimals) : "";
   }, [token, tokenBalance]);
