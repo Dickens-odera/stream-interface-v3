@@ -130,7 +130,7 @@ export default function IncomingStreams() {
       <StreamList 
         streams={incomingStreams} 
         title="Your Incoming Streams"
-        onStreamClick={() => handleStreamClick}
+        //onStreamClick={() => handleStreamClick}
       />
 
       {/* Stream Management Actions */}

@@ -76,10 +76,6 @@ export default function OutgoingStreams() {
     router.push('/dashboard/streams/create');
   };
 
-  const handleStreamClick = (stream: typeof outgoingStreams[0]) => {
-    router.push(`/dashboard/streams/outgoing/${stream.id}`);
-  };
-
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -160,7 +156,7 @@ export default function OutgoingStreams() {
         <StreamList 
           streams={outgoingStreams} 
           title="Your Outgoing Streams"
-          onStreamClick={() => handleStreamClick}
+          //onStreamClick={handleStreamClick}
         />
       </div>
     </div>

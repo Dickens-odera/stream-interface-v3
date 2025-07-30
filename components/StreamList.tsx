@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Search, Filter, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { ChainProps, SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import Image from "next/image"
+
 export interface Stream {
   id?: string;
   direction: "incoming" | "outgoing";
@@ -26,10 +27,10 @@ export interface Stream {
 interface StreamListProps {
   streams: Stream[];
   title: string;
-  onStreamClick?: (stream: Stream) => void;
+  //onStreamClick: (stream: Stream) => void;
 }
 
-export function StreamList({ streams, title, onStreamClick }: StreamListProps) {
+export function StreamList({ streams, title }: StreamListProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -183,7 +184,9 @@ export function StreamList({ streams, title, onStreamClick }: StreamListProps) {
       {/* Streams Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {paginatedStreams.map((stream, index) => (
-          <div key={stream.id || index} onClick={() => onStreamClick?.(stream)} className="cursor-pointer">
+          <div key={stream.id || index} 
+            //className="cursor-pointer"
+          >
             <StreamCard {...stream} />
           </div>
         ))}

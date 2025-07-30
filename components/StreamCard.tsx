@@ -1,9 +1,13 @@
+"use client"
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { ArrowRight, Clock, Wallet, ArrowUpRightFromCircleIcon, ArrowUpRight, LucideNetwork } from "lucide-react";
+import { useRouter } from "next/router";
 
 interface StreamCardProps {
+  id?: string;
   direction: "incoming" | "outgoing";
   tokenName: string;
   amount: string;
@@ -18,6 +22,7 @@ interface StreamCardProps {
 }
 
 export function StreamCard({
+  id,
   direction,
   tokenName,
   amount,
@@ -29,6 +34,9 @@ export function StreamCard({
   status,
   chainName
 }: StreamCardProps) {
+
+  const router = useRouter()
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case "active": return "bg-green-500/20 text-green-400 border-green-500/50";
@@ -38,10 +46,16 @@ export function StreamCard({
     }
   };
 
+  const handleStreamClick = () => {
+    router.push(`/dashboard/streams/${direction}/${parseInt(id as string)}`);
+  };
+
   const address = direction === "incoming" ? sender : recipient;
 
   return (
-    <Card className="bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-card group">
+    <Card
+      onClick={() => handleStreamClick} 
+      className="bg-card/50 backdrop-blur-sm border-border/50 hover:border-primary/50 transition-all duration-300 hover:shadow-card group cursor-pointer">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div>
