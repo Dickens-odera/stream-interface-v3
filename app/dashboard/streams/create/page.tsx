@@ -85,7 +85,7 @@ export default function NewStream() {
 
   console.log(resolvedEnsAddress != undefined)
   */
- 
+
   const humanTokenBalance = useCallback((): string => {
       return token ? bigNumberToHumanFormat(tokenBalance, token?.decimals) : "";
   }, [token, tokenBalance]);
@@ -201,10 +201,6 @@ export default function NewStream() {
       sonnerToast.success("Draft saved successfully!");
   }, [recipient, amount, token, description, startDate, endDate, streamType, selectedChainId]);
 
-  const saveStreamToDraft = () =>{
-
-  }
-
   const calculateSafeStreamDeposit = useCallback((streamAmountBn: BigNumber, totalSeconds: BigNumber): BigNumber => {
     let deposit: BigNumber;
     if(streamAmountBn <= BigNumber.from('0') || 
@@ -251,10 +247,16 @@ export default function NewStream() {
           functionName: 'approve',
           chainId: selectedChainId,
           args: [activeStreamContract as `0x${string}`, amount], //MaxUint256.toString()
-        }).then((response) =>{
+        }).then(async(response) =>{
           if(approveIsSuccess){
             sonnerToast.success(`Spending cap approved for ${amount} ${token?.text}`)
           }
+             
+        const newTokenBalance: string =  await erc20ContractInterface.balanceOf(currentUserAddress);
+        setTokenBalance(newTokenBalance);
+        const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, activeStreamContract);
+        setTokenAllowance(newTokenAllowance);
+
         }).catch((error: any) =>{
           if(approvalError != null){
             sonnerToast.error(`${(approvalError as BaseError).shortMessage}`)
@@ -333,10 +335,16 @@ export default function NewStream() {
           functionName: "createStream",
           chainId: selectedChainId,
           args: [recipient, streamDeposit.toBigInt, token?.value as `0x${string}`, streamStartTime.toBigInt, streamStopTime.toBigInt],
-        }).then((response: any) =>{
+        }).then(async(response: any) =>{
           if(streamCreated){
             sonnerToast.success(`Stream created successfully`);
           }
+          
+          const newTokenBalance: string =  await erc20ContractInterface.balanceOf(currentUserAddress);
+          setTokenBalance(newTokenBalance);
+          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, activeStreamContract);
+          setTokenAllowance(newTokenAllowance);
+
         }).catch((error: any) =>{
             if(streamCreationTxError != null){
               sonnerToast.error(`${(streamCreationTxError as BaseError).shortMessage}`)
