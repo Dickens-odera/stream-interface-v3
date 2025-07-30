@@ -631,7 +631,7 @@ export default function NewStream() {
           <Button 
               onClick={handleAssetApproval} 
               className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
-              disabled={approvalWaitIsPending || approvalWaitIsLoading}
+              disabled={approveLoading}
               >
                 {
                     approveLoading ? "Processing..." : `Approve ${token?.text}`
