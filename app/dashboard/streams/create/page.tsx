@@ -288,22 +288,70 @@ export default function NewStream() {
       data: streamCreationTxHash,
       error: streamCreationTxError,
       isPending: streamCreationTxPending, 
-      writeContract: submitNewStreamTx
+      isError: streamCreationHasError,
+      isSuccess: streamCreated,
+      writeContractAsync: submitNewStreamTxAsync
     } = useWriteContract()
+
+    const {
+      data: streamWaitData,
+      error: streamWaitError,
+      isError: streamWaitHasError,
+      isSuccess: streamWaitItDone,
+      isPending: streamWaitIsPending,
+      isLoading: streamWaitIsLoading,
+      status: streamWaitStatus,
+      failureReason: streamWaitFailureReason
+  } = useWaitForTransactionReceipt({
+      hash: streamCreationTxHash,
+  });
 
     const createStream = () =>{
       if (!validateForm()) {
-        sonnerToast.error("Please fix the form errors before proceeding");
+        sonnerToast.error("Please check that all fields are filled correctly");
         return;
       }
 
-      submitNewStreamTx({
-        address: activeStreamContract as `0x${string}`,
-        abi: activeStreamContractAbi,
-        functionName: "createStream",
-        chainId: selectedChainId,
-        args: [recipient, streamDeposit.toBigInt, token?.value as `0x${string}`, streamStartTime.toBigInt, streamStopTime.toBigInt],
-      })
+      try{
+        submitNewStreamTxAsync({
+          address: activeStreamContract as `0x${string}`,
+          abi: activeStreamContractAbi,
+          functionName: "createStream",
+          chainId: selectedChainId,
+          args: [recipient, streamDeposit.toBigInt, token?.value as `0x${string}`, streamStartTime.toBigInt, streamStopTime.toBigInt],
+        }).then((response: any) =>{
+          if(streamCreated){
+            sonnerToast.success(`Stream created successfully`);
+          }
+        }).catch((error: any) =>{
+            if(streamCreationTxError != null){
+              sonnerToast.error(`${(streamCreationTxError as BaseError).shortMessage}`)
+            }else{
+              const errorData = Object.entries(error);
+              let data = errorData.map( ([key, val]) => {
+                return `${val}`
+              });
+              const messageArray = error.shortMessage.split(" ")
+              const hasAjiraPayErrorMessage = messageArray.indexOf("Pay:") >= 0
+              let errorString;
+              let errorToDisplay;
+      
+              if(hasAjiraPayErrorMessage){
+                  let index = messageArray.indexOf("Pay:")
+                  errorString = messageArray.slice(index + 1)
+                  errorToDisplay = errorString.join(" ")
+              }else{
+                  errorToDisplay = error.shortMessage
+              }
+              toast({
+                title: `${token?.text} Approval`,
+                description: `${errorToDisplay}`
+              })
+            }
+        })
+      }catch(error: any){
+        sonnerToast.error(error.message)
+      }
     }
 
     useEffect(() => {    
@@ -645,9 +693,9 @@ export default function NewStream() {
           tokenAllowance && amount && tokenAllowance.lt(BigNumber.from(amount)) && (
           <Button 
               onClick={selectedChainId && activeChainId != selectedChainId ? openChainModal: handleAssetApproval} 
-              className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
               disabled={approveLoading || approvalWaitIsLoading}
-              >
+              className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
+            >
                 {
                     selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}`:approvalWaitIsLoading ? "Processing..." : `Approve ${token?.text}`
                 }
@@ -658,8 +706,14 @@ export default function NewStream() {
         }
           {
             tokenAllowance && amount && tokenAllowance.gt(BigNumber.from(amount)) && (
-              <Button onClick={createStream} className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow">
-                Create Stream
+              <Button 
+                onClick={selectedChainId && activeChainId != selectedChainId ? openChainModal: createStream}
+                disabled={streamCreationTxPending || streamWaitIsLoading}
+                className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
+              >
+                {
+                  selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}`:approvalWaitIsLoading ? "Processing..." : `Create Stream`
+                }
               <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
             )
