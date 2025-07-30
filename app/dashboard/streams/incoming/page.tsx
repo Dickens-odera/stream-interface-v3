@@ -7,6 +7,11 @@ import { ArrowDownToLine, DollarSign, Clock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { getIncomingStreams, getOutgoingStreams, IncomingStreamData } from "@/graphql/stream";
 import { useChainId,useAccount } from "wagmi";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient
+} from '@tanstack/react-query'
 
 export default function IncomingStreams() {
   const router = useRouter();
@@ -25,6 +30,8 @@ export default function IncomingStreams() {
   useEffect(()=>{
     getIncomingStreamsData();
   },[chainId, address])
+
+  const queryClient = useQueryClient()
 
   const incomingStreams = [
     {

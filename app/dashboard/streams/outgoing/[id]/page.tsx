@@ -71,7 +71,7 @@ export default function StreamDetails() {
   const activityData = [
     { time: "10:00", event: "Stream Started", amount: "0", txHash: "0xabc123..." },
     { time: "11:00", event: "Withdrawal", amount: "62.5", txHash: "0xdef456..." },
-    { time: "13:00", event: "Rate Adjustment", amount: "0", txHash: "0xghi789..." },
+    { time: "13:00", event: "Withdrawal", amount: "10", txHash: "0xghi789..." },
   ];
 
   return (
