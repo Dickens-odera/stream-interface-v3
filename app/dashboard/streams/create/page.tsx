@@ -20,7 +20,7 @@ import {
 import { isAddress } from "ethers";
 import { BigNumber } from "@ethersproject/bignumber";
 import { getTokens, TokenItem } from "@/helpers/tokens";
-import { SUPPORTED_CHAINS } from "@/lib/constants/chains"
+import { ChainProps, SUPPORTED_CHAINS } from "@/lib/constants/chains"
 import Image from "next/image";
 import { useActiveStreamContract, useActiveStreamContractByChainId, useContract } from "@/hooks/useActiveStreamContract";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -33,6 +33,7 @@ import { BigNumberInput } from 'big-number-input';
 import { format } from "date-fns";
 import { AnyAaaaRecord } from "dns";
 import { useToast } from "@/hooks/use-toast";
+import { useChainModal } from "@rainbow-me/rainbowkit";
 
 export default function NewStream() {
   const [streamType, setStreamType] = useState<"payment" | "vesting" | "salary">("payment");
@@ -66,7 +67,13 @@ export default function NewStream() {
 
   const DEFAULT_ERC20_DECIMALS = 18;
 
+  const initialChain = SUPPORTED_CHAINS.find((chain) => chain.id == selectedChainId);
+
+  const [selectedChain, setSelectedChain] = useState<ChainProps>(initialChain as ChainProps)
+
   const { toast } = useToast();
+
+  const {openChainModal, chainModalOpen} = useChainModal()
 
   const humanTokenBalance = useCallback((): string => {
       return token ? bigNumberToHumanFormat(tokenBalance, token?.decimals) : "";
@@ -77,9 +84,11 @@ export default function NewStream() {
 
     const chain = parseInt(value)
     setSelectedChainId(chain)
-
     setAmount("")
 
+    const chainValue = SUPPORTED_CHAINS.find((chain) => chain.id == selectedChainId);
+    setSelectedChain(chainValue as ChainProps);
+    
     const tokens = getTokens(chain);
 
     setTokens(tokens)
@@ -268,7 +277,7 @@ export default function NewStream() {
       }
     }
 
-    const { isLoading: isConfirming, isSuccess: isConfirmed } =
+    const { isLoading: isConfirmingApproval, isSuccess: isConfirmed } =
       useWaitForTransactionReceipt({
         hash: tokenApprovalTxHash
     })
@@ -640,12 +649,12 @@ export default function NewStream() {
         {
           tokenAllowance && amount && tokenAllowance.lt(BigNumber.from(amount)) && (
           <Button 
-              onClick={handleAssetApproval} 
+              onClick={selectedChainId && activeChainId != selectedChainId ? openChainModal: handleAssetApproval} 
               className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
               disabled={approveLoading || approvalWaitIsLoading}
               >
                 {
-                    approvalWaitIsLoading ? "Processing..." : `Approve ${token?.text}`
+                    selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}`:approvalWaitIsLoading ? "Processing..." : `Approve ${token?.text}`
                 }
               
             <ArrowRight className="w-4 h-4 ml-2" />
