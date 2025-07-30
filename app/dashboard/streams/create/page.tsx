@@ -628,8 +628,15 @@ export default function NewStream() {
         </Button>
         {
           tokenAllowance && amount && tokenAllowance.lt(BigNumber.from(amount)) && (
-          <Button onClick={handleAssetApproval} className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow">
-              Approve {token?.text}
+          <Button 
+              onClick={handleAssetApproval} 
+              className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
+              disabled={approvalWaitIsPending || approvalWaitIsLoading}
+              >
+                {
+                    approvalWaitIsPending ? "Processing..." : approvalWaitIsLoading ? "Requesting...": `Approve ${token?.text}`
+                }
+              
             <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
           )
