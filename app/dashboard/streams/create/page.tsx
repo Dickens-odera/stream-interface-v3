@@ -200,28 +200,42 @@ export default function NewStream() {
       isIdle: approveIsIdle,
       isSuccess: approveIsSuccess,
       error: approvalError,
-      writeContract: submitApprovalRequest
+      writeContract: submitApprovalRequest,
+      writeContractAsync: submitApprovalRequestAsync
     } = useWriteContract()
+
+    const {
+      data: approvalWaitData,
+      error: approvalWaitError,
+      isError: approvalWaiHasError,
+      isSuccess: approvalWaitItDone,
+      isPending: approvalWaitIsPending,
+      isLoading: approvalWaitIsLoading,
+      status: approvalWaitStatus,
+      failureReason: approvalWaitFailureReason
+    } = useWaitForTransactionReceipt({
+      hash: tokenApprovalTxHash,
+    });
 
     const handleAssetApproval = () =>{
       try{
-        submitApprovalRequest({
+        submitApprovalRequestAsync({
           address: token?.value as `0x${string}`,
           abi: erc20ABI,
           functionName: 'approve',
           chainId: selectedChainId,
           args: [activeStreamContract as `0x${string}`, amount], //MaxUint256.toString()
-        })
-
-        if(approvalHasError){
+        }).then((response) =>{
+          if(approveIsSuccess){
+            toast.success(`Spending cap approved for ${amount} ${token?.text}`)
+          }
+        }).catch((error: any) =>{
           if(approvalError != null){
             toast.error(`${(approvalError as BaseError).shortMessage}`)
+          }else{
+            toast.error(error.message)
           }
-        }
-
-        if(approveIsSuccess){
-          toast.success(`Spending cap approved for ${amount} ${token?.text}`)
-        }
+        })
       }catch(error:any){
           toast.error(error.message)
       }
