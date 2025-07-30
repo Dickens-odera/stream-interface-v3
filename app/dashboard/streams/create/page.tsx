@@ -86,7 +86,7 @@ export default function NewStream() {
     setSelectedChainId(chain)
     setAmount("")
 
-    const chainValue = SUPPORTED_CHAINS.find((chain) => chain.id == selectedChainId);
+    const chainValue = SUPPORTED_CHAINS.find((chainData) => chainData.id == chain);
     setSelectedChain(chainValue as ChainProps);
     
     const tokens = getTokens(chain);
