@@ -154,8 +154,8 @@ export default function NewStream() {
 
       return {
         perSecond: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals)).toFixed(6).toString() : "0",
-        perHour: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals)).toFixed(4).toString() : "0",
-        perDay: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals)).toFixed(2).toString() : "0"
+        perHour: parseFloat(perHour.toString()) > 0 ? (parseFloat(perHour.toString()) / Math.pow(10, token.decimals)).toFixed(4).toString() : "0",
+        perDay: parseFloat(perDay.toString()) > 0 ? (parseFloat(perDay.toString()) / Math.pow(10, token.decimals)).toFixed(2).toString() : "0"
       };
   }, [amount, startDate, endDate, token]);
 
