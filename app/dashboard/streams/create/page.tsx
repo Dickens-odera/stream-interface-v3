@@ -551,11 +551,11 @@ export default function NewStream() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Start Date:</span>
-                  <span className="text-crypto-cyan font-mono">{startDate != null ? format(new Date(startDate), "PPpp"): ""}</span>
+                  <span className="text-crypto-cyan font-mono">{startDate != "" ? format(new Date(startDate), "PPpp"): ""}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">End Date:</span>
-                  <span className="text-crypto-cyan font-mono">{endDate != null ? format(new Date(endDate), "PPpp"): ""}</span>
+                  <span className="text-crypto-cyan font-mono">{endDate != "" ? format(new Date(endDate), "PPpp"): ""}</span>
                 </div>
                 {/* <div className="flex justify-between">
                   <span className="text-muted-foreground">Estimated gas:</span>
