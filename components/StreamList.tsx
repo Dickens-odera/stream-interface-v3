@@ -7,7 +7,7 @@ import { Input } from "./ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Search, Filter, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { ChainProps, SUPPORTED_CHAINS } from "@/lib/constants/chains";
-
+import Image from "next/image"
 export interface Stream {
   id?: string;
   direction: "incoming" | "outgoing";
@@ -114,9 +114,22 @@ export function StreamList({ streams, title, onStreamClick }: StreamListProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Chains</SelectItem>
-              {supportedChains.map(chain => (
-                <SelectItem key={chain} value={chain.toLowerCase()}>{chain}</SelectItem>
-              ))}
+                    {
+                      SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) =>(
+                        <SelectItem key={chain.id} value={chain?.alias as string}>
+                          <div className="flex flex-row items-start gap-2">
+                            <Image 
+                                src={chain.logoUri as string} 
+                                alt="chainLogo" 
+                                width={25} 
+                                height={25} 
+                                className="rounded-full"
+                            />
+                              {chain.name}
+                          </div>
+                        </SelectItem>
+                      ))
+                    }
             </SelectContent>
           </Select>
 
