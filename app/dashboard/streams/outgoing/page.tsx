@@ -34,12 +34,12 @@ export default function OutgoingStreams() {
   },[chainId, address])
 
   const getOutgoingStreamApiData = async() =>{
-      await fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "outgoing")
+      return fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "outgoing")
   }
   
   const queryClient = useQueryClient()
   
-  const query = useQuery({
+  const {data: streamApiData, isError, isPending, isLoading, isSuccess} = useQuery({
     queryKey: ['outgoingStreams'],
     queryFn: getOutgoingStreamApiData
   })
@@ -55,7 +55,7 @@ export default function OutgoingStreams() {
     }
   })
   
-  console.log(query.data);
+  console.log(streamApiData);
 
   const outgoingStreams = [
     {

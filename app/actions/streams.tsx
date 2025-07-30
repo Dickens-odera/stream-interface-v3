@@ -5,29 +5,28 @@ export const fetchStreamsFromApiByChain = async(
     chainId: number, 
     flowType: "incoming" | "outgoing"
 )=>{
+    let streamData: any[] = []
+    
     try{
-        const endpoint = `${process.env.NEXT_PUBLIC_STREAM_BACKEND_BASE_API_URL!}/streams/${flowType}`;
-        const apiKey = process.env.STREAM_BACKEND_API_KEY!;
-
-        if(!endpoint || !apiKey) return;
-
-        let payload = {}
+        let userType;
 
         switch(flowType){
             case "incoming":
-                payload = {
-                    "recipient": address as `0x${string}`,
-                    "chain": chainId 
-                }
+                userType = "recipient";
                 break;
 
             case "outgoing":
-                payload = {
-                    "sender": address as `0x${string}`,
-                    "chain": chainId 
-                }
+                userType = "sender";
                 break;
         }
+
+        if(!address || !chainId) return;
+
+        const endpoint = `${process.env.NEXT_PUBLIC_STREAM_BACKEND_BASE_API_URL!}/streams/${flowType}?${userType}=${address}&chain=${chainId}`;
+        
+        const apiKey = process.env.STREAM_BACKEND_API_KEY!;
+
+        if(!endpoint || !apiKey) return;
         
         await fetch(endpoint, {
             method: "GET",
@@ -35,14 +34,16 @@ export const fetchStreamsFromApiByChain = async(
                 "Accept": "application/json",
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${apiKey}`
-            },
-            body: JSON.stringify(payload)
+            }
         }).then(async(response) =>{
-            const data = await response.json()
-            return data['data']
+            if(response.ok){
+                const data = await response.json()
+                streamData = data['data']
+            }
         }).catch((error) =>{
             console.log(error)
         })
+        return streamData;
     }catch(error){
         console.log(error)
     }
