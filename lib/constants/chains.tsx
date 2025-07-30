@@ -23,7 +23,8 @@ export interface ChainProps{
      id: number;
      name: string;
      logoUri?: string,
-     isActive: boolean
+     isActive: boolean,
+     alias?: string
 }
 
 export const SUPPORTED_CHAINS: ChainProps[] = [
@@ -31,36 +32,42 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         id: CELO_MAINNET_ID,
         name: 'Celo',
         isActive: true,
-        logoUri: CELO_LOGO.src 
+        logoUri: CELO_LOGO.src,
+        alias: 'celo' 
     },
     {
         id: LINEA_MAINNET_ID,
         name: "Linea",
         isActive: true,
-        logoUri: LINEA_LOGO.src
+        logoUri: LINEA_LOGO.src,
+        alias: 'linea'
     },
     {
         id: POLYGON_MAINNET_ID,
         name: "Polygon",
         isActive: true,
-        logoUri: POLYGON_LOGO.src
+        logoUri: POLYGON_LOGO.src,
+        alias: 'polygon'
     },
     {
         id: BSC_MAINNET_ID,
         name: 'Binance Smart Chain',
         isActive: true,
-        logoUri: BSC_LOGO.src
+        logoUri: BSC_LOGO.src,
+        alias: 'bsc'
     },
     {
         id: BASE_MAINNET_CHAIN_ID,
         name: "Base",
         isActive: true,
-        logoUri: BASE_LOGO.src
+        logoUri: BASE_LOGO.src,
+        alias: 'base'
     },
     {
         id: ARBITRUM_MAINNET_ID,
         name: "Arbitrum One",
         isActive: true,
-        logoUri: ARBITRUM_LOGO.src
+        logoUri: ARBITRUM_LOGO.src,
+        alias: "arbitrum"
     }
 ]

@@ -6,6 +6,7 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
 import { Search, Filter, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChainProps, SUPPORTED_CHAINS } from "@/lib/constants/chains";
 
 export interface Stream {
   id?: string;
@@ -72,6 +73,8 @@ export function StreamList({ streams, title, onStreamClick }: StreamListProps) {
   const totalPages = Math.ceil(sortedStreams.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const paginatedStreams = sortedStreams.slice(startIndex, startIndex + itemsPerPage);
+  
+  const supportedChains = SUPPORTED_CHAINS.filter((chain: ChainProps) => chain.isActive == true).map((chain) => chain.name)
 
   const chains = ["Base", "Linea", "Celo", "Arbitrum", "Optimism", "Avalanche"];
 
@@ -111,7 +114,7 @@ export function StreamList({ streams, title, onStreamClick }: StreamListProps) {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Chains</SelectItem>
-              {chains.map(chain => (
+              {supportedChains.map(chain => (
                 <SelectItem key={chain} value={chain.toLowerCase()}>{chain}</SelectItem>
               ))}
             </SelectContent>
