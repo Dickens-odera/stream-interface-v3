@@ -13,9 +13,10 @@ import {
   useChainId, 
   useReadContract, 
   useWriteContract, 
-  useWaitForTransactionReceipt, 
-  type BaseError, 
-  useAccount
+  useWaitForTransactionReceipt,
+  useAccount,
+  useEnsAddress,
+  type BaseError
 } from "wagmi";
 import { isAddress } from "ethers";
 import { BigNumber } from "@ethersproject/bignumber";
@@ -31,9 +32,9 @@ import erc20ABI from "@/lib/constants/abis/erc20";
 import { bigNumberToHumanFormat, bigNumberToRoundedHumanFormat } from "@/lib/utils";
 import { BigNumberInput } from 'big-number-input';
 import { format } from "date-fns";
-import { AnyAaaaRecord } from "dns";
 import { useToast } from "@/hooks/use-toast";
 import { useChainModal } from "@rainbow-me/rainbowkit";
+import { normalize } from 'viem/ens'
 
 export default function NewStream() {
   const [streamType, setStreamType] = useState<"payment" | "vesting" | "salary">("payment");
@@ -52,6 +53,8 @@ export default function NewStream() {
 
   const [tokenAllowance, setTokenAllowance] = useState<BigNumber>(Zero);
   const [tokenBalance, setTokenBalance] = useState<string>("0");
+
+  const [isTokenSelected, setIsTokenSelected] = useState<boolean>(false);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [streamRates, setStreamRates] = useState<{
@@ -75,12 +78,20 @@ export default function NewStream() {
 
   const {openChainModal, chainModalOpen} = useChainModal()
 
+  const {data: resolvedEnsAddress, error, isSuccess: ensAdressFetched} = useEnsAddress({
+    name: normalize(recipient)
+  })
+
+  console.log(resolvedEnsAddress != undefined)
+
   const humanTokenBalance = useCallback((): string => {
       return token ? bigNumberToHumanFormat(tokenBalance, token?.decimals) : "";
   }, [token, tokenBalance]);
 
   const handleChainSelection = useCallback((value:string) =>{
     if(!value) return;
+
+    setIsTokenSelected(false)
 
     const chain = parseInt(value)
     setSelectedChainId(chain)
@@ -110,6 +121,7 @@ export default function NewStream() {
 
     if(token != undefined){
       setSelectedToken(token)
+      setIsTokenSelected(true)
     }
   },[selectedChainId])
 
@@ -538,12 +550,16 @@ export default function NewStream() {
                     }
                   </SelectContent>
                 </Select>
-                <div className="flex flex-row justify-between">
-                  <small className="bg-gradient-primary bg-clip-text text-transparent">Balance:</small> 
-                  <small className="bg-gradient-primary bg-clip-text text-transparent">
-                    {humanTokenBalance()} {token?.text}
-                  </small>
-                </div>
+                {
+                  isTokenSelected && (
+                    <div className="flex flex-row justify-between">
+                      <small className="bg-gradient-primary bg-clip-text text-transparent">Balance:</small> 
+                      <small className="bg-gradient-primary bg-clip-text text-transparent">
+                        {humanTokenBalance()} {token?.text}
+                      </small>
+                    </div>
+                  )
+                }
               </div>
             </div>
 
