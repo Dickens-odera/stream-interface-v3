@@ -152,9 +152,9 @@ export default function NewStream() {
       const perDay = perSecond * 86400;
 
       return {
-        perSecond: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals || DEFAULT_ERC20_DECIMALS)).toFixed(6).toString() : "0",
-        perHour: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals || DEFAULT_ERC20_DECIMALS)).toFixed(4).toString() : "0",
-        perDay: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals || DEFAULT_ERC20_DECIMALS)).toFixed(2).toString() : "0"
+        perSecond: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals)).toFixed(6).toString() : "0",
+        perHour: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals)).toFixed(4).toString() : "0",
+        perDay: parseFloat(perSecond.toString()) > 0 ? (parseFloat(perSecond.toString()) / Math.pow(10, token.decimals)).toFixed(2).toString() : "0"
       };
   }, [amount, startDate, endDate, token]);
 
