@@ -196,7 +196,7 @@ export default function NewStream() {
     const {
       data: tokenApprovalTxHash, 
       isPending: approveLoading,
-      isError: approveIsError,
+      isError: approvalHasError,
       isIdle: approveIsIdle,
       isSuccess: approveIsSuccess,
       error: approvalError,
@@ -212,12 +212,18 @@ export default function NewStream() {
           chainId: selectedChainId,
           args: [activeStreamContract as `0x${string}`, amount], //MaxUint256.toString()
         })
-      }catch(error:any){
-          if(approvalError){
+
+        if(approvalHasError){
+          if(approvalError != null){
             toast.error(`${(approvalError as BaseError).shortMessage}`)
-          }else{
-            toast.error(error.message)
           }
+        }
+
+        if(approveIsSuccess){
+          toast.success(`Spending cap approved for ${amount} ${token?.text}`)
+        }
+      }catch(error:any){
+          toast.error(error.message)
       }
     }
 
