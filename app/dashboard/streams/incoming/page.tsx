@@ -14,6 +14,7 @@ import {
 } from '@tanstack/react-query'
 import { fetchStreamsFromApiByChain } from "@/app/actions/streams";
 import { StreamApiData } from "@/helpers/stream";
+import StreamLoader from "@/components/StreamLoader";
 
 export default function IncomingStreams() {
   const router = useRouter();
@@ -165,11 +166,7 @@ export default function IncomingStreams() {
           {
             isLoading ? (
               <>
-                  <div className="text-center py-12">
-                    <Loader className="w-12 h-12 text-muted-foreground mx-auto mb-4 animate-spin" />
-                    <h3 className="text-lg font-semibold text-foreground mb-2">Loading...</h3>
-                    <p className="text-muted-foreground">Hang in tight, fetching your streams.</p>
-                  </div>
+                 <StreamLoader />
               </>
             ):(
                   <StreamList 

@@ -4,41 +4,63 @@ import { ArrowDownToLine, ArrowUpFromLine, DollarSign, Activity, TrendingUp } fr
 import { StatsCard } from "@/components/StatsCard";
 import { StreamCard } from "@/components/StreamCard";
 import Link from "next/link"
+import { BigNumber } from "@ethersproject/bignumber";
 
 export default function DashboardHome() {
   const recentStreams = [
     {
-      direction: "incoming" as const,
-      tokenName: "USDC",
-      amount: "1,250.00",
+      id: 1,
+      tokenSymbol: "USDT",
+      deposit: BigNumber.from(10000999),
       sender: "0x742d35cc6abf4f1a...",
-      progress: 65,
-      timeRemaining: "2h 15m",
-      rate: "0.05",
       status: "active" as const,
-      chainName: "Linea"
+      startTime: "",
+      stopTime: "",
+      recipient: "0x742d35cc6abf4f1a...",
+      ratePerSecond: BigNumber.from(200),
+      senderBalance: BigNumber.from(800),
+      recipientBalance: BigNumber.from(200),
+      chainId: 1,
+      streamedPercentage: "20.00",
+      decimals: 6,
+      timestamp:"",
+      tokenAddress: ""
     },
     {
-      direction: "outgoing" as const,
-      tokenName: "ETH",
-      amount: "2.5",
-      recipient: "0x8c23b96f2d123ac...",
-      progress: 90,
-      timeRemaining: "30m",
-      rate: "0.001",
-      status: "active" as const,
-      chainName: "Linea"
+      id: 2,
+      tokenSymbol: "WBTC",
+      deposit: BigNumber.from(50000000),
+      sender: "0x742d35cc6abf4f1a...",
+      status: "ended" as const,
+      startTime: "",
+      stopTime: "",
+      recipient: "0x742d35cc6abf4f1a...",
+      ratePerSecond: BigNumber.from(1),
+      senderBalance: BigNumber.from(0),
+      recipientBalance: BigNumber.from(2),
+      chainId: 1,
+      streamedPercentage: "100.00",
+      decimals: 8,
+      timestamp:"",
+      tokenAddress: ""
     },
     {
-      direction: "incoming" as const,
-      tokenName: "FOXY",
-      amount: "5,000.00",
-      sender: "0x1a2b3c4d5e6f7g8...",
-      progress: 100,
-      timeRemaining: "Completed",
-      rate: "2.5",
-      status: "completed" as const,
-      chainName: "Linea"
+      id: 3,
+      tokenSymbol: "USDC",
+      deposit: BigNumber.from(1500000000),
+      sender: "0x742d35cc6abf4f1a...",
+      status: "active" as const,
+      startTime: "",
+      stopTime: "",
+      recipient: "0x742d35cc6abf4f1a...",
+      ratePerSecond: BigNumber.from(12),
+      senderBalance: BigNumber.from(500),
+      recipientBalance: BigNumber.from(1000),
+      chainId: 1,
+      streamedPercentage: "30",
+      decimals: 6,
+      timestamp:"",
+      tokenAddress: ""
     }
   ];
 
