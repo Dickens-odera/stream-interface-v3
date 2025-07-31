@@ -9,6 +9,10 @@ import {StreamApiData} from "@/helpers/stream"
 import { useAccount } from "wagmi";
 import { BigNumber } from "@ethersproject/bignumber";
 import { useCallback } from "react";
+import Image from "next/image"
+import {getTokenInfo} from '@/helpers/tokens';
+import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
+
 interface StreamCardProps {
   id?: string;
   direction: "incoming" | "outgoing";
@@ -28,6 +32,7 @@ export function StreamCard({
   id,
   //direction,
   tokenSymbol,
+  tokenAddress,
   deposit,
   recipient,
   sender,
@@ -54,17 +59,13 @@ export function StreamCard({
     }
   };
 
-  const getChainName = (chainId: number) =>{
-      switch(chainId){
-        case 8453: return "Base";
-        case 59144: return "Linea";
-        case 42161: return "Arbitrum";
-        case 42220: return "Celo";
-        case 137: return "Polygon";
-        case 56: return "Binance Smart Chain";
-        default: return "Linea"
-      }
-  }
+  const getChainName = useCallback(() =>{
+    return SUPPORTED_CHAINS.find((chain) => chain.id == chainId)?.name as string;
+  },[])
+
+  const getChainLogo = useCallback(() =>{
+      return SUPPORTED_CHAINS.find((chain) => chain.id == chainId)?.logoUri as string;
+  },[])
 
   const formatDeposit = useCallback((): string | number =>{
     if(!deposit) return 0;
@@ -118,7 +119,8 @@ export function StreamCard({
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
           <div>
-            <CardTitle className="text-lg font-semibold text-foreground">
+            <CardTitle className="text-lg font-semibold text-foreground flex flex-row justify-start gap-2 items-center">
+              <Image src={getTokenInfo(tokenAddress, chainId) as string} width={30} height={30} alt="logo" className="w-6 h-6 rounded-full"/>
               {tokenSymbol}
             </CardTitle>
             <p className="text-sm text-muted-foreground">
@@ -176,9 +178,10 @@ export function StreamCard({
               }
               </span>
           </div>
-          <div className="flex items-center gap-2 text-muted-foreground">
-            <LucideNetwork className="w-4 h-4" />
-            <span>{getChainName(chainId)}</span>
+          <div className="flex items-center gap-1 text-muted-foreground">
+            {/* <LucideNetwork className="w-4 h-4" /> */}
+            <Image src={getChainLogo()} width={25} height={25} alt="logo" className="w-4 h-4 rounded-full"/>
+            <span>{getChainName()}</span>
           </div>
         </div>
       </CardContent>

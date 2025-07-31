@@ -4,6 +4,7 @@ import { useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import { WalletConnectButton } from './WalletConnectButton';
 import { Particles } from './Particles';
+import { useAccount } from 'wagmi';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -13,6 +14,7 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
   const { data: session, status } = useSession();
   const [isClient, setIsClient] = useState(false);
+  const {isConnected, address:userAddress} = useAccount()
 
   useEffect(() => {
     setIsClient(true);
@@ -49,7 +51,7 @@ export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
     );
   }
 
-  if (session?.address) {
+  if (session?.address && isConnected) {
     return <>{children}</>;
   }
 
