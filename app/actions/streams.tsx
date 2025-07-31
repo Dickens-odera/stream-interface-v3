@@ -1,11 +1,13 @@
 "use server"
 
+import { StreamApiData } from "@/helpers/stream";
+
 export const fetchStreamsFromApiByChain = async(
     address: string, 
     chainId: number, 
     flowType: "incoming" | "outgoing"
 )=>{
-    let streamData: any[] = []
+    let streamData: StreamApiData[] = []
     
     try{
         let userType;

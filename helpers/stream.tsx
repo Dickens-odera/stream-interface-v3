@@ -67,23 +67,23 @@ export type Cancellation = {
     label: string; // the symbol
   };
 
-  export type StreamApiData = {
-    id: BigNumber;
+  export interface StreamApiData {
+    id: number;
     deposit: BigNumber;
-    startTime: BigNumber;
-    stopTime: BigNumber;
+    startTime: string;
+    stopTime: string;
     recipient: string;
     sender: string;
-    timestamp: BigNumber;
+    timestamp: string;
     tokenAddress: string;
     tokenSymbol: string;
-    decimals: BigNumber;
-    streamedPercentage: BigNumber;
-    status: string;
+    decimals: number;
+    streamedPercentage: string;
+    status: "ended" | "active" | "pending" | "cancelled";
     senderBalance: BigNumber;
     recipientBalance: BigNumber;
     ratePerSecond: BigNumber;
-    chainId: BigNumber;
+    chainId: number;
   }
 
   export function getStreamStatus(stream: Stream): StreamStatus {

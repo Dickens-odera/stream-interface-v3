@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Search, Filter, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { ChainProps, SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import Image from "next/image"
-
+import {StreamApiData} from "@/helpers/stream"
 export interface Stream {
   id?: string;
   direction: "incoming" | "outgoing";
@@ -25,9 +25,8 @@ export interface Stream {
 }
 
 interface StreamListProps {
-  streams: Stream[];
+  streams: StreamApiData[];
   title: string;
-  //onStreamClick: (stream: Stream) => void;
 }
 
 export function StreamList({ streams, title }: StreamListProps) {
@@ -35,32 +34,34 @@ export function StreamList({ streams, title }: StreamListProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterChain, setFilterChain] = useState("all");
-  const [sortBy, setSortBy] = useState("createdAt");
+  const [sortBy, setSortBy] = useState("timestamp");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   
   const itemsPerPage = 6;
 
   // Filter streams
   const filteredStreams = streams.filter(stream => {
+    const chain = SUPPORTED_CHAINS.find((chain) => chain.id == stream.chainId)
+
     const matchesSearch = 
-      stream.tokenName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      stream.tokenSymbol.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (stream.sender && stream.sender.toLowerCase().includes(searchTerm.toLowerCase())) ||
       (stream.recipient && stream.recipient.toLowerCase().includes(searchTerm.toLowerCase()));
     
-    const matchesStatus = filterStatus === "all" || stream.status === filterStatus;
-    const matchesChain = filterChain === "all" || stream.chain === filterChain;
+    const matchesStatus = filterStatus === "all" || stream.status.toLowerCase() === filterStatus.toLowerCase();
+    const matchesChain = filterChain === "all" || chain?.name.toLowerCase() as string === filterChain;
     
     return matchesSearch && matchesStatus && matchesChain;
   });
 
   // Sort streams
   const sortedStreams = [...filteredStreams].sort((a, b) => {
-    let aValue: any = a[sortBy as keyof Stream];
-    let bValue: any = b[sortBy as keyof Stream];
+    let aValue: any = a[sortBy as keyof StreamApiData];
+    let bValue: any = b[sortBy as keyof StreamApiData];
     
-    if (sortBy === "amount") {
-      aValue = parseFloat(a.amount.replace(/,/g, ""));
-      bValue = parseFloat(b.amount.replace(/,/g, ""));
+    if (sortBy === "deposit") {
+      aValue = parseFloat(a.deposit.toString().replace(/,/g, ""));
+      bValue = parseFloat(b.deposit.toString().replace(/,/g, ""));
     }
     
     if (sortOrder === "asc") {
@@ -103,8 +104,9 @@ export function StreamList({ streams, title }: StreamListProps) {
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="active">Active</SelectItem>
-              <SelectItem value="completed">Completed</SelectItem>
-              <SelectItem value="paused">Paused</SelectItem>
+              <SelectItem value="ended">Completed</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
+              <SelectItem value="cancelled">Cancelled</SelectItem>
             </SelectContent>
           </Select>
 
@@ -141,10 +143,10 @@ export function StreamList({ streams, title }: StreamListProps) {
                 <SelectValue placeholder="Sort by" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="createdAt">Date</SelectItem>
-                <SelectItem value="amount">Amount</SelectItem>
-                <SelectItem value="tokenName">Token</SelectItem>
-                <SelectItem value="progress">Progress</SelectItem>
+                <SelectItem value="timestamp">Date</SelectItem>
+                <SelectItem value="deposit">Amount</SelectItem>
+                <SelectItem value="tokenSymbol">Token</SelectItem>
+                <SelectItem value="streamedPercentage">Progress</SelectItem>
               </SelectContent>
             </Select>
             <Button

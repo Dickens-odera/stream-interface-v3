@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
-import { ArrowDownToLine, DollarSign, Clock } from "lucide-react";
+import { ArrowDownToLine, DollarSign, Clock, Loader } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { getIncomingStreams, getOutgoingStreams, IncomingStreamData } from "@/graphql/stream";
 import { useChainId,useAccount } from "wagmi";
@@ -13,6 +13,7 @@ import {
   useQueryClient
 } from '@tanstack/react-query'
 import { fetchStreamsFromApiByChain } from "@/app/actions/streams";
+import { StreamApiData } from "@/helpers/stream";
 
 export default function IncomingStreams() {
   const router = useRouter();
@@ -45,7 +46,7 @@ export default function IncomingStreams() {
     isLoading, 
     isSuccess
   } = useQuery({
-    queryKey: ['incomingStreams'],
+    queryKey: ['incomingStreamsData'],
     queryFn: getStreamApiData
   })
 
@@ -55,12 +56,10 @@ export default function IncomingStreams() {
     mutationFn: createStream,
     onSuccess: () =>{
       queryClient.invalidateQueries({
-        queryKey: ['incomingStreams']
+        queryKey: ['incomingStreamsData']
       })
     }
   })
-
-  console.log(streamApiData);
 
   const incomingStreams = [
     {
@@ -126,61 +125,73 @@ export default function IncomingStreams() {
   };
 
   return (
-    <div className="space-y-8">
-      {/* Header */}
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-          Incoming Streams
-        </h1>
-        <p className="text-muted-foreground">
-          Monitor tokens flowing to your wallet from various senders.
-        </p>
-      </div>
+      <>
+          <div className="space-y-8">
+            {/* Header */}
+            <div className="space-y-2">
+              <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+                Incoming Streams
+              </h1>
+              <p className="text-muted-foreground">
+                Monitor tokens flowing to your wallet from various senders.
+              </p>
+            </div>
 
-      {/* Stats for incoming streams */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatsCard
-          title="Total Incoming Value"
-          value="$8,450"
-          subtitle="Currently streaming"
-          icon={DollarSign}
-          gradient="cyan"
-        />
-        <StatsCard
-          title="Active Incoming"
-          value="3"
-          subtitle="Currently receiving"
-          icon={ArrowDownToLine}
-          gradient="primary"
-        />
-        <StatsCard
-          title="Avg. Stream Duration"
-          value="4.2h"
-          subtitle="Estimated completion"
-          icon={Clock}
-          gradient="secondary"
-        />
-      </div>
+            {/* Stats for incoming streams */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <StatsCard
+                title="Total Incoming Value"
+                value="$8,450"
+                subtitle="Currently streaming"
+                icon={DollarSign}
+                gradient="cyan"
+              />
+              <StatsCard
+                title="Active Incoming"
+                value="3"
+                subtitle="Currently receiving"
+                icon={ArrowDownToLine}
+                gradient="primary"
+              />
+              <StatsCard
+                title="Avg. Stream Duration"
+                value="4.2h"
+                subtitle="Estimated completion"
+                icon={Clock}
+                gradient="secondary"
+              />
+            </div>
 
-      {/* Streams List with Search and Filters */}
-      <StreamList 
-        streams={incomingStreams} 
-        title="Your Incoming Streams"
-        //onStreamClick={() => handleStreamClick}
-      />
-
-      {/* Stream Management Actions */}
-      {/* <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
-        <h3 className="text-xl font-semibold text-foreground mb-4">Stream Management</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <button className="bg-crypto-cyan hover:opacity-90 text-white font-medium py-3 px-6 rounded-lg transition-all duration-300 hover:shadow-glow">
-            Withdraw Available Tokens
-          </button>
-          <button className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
-            Set Auto-Withdraw
-          </button>
-        </div>
-      </div> */}
-    </div>
+          {
+            isLoading ? (
+              <>
+                  <div className="text-center py-12">
+                    <Loader className="w-12 h-12 text-muted-foreground mx-auto mb-4 animate-spin" />
+                    <h3 className="text-lg font-semibold text-foreground mb-2">Loading...</h3>
+                    <p className="text-muted-foreground">Hang in tight, fetching your streams.</p>
+                  </div>
+              </>
+            ):(
+                  <StreamList 
+                      streams={streamApiData as StreamApiData[]} 
+                      title="Your Incoming Streams"
+                  />
+            )
+          }
+            
+            {/* Stream Management Actions */}
+            {/* <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
+              <h3 className="text-xl font-semibold text-foreground mb-4">Stream Management</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button className="bg-crypto-cyan hover:opacity-90 text-white font-medium py-3 px-6 rounded-lg transition-all duration-300 hover:shadow-glow">
+                  Withdraw Available Tokens
+                </button>
+                <button className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
+                  Set Auto-Withdraw
+                </button>
+              </div>
+            </div> */}
+          </div>
+    </>
   );
 }

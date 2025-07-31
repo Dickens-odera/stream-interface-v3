@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
-import { ArrowUpFromLine, DollarSign, Plus, Users } from "lucide-react";
+import { ArrowUpFromLine, DollarSign, Plus, Users, Filter, Loader } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { getOutgoingStreams, IncomingStreamData } from "@/graphql/stream";
@@ -14,6 +14,7 @@ import {
   useQueryClient
 } from '@tanstack/react-query'
 import { fetchStreamsFromApiByChain } from "@/app/actions/streams";
+import { StreamApiData } from "@/helpers/stream";
 
 export default function OutgoingStreams() {
   const router = useRouter();
@@ -50,10 +51,10 @@ export default function OutgoingStreams() {
     queryFn: getOutgoingStreamApiData
   })
   
-  const createStream = async() =>{}
+  const withdrawFromStream = async() =>{}
   
   const mutation = useMutation({
-    mutationFn: createStream,
+    mutationFn: withdrawFromStream,
     onSuccess: () =>{
       queryClient.invalidateQueries({
         queryKey: ['outgoingStreams']
@@ -61,8 +62,6 @@ export default function OutgoingStreams() {
     }
   })
   
-  console.log(streamApiData);
-
   const outgoingStreams = [
     {
       id: "5",
@@ -113,6 +112,7 @@ export default function OutgoingStreams() {
   };
 
   return (
+    <>
     <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -189,12 +189,25 @@ export default function OutgoingStreams() {
           </div>
         </div> */}
 
-        <StreamList 
-          streams={outgoingStreams} 
-          title="Your Outgoing Streams"
-          //onStreamClick={handleStreamClick}
-        />
+        {
+          isLoading ? (
+           <>
+            <div className="text-center py-12">
+                <Loader className="w-12 h-12 text-muted-foreground mx-auto mb-4 animate-spin" />
+                <h3 className="text-lg font-semibold text-foreground mb-2">Loading...</h3>
+                <p className="text-muted-foreground">Hang in tight, fetching your streams.</p>
+            </div>
+           </>
+          ): (
+            <StreamList 
+              streams={streamApiData as StreamApiData[]} 
+              title="Your Outgoing Streams"
+            />
+          )
+        }
+        
       </div>
     </div>
+    </>
   );
 }
