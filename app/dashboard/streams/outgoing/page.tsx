@@ -13,10 +13,11 @@ import {
   useMutation,
   useQueryClient
 } from '@tanstack/react-query'
-import { fetchStreamsFromApiByChain } from "@/app/actions/streams";
+import { fetchStreamsFromApiByChain, fetchStreamsFromApiByChains } from "@/app/actions/streams";
 import { StreamApiData } from "@/helpers/stream";
 import StreamLoader from "@/components/StreamLoader";
 import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
+import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
 
 export default function OutgoingStreams() {
   const router = useRouter();
@@ -33,11 +34,13 @@ export default function OutgoingStreams() {
   }
 
   useEffect(()=>{
-    getOutgoingStreamsData();
+    //getOutgoingStreamsData();
   },[chainId, address])
 
   const getOutgoingStreamApiData = async() =>{
-      return fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "outgoing")
+      const chainIds = SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) => chain.id)
+      return fetchStreamsFromApiByChains(address as `0x${string}`, chainIds, "outgoing")
+      //return fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "outgoing")
   }
   
   const queryClient = useQueryClient()

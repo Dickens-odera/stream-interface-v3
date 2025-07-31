@@ -59,14 +59,14 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
     {
         id: BASE_MAINNET_CHAIN_ID,
         name: "Base",
-        isActive: true,
+        isActive: false,
         logoUri: BASE_LOGO.src,
         alias: 'base'
     },
     {
         id: ARBITRUM_MAINNET_ID,
         name: "Arbitrum",
-        isActive: true,
+        isActive: false,
         logoUri: ARBITRUM_LOGO.src,
         alias: "arbitrum"
     }

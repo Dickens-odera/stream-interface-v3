@@ -186,7 +186,7 @@ export function StreamList({ streams, title }: StreamListProps) {
       {/* Streams Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {paginatedStreams.map((stream, index) => (
-          <div key={stream.id || index} 
+          <div key={stream.timestamp || index} 
             //className="cursor-pointer"
           >
             <StreamCard {...stream} />
