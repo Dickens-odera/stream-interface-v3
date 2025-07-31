@@ -21,9 +21,33 @@ interface Referral {
 }
 
 export default function ReferralProgram() {
-  const [referralCode] = useState("AJIRA-ABC123");
-  const [referralLink] = useState("https://app.beta.ajirapay.finance?ref=AJIRA-ABC123");
   const { toast } = useToast();
+
+  const APP_URL = process.env.NEXT_PUBLIC_APP_URL!
+
+  const generateReferralCode = () => {
+    const characters = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+    let result = 'user_';
+    for (let i = 0; i < 8; i++) {
+      result += characters.charAt(Math.floor(Math.random() * characters.length));
+    }
+    return result;
+  };
+
+  const getReferralCode = () => {
+    const existingCode = localStorage.getItem('referralCode');
+    
+    if (existingCode) {
+      return existingCode;
+    }
+    
+    const newCode = generateReferralCode();
+    localStorage.setItem('referralCode', newCode);
+    return newCode;
+  };
+
+  const [referralCode] = useState(() => getReferralCode());
+  const [referralLink] = useState(`${APP_URL}?ref=${referralCode}`);
 
   const referrals: Referral[] = [
     {
