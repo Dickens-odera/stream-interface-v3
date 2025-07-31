@@ -15,6 +15,7 @@ import {
 import { fetchStreamsFromApiByChain } from "@/app/actions/streams";
 import { StreamApiData } from "@/helpers/stream";
 import StreamLoader from "@/components/StreamLoader";
+import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
 
 export default function IncomingStreams() {
   const router = useRouter();
@@ -125,9 +126,15 @@ export default function IncomingStreams() {
     router.push(`/dashboard/streams/incoming/${stream.id}`);
   };
 
+  if(isLoading){
+    return (
+      <><StreamsShimmerLoader /></>
+    )
+  }
+
   return (
-      <>
-          <div className="space-y-8">
+    <>
+        <div className="space-y-8">
             {/* Header */}
             <div className="space-y-2">
               <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
@@ -163,32 +170,11 @@ export default function IncomingStreams() {
               />
             </div>
 
-          {
-            isLoading ? (
-              <>
-                 <StreamLoader />
-              </>
-            ):(
-                  <StreamList 
-                      streams={streamApiData as StreamApiData[]} 
-                      title="Your Incoming Streams"
-                  />
-            )
-          }
-            
-            {/* Stream Management Actions */}
-            {/* <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
-              <h3 className="text-xl font-semibold text-foreground mb-4">Stream Management</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <button className="bg-crypto-cyan hover:opacity-90 text-white font-medium py-3 px-6 rounded-lg transition-all duration-300 hover:shadow-glow">
-                  Withdraw Available Tokens
-                </button>
-                <button className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
-                  Set Auto-Withdraw
-                </button>
-              </div>
-            </div> */}
+            <StreamList 
+              streams={streamApiData as StreamApiData[]} 
+              title="Your Incoming Streams"
+            />
           </div>
     </>
-  );
+  )
 }

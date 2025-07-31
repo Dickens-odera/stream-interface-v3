@@ -16,6 +16,7 @@ import {
 import { fetchStreamsFromApiByChain } from "@/app/actions/streams";
 import { StreamApiData } from "@/helpers/stream";
 import StreamLoader from "@/components/StreamLoader";
+import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
 
 export default function OutgoingStreams() {
   const router = useRouter();
@@ -112,6 +113,12 @@ export default function OutgoingStreams() {
     router.push('/dashboard/streams/create');
   };
 
+  if(isLoading){
+      return (
+        <><StreamsShimmerLoader /></>
+      )
+  }
+
   return (
     <>
     <div className="space-y-8">
@@ -190,18 +197,10 @@ export default function OutgoingStreams() {
           </div>
         </div> */}
 
-        {
-          isLoading ? (
-           <>
-              <StreamLoader/>
-           </>
-          ): (
-            <StreamList 
-              streams={streamApiData as StreamApiData[]} 
-              title="Your Outgoing Streams"
-            />
-          )
-        }
+        <StreamList 
+          streams={streamApiData as StreamApiData[]} 
+          title="Your Outgoing Streams"
+        />
         
       </div>
     </div>

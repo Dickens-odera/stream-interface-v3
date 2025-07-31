@@ -150,22 +150,6 @@ export default function Portfolio() {
           ))}
         </div>
       </div>
-
-      {/* Quick Actions */}
-      {/* <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
-        <h3 className="text-xl font-semibold text-foreground mb-4">Portfolio Actions</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <button className="bg-gradient-primary hover:opacity-90 text-white font-medium py-3 px-6 rounded-lg transition-all duration-300 hover:shadow-glow">
-            Add Funds
-          </button>
-          <button className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
-            Rebalance Portfolio
-          </button>
-          <button className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
-            Export Report
-          </button>
-        </div>
-      </div> */}
     </div>
   );
 }
