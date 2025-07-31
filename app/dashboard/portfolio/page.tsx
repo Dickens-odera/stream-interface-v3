@@ -161,7 +161,7 @@ export default function Portfolio() {
         <div className="text-center space-y-6 p-8 rounded-2xl bg-card/80 backdrop-blur-sm border border-border/50 shadow-2xl max-w-md mx-4">
           <div className="flex justify-center">
             <div className="p-4 rounded-full bg-gradient-primary/20 border border-primary/30">
-              <Clock className="w-12 h-12 text-primary" />
+              <PieChart className="w-12 h-12 text-primary" />
             </div>
           </div>
           

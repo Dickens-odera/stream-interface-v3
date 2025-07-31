@@ -18,7 +18,8 @@ import {
   Wallet,
   ArrowRight,
   BarChart3,
-  Rocket
+  Rocket,
+  PiggyBankIcon
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -452,7 +453,7 @@ export default function Staking() {
         <div className="text-center space-y-6 p-8 rounded-2xl bg-card/80 backdrop-blur-sm border border-border/50 shadow-2xl max-w-lg mx-4">
           <div className="flex justify-center">
             <div className="p-4 rounded-full bg-gradient-primary/20 border border-primary/30">
-              <Rocket className="w-12 h-12 text-primary" />
+              <PiggyBankIcon className="w-12 h-12 text-primary" />
             </div>
           </div>
           
