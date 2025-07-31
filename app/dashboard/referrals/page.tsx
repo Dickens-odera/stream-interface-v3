@@ -126,8 +126,7 @@ export default function ReferralProgram() {
           Earn rewards by referring new users to Ajira Pay's token streaming platform.
         </p>
       </div>
-
-      
+            
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <StatsCard
           title="Total Referrals"
