@@ -697,22 +697,34 @@ export default function NewStream() {
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Amount:</span>
-                  <span 
-                    className="text-crypto-cyan font-mono">
-                      {parseFloat(amount) > 0 ? (parseFloat(amount)  / Math.pow(10, token?.decimals as number)).toFixed(2): 0} {token?.text}
-                    </span>
+                    {
+                      isTokenSelected && (
+                        <span 
+                          className="text-crypto-cyan font-mono">
+                            {parseFloat(amount) > 0 ? (parseFloat(amount)  / Math.pow(10, token?.decimals as number)).toFixed(2): 0} {token?.text}
+                        </span>
+                      )
+                    }
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Rate per second:</span>
-                  <span className="text-crypto-cyan font-mono">{streamRates.perSecond} {token?.text}</span>
+                  <span className="text-crypto-cyan font-mono">
+                    {
+                      isTokenSelected && (
+                          <>
+                            {streamRates.perSecond} {token?.text}
+                          </>
+                      )
+                    }
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Start Date:</span>
-                  <span className="text-crypto-cyan font-mono">{startDate != "" ? format(new Date(startDate), "PPpp"): "Not Set"}</span>
+                  <span className="text-crypto-cyan font-mono">{isTokenSelected && startDate != "" ? format(new Date(startDate), "PPpp"): "Not Set"}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">End Date:</span>
-                  <span className="text-crypto-cyan font-mono">{endDate != "" ? format(new Date(endDate), "PPpp"): "Not Set"}</span>
+                  <span className="text-crypto-cyan font-mono">{isTokenSelected && endDate != ""  ? format(new Date(endDate), "PPpp"): "Not Set"}</span>
                 </div>
                 {/* <div className="flex justify-between">
                   <span className="text-muted-foreground">Estimated gas:</span>
