@@ -56,7 +56,7 @@ const navigationItems = [
     description: "Tokens you're streaming"
   },
   { 
-    title: "Vesting Schedules", 
+    title: "Vesting Schedules", //TODO Activate Porfolio, vesting,
     url: "/dashboard/vesting", 
     icon: Calendar,
     description: "Manage token vesting"
@@ -65,19 +65,19 @@ const navigationItems = [
     title: "Portfolio", 
     url: "/dashboard/portfolio", 
     icon: PieChart,
-    description: "Your asset overview"
+    description: "An overview of your assets"
   },
   { 
     title: "Staking", 
     url: "/dashboard/staking", 
     icon: PiggyBankIcon,
-    description: "Stake AJP tokens"
+    description: "Stake to earn AJP"
   },
   { 
-    title: "Referral Program", 
+    title: "Refer & Earn", 
     url: "/dashboard/referrals", 
     icon: Users,
-    description: "Earn rewards"
+    description: "Earn rewards from referrals"
   },
 ];
 

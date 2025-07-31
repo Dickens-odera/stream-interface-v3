@@ -92,87 +92,127 @@ export default function VestingSchedules() {
   const totalReleased = vestingSchedules.reduce((sum, v) => sum + v.releasedAmount, 0);
 
   return (
-    <div className="space-y-6 p-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-            Vesting Schedules
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Create and manage token vesting schedules for your organization
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" size="sm">
-            <Download className="w-4 h-4 mr-2" />
-            Export
-          </Button>
-          <Button onClick={() => setIsCreateDialogOpen(true)}>
-            <Plus className="w-4 h-4 mr-2" />
-            New Schedule
-          </Button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <StatsCard
-          title="Active Schedules"
-          value={activeSchedules.toString()}
-          subtitle="Currently vesting"
-          icon={Clock}
-          trend={{ value: "2", positive: true }}
-        />
-        <StatsCard
-          title="Total Value Locked"
-          value={`$${totalValue.toLocaleString()}`}
-          subtitle="Across all schedules"
-          icon={TrendingUp}
-          trend={{ value: "12%", positive: true }}
-        />
-        <StatsCard
-          title="Total Released"
-          value={`$${totalReleased.toLocaleString()}`}
-          subtitle="Released to date"
-          icon={Users}
-          trend={{ value: "8%", positive: true }}
-        />
-      </div>
-
-      <Card>
-        <CardHeader>
+    <div className="relative min-h-screen">
+      {/* Blurred Background Content */}
+      <div className="absolute inset-0 blur-sm opacity-30 pointer-events-none">
+        <div className="space-y-6 p-6">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-            <CardTitle className="flex items-center gap-2">
-              <Calendar className="w-5 h-5" />
-              All Vesting Schedules
-            </CardTitle>
+            <div>
+              <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+                Vesting Schedules
+              </h1>
+              <p className="text-muted-foreground mt-1">
+                Create and manage token vesting schedules for your organization
+              </p>
+            </div>
             <div className="flex gap-3">
-              <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Search by beneficiary, token..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="pl-10 w-64"
-                />
-              </div>
-              <Button variant="outline" size="sm" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
-                <Filter className="w-4 h-4 mr-2" />
-                Filters
+              <Button variant="outline" size="sm">
+                <Download className="w-4 h-4 mr-2" />
+                Export
+              </Button>
+              <Button onClick={() => setIsCreateDialogOpen(true)}>
+                <Plus className="w-4 h-4 mr-2" />
+                New Schedule
               </Button>
             </div>
           </div>
-        </CardHeader>
-        <CardContent>
-          {isFiltersOpen && (
-            <div className="mb-6">
-              <VestingFilters />
-            </div>
-          )}
-          <VestingTable vestingSchedules={vestingSchedules} searchTerm={searchTerm} />
-        </CardContent>
-      </Card>
 
-      <CreateVestingDialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen} />
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <StatsCard
+              title="Active Schedules"
+              value={activeSchedules.toString()}
+              subtitle="Currently vesting"
+              icon={Clock}
+              trend={{ value: "2", positive: true }}
+            />
+            <StatsCard
+              title="Total Value Locked"
+              value={`$${totalValue.toLocaleString()}`}
+              subtitle="Across all schedules"
+              icon={TrendingUp}
+              trend={{ value: "12%", positive: true }}
+            />
+            <StatsCard
+              title="Total Released"
+              value={`$${totalReleased.toLocaleString()}`}
+              subtitle="Released to date"
+              icon={Users}
+              trend={{ value: "8%", positive: true }}
+            />
+          </div>
+
+          <Card>
+            <CardHeader>
+              <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Calendar className="w-5 h-5" />
+                  All Vesting Schedules
+                </CardTitle>
+                <div className="flex gap-3">
+                  <div className="relative">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by beneficiary, token..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10 w-64"
+                    />
+                  </div>
+                  <Button variant="outline" size="sm" onClick={() => setIsFiltersOpen(!isFiltersOpen)}>
+                    <Filter className="w-4 h-4 mr-2" />
+                    Filters
+                  </Button>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {isFiltersOpen && (
+                <div className="mb-6">
+                  <VestingFilters />
+                </div>
+              )}
+              <VestingTable vestingSchedules={vestingSchedules} searchTerm={searchTerm} />
+            </CardContent>
+          </Card>
+
+          <CreateVestingDialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen} />
+        </div>
+      </div>
+
+      {/* Coming Soon Overlay */}
+      <div className="absolute inset-0 flex items-center justify-center bg-black/20 backdrop-blur-[2px]">
+        <div className="text-center space-y-6 p-8 rounded-2xl bg-card/80 backdrop-blur-sm border border-border/50 shadow-2xl max-w-md mx-4">
+          <div className="flex justify-center">
+            <div className="p-4 rounded-full bg-gradient-primary/20 border border-primary/30">
+              <Calendar className="w-12 h-12 text-primary" />
+            </div>
+          </div>
+          
+          <div className="space-y-3">
+            <h1 className="text-4xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+              Coming Soon
+            </h1>
+            <p className="text-xl text-foreground font-medium">
+              Vesting Schedules
+            </p>
+            <p className="text-muted-foreground leading-relaxed">
+              We're building powerful vesting tools to help you manage token distributions, 
+              cliff periods, and automated releases with complete transparency and control.
+            </p>
+          </div>
+
+          <div className="pt-4">
+            <div className="flex justify-center space-x-2 mb-4">
+              <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+              <div className="w-2 h-2 bg-primary/60 rounded-full animate-pulse" style={{animationDelay: '0.2s'}}></div>
+              <div className="w-2 h-2 bg-primary/30 rounded-full animate-pulse" style={{animationDelay: '0.4s'}}></div>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Expected launch: Q3 2025
+            </p>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

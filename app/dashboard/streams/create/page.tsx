@@ -453,33 +453,47 @@ export default function NewStream() {
             <button
               onClick={() => setStreamType("vesting")}
               disabled
-              className={`p-4 rounded-lg border transition-all duration-300 text-left ${
+              className={`p-4 rounded-lg border transition-all duration-300 text-left relative overflow-hidden ${
                 streamType === "vesting" 
                   ? "border-primary bg-primary/10 shadow-glow" 
-                  : "border-border/50 hover:border-primary/50"
+                  : "border-border/50 hover:border-primary/50 opacity-75"
               }`}
             >
-             <div className="flex flex-row justify-between">
+             <div className="flex flex-row justify-between items-start">
                 <h3 className="font-semibold text-foreground mb-2">Token Vesting</h3>
-                <Badge className="bg-gradient-cosmic">Coming Soon</Badge>
+                <div className="relative">
+                  <Badge className="bg-gradient-to-r from-amber-500 to-orange-500 text-white font-medium px-3 py-1 text-xs shadow-lg border-0 animate-pulse">
+                    Coming Soon
+                  </Badge>
+                  <div className="absolute inset-0 bg-gradient-to-r from-amber-400 to-orange-400 rounded-full blur-sm opacity-50 -z-10"></div>
+                </div>
               </div>
               <p className="text-sm text-muted-foreground">Create vesting schedules with cliffs</p>
+              {/* Subtle overlay to indicate disabled state */}
+              <div className="absolute inset-0 bg-background/20 backdrop-blur-[0.5px] pointer-events-none"></div>
             </button>
             
             <button
               onClick={() => setStreamType("salary")}
               disabled
-              className={`p-4 rounded-lg border transition-all duration-300 text-left ${
+              className={`p-4 rounded-lg border transition-all duration-300 text-left relative overflow-hidden ${
                 streamType === "salary" 
                   ? "border-primary bg-primary/10 shadow-glow" 
-                  : "border-border/50 hover:border-primary/50"
+                  : "border-border/50 hover:border-primary/50 opacity-75"
               }`}
             >
-               <div className="flex flex-row justify-between">
+               <div className="flex flex-row justify-between items-start">
                 <h3 className="font-semibold text-foreground mb-2">Recurring Salary</h3>
-                <Badge className="bg-gradient-cosmic">Coming Soon</Badge>
+                <div className="relative">
+                  <Badge className="bg-gradient-to-r from-blue-500 to-cyan-500 text-white font-medium px-3 py-1 text-xs shadow-lg border-0 animate-pulse">
+                    Coming Soon
+                  </Badge>
+                  <div className="absolute inset-0 bg-gradient-to-r from-blue-400 to-cyan-400 rounded-full blur-sm opacity-50 -z-10"></div>
+                </div>
               </div>
               <p className="text-sm text-muted-foreground">Set up continuous salary payments</p>
+              {/* Subtle overlay to indicate disabled state */}
+              <div className="absolute inset-0 bg-background/20 backdrop-blur-[0.5px] pointer-events-none"></div>
             </button>
           </div>
         </CardContent>
