@@ -85,7 +85,7 @@ export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
               Connect Your Wallet
             </h1>
             <p className="text-gray-400 text-lg leading-relaxed">
-              Please connect your wallet to access the Ajira Pay dashboard and start streaming tokens.
+              Please connect your wallet to seamlessly manage your payments dashboard and other features.
             </p>
           </div>
           
@@ -96,6 +96,24 @@ export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
               </svg>
               <span>Stream payments in real-time, no delays</span>
+            </div>
+            <div className="flex items-center text-sm text-gray-300">
+              <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
+              <span>Receive your freelancing or gig income in crypto globally, watch it happen in real-time</span>
+            </div>
+            <div className="flex items-center text-sm text-gray-300">
+              <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
+              <span>Make cross-border payments with USD backed stablecoins, in real-time</span>
+            </div>
+            <div className="flex items-center text-sm text-gray-300">
+              <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
+              <span>Seamlessly manage token distributions for your onchain team, friends and self.</span>
             </div>
             <div className="flex items-center text-sm text-gray-300">
               <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
@@ -119,7 +137,9 @@ export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
           
           {/* Connect Button */}
           <div className="space-y-4">
-            <WalletConnectButton />
+            <div className="w-full">
+                <WalletConnectButton />
+            </div>
             
             <p className="text-xs text-gray-500">
               By connecting, you agree to our Terms of Service and Privacy Policy
