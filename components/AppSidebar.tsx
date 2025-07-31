@@ -56,7 +56,7 @@ const navigationItems = [
     description: "Tokens you're streaming"
   },
   { 
-    title: "Tekon Vesting", //TODO Activate Porfolio, vesting,
+    title: "Token Vesting", //TODO Activate Porfolio, vesting,
     url: "/dashboard/vesting", 
     icon: Calendar,
     description: "Manage vesting schedules"

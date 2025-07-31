@@ -25,6 +25,8 @@ export default function ReferralProgram() {
 
   const APP_URL = process.env.NEXT_PUBLIC_APP_URL!
 
+  if(!APP_URL) return;
+
   const generateReferralCode = () => {
     const characters = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
     let result = 'user_';
@@ -47,7 +49,7 @@ export default function ReferralProgram() {
   };
 
   const [referralCode] = useState(() => getReferralCode());
-  const [referralLink] = useState(`${APP_URL}?ref=${referralCode}`);
+  const [referralLink] = useState(`${APP_URL}/dashboard?ref=${referralCode}`);
 
   const referrals: Referral[] = [
     {
