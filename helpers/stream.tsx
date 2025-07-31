@@ -67,7 +67,6 @@ export type Cancellation = {
     label: string; // the symbol
   };
 
-
   export type StreamApiData = {
     id: BigNumber;
     deposit: BigNumber;
@@ -76,12 +75,15 @@ export type Cancellation = {
     recipient: string;
     sender: string;
     timestamp: BigNumber;
-    //token: Token;
     tokenAddress: string;
     tokenSymbol: string;
     decimals: BigNumber;
     streamedPercentage: BigNumber;
     status: string;
+    senderBalance: BigNumber;
+    recipientBalance: BigNumber;
+    ratePerSecond: BigNumber;
+    chainId: BigNumber;
   }
 
   export function getStreamStatus(stream: Stream): StreamStatus {
