@@ -128,7 +128,12 @@ export default function IncomingStreams() {
 
   if(isLoading){
     return (
-      <><StreamsShimmerLoader /></>
+      <>
+        <StreamsShimmerLoader  
+          title={"Incoming Streams"} 
+            description={"Monitor tokens flowing to your wallet from various senders."} 
+        />
+      </>
     )
   }
 

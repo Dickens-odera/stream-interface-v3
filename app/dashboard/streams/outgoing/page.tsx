@@ -115,7 +115,12 @@ export default function OutgoingStreams() {
 
   if(isLoading){
       return (
-        <><StreamsShimmerLoader /></>
+        <>
+          <StreamsShimmerLoader  
+            title={"Outgoing Streams"} 
+              description={"Manage and monitor tokens you're streaming to recipients."} 
+          />
+        </>
       )
   }
 

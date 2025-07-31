@@ -1,15 +1,20 @@
 import React from 'react';
 
-const StreamsShimmerLoader = () => {
+interface ShimmerHeaderProps{
+  title: string;
+  description: string
+}
+
+const StreamsShimmerLoader = ({title, description}: ShimmerHeaderProps) => {
   return (
     <div className="space-y-8">
       {/* Header Section - Static (no shimmer needed) */}
       <div className="space-y-2">
         <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-          Incoming Streams
+          {title}
         </h1>
         <p className="text-muted-foreground">
-          Monitor tokens flowing to your wallet from various senders.
+          {description}
         </p>
       </div>
 
