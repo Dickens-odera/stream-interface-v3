@@ -34,7 +34,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <WagmiProvider config={config}>
-      <SessionProvider refetchInterval={0}>
+      <SessionProvider refetchInterval={2}>
         <QueryClientProvider client={queryClient}>
           <RainbowKitSiweNextAuthProvider
             //getSiweMessageOptions={getSiweMessageOptions}
