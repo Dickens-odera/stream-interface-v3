@@ -21,31 +21,25 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials, req) {
         try {
-          // Step 1: Validate credentials exist
           if (!credentials?.message || !credentials?.signature) {
             return null;
           }
 
-          // Step 2: Parse SIWE message
           let siwe;
           try {
-            // Try parsing as raw SIWE message first (RainbowKit format)
             siwe = new SiweMessage(credentials.message);
           } catch (rawParseError) {
             try {
-              // Fallback: try parsing as JSON (custom format)
               siwe = new SiweMessage(JSON.parse(credentials.message));
             } catch (jsonParseError) {
               return null;
             }
           }
           
-          // Step 3: Determine domain
           const domain = process.env.NEXTAUTH_URL 
             ? new URL(process.env.NEXTAUTH_URL).host 
             : req.headers?.host || 'localhost:3000';
 
-          // Step 4: Get CSRF token for nonce
           let csrfToken;
           try {
             csrfToken = await getCsrfToken({ req });
@@ -53,16 +47,11 @@ export const authOptions: NextAuthOptions = {
             return null;
           }
 
-          // Step 5: Verify signature
-          const verifyStart = Date.now();
-
           const result = await siwe.verify({
             signature: credentials.signature,
             domain: domain,
-            nonce: csrfToken, // Use CSRF token as nonce
+            nonce: csrfToken,
           });
-
-          const verifyEnd = Date.now();
 
           if (result.success) {
             return {
@@ -75,42 +64,54 @@ export const authOptions: NextAuthOptions = {
           
         } catch (error) {
           return null;
-        } finally {
         }
       },
     }),
   ],
   session: {
     strategy: 'jwt',
+    maxAge: 24 * 60 * 60, // 24 hours
   },
   jwt: {
     secret: process.env.NEXTAUTH_SECRET,
+    maxAge: 24 * 60 * 60, // 24 hours
   },
   secret: process.env.NEXTAUTH_SECRET,
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
-        token.address = user.id;
+        token.address = user.address;
+        token.sub = user.id; 
       }
       return token;
     },
     async session({ session, token }) {
       session.address = token.address as string;
-      if (session.user) {
-        session.user.name = token.address as string;
-      } else {
-        session.user = { name: token.address as string };
+      
+      if (!session.user) {
+        session.user = {
+          name: null,
+          email: null,
+          image: null,
+          id: undefined,
+        };
       }
+      
+      session.user.name = token.address as string;
+      session.user.id = token.address as string;
+      
       return session;
     },
   },
-  debug: false,
-  logger: {
-    error(code, metadata) {
-    },
-    warn(code) {
-    },
-    debug(code, metadata) {
+  events: {
+    async signOut(message) {
+      //console.log('User signed out:', message);
     },
   },
+  pages: {
+    // Optional: customize auth pages if needed
+    // signIn: '/auth/signin',
+    // error: '/auth/error',
+  },
+  debug: false,//process.env.NODE_ENV === 'development',
 };

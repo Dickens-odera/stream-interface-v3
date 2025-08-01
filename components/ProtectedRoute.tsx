@@ -1,10 +1,11 @@
 "use client"
 
-import { useSession } from 'next-auth/react';
+import { signOut, useSession } from 'next-auth/react';
 import { useEffect, useState } from 'react';
 import { WalletConnectButton } from './WalletConnectButton';
 import { Particles } from './Particles';
-import { useAccount } from 'wagmi';
+import { useAccount, useDisconnect } from 'wagmi';
+import { useAccountModal, useChainModal } from '@rainbow-me/rainbowkit';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -14,25 +15,102 @@ interface ProtectedRouteProps {
 export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
   const { data: session, status } = useSession();
   const [isClient, setIsClient] = useState(false);
-  const {isConnected, address:userAddress} = useAccount()
+  const [isValidating, setIsValidating] = useState(true);
+  const { isConnected, address: userAddress } = useAccount();
+  const { disconnect } = useDisconnect();
+  const { chainModalOpen, openChainModal } = useChainModal();
+  const { openAccountModal, accountModalOpen } = useAccountModal();
 
   useEffect(() => {
     setIsClient(true);
   }, []);
 
   useEffect(() => {
-    if (session?.address && redirectTo) {
-      window.location.href = redirectTo;
-    }
-  }, [session, redirectTo]);
+    const validateSession = async () => {
+      if (!isClient || status === "loading") {
+        return;
+      }
 
-  if (!isClient || status === "loading") {
+      setIsValidating(true);
+
+      try {
+        if (session?.address && userAddress && isConnected) {
+          const sessionAddress = session.address.toLowerCase();
+          const currentAddress = userAddress.toLowerCase();
+          
+          if (sessionAddress !== currentAddress) {
+            
+            disconnect();
+            signOut({ redirect: false });
+            
+            setIsValidating(false);
+            return;
+          }
+        }
+
+        if (session?.address && !isConnected) {
+          await signOut({ redirect: false });
+          setIsValidating(false);
+          return;
+        }
+
+        if (session?.address && redirectTo && isConnected && userAddress) {
+          const sessionAddress = session.address.toLowerCase();
+          const currentAddress = userAddress.toLowerCase();
+          
+          if (sessionAddress === currentAddress) {
+            window.location.href = redirectTo;
+            return;
+          }
+        }
+
+        // Handle case where wallet is connected but no session
+        if (isConnected && userAddress && !session?.address) {
+          console.log('Wallet connected but no valid session');
+        }
+
+      } catch (error) {
+        console.error('Session validation error:', error);
+      }
+
+      setIsValidating(false);
+    };
+
+    validateSession();
+  }, [session, userAddress, isConnected, isClient, status, redirectTo, disconnect]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.ethereum) {
+      const handleAccountsChanged = async (accounts: string[]) => {
+        if (accounts.length === 0) {
+          // Wallet disconnected
+          if (session?.address) {
+            await signOut({ redirect: false });
+          }
+        } else if (session?.address) {
+          const newAddress = accounts[0].toLowerCase();
+          const sessionAddress = session.address.toLowerCase();
+          
+          if (newAddress !== sessionAddress) {
+            await signOut({ redirect: false });
+          }
+        }
+      };
+
+      window.ethereum.on('accountsChanged', handleAccountsChanged);
+
+      return () => {
+        window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
+      };
+    }
+  }, [session]);
+
+  if (!isClient || status === "loading" || isValidating) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-black relative overflow-hidden">
         <Particles />
         
         <div className="relative z-10 flex flex-col items-center">
-          {/* Loading spinner */}
           <div className="relative mb-6">
             <div className="w-16 h-16 border-4 border-gray-800 border-t-purple-500 rounded-full animate-spin"></div>
             <div className="absolute inset-0 w-16 h-16 border-4 border-transparent border-t-orange-500 rounded-full animate-spin animate-reverse opacity-60"></div>
@@ -40,10 +118,10 @@ export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
           
           <div className="text-center">
             <h2 className="text-xl font-semibold bg-gradient-primary bg-clip-text text-transparent mb-2">
-              Loading Your Dashboard
+              {status === "loading" ? "Loading Your Dashboard" : "Validating Session"}
             </h2>
             <p className="text-gray-400 text-sm">
-              Hang in tight, redirecting you shortly...
+              {status === "loading" ? "Hang in tight, redirecting you shortly..." : "Verifying wallet connection..."}
             </p>
           </div>
         </div>
@@ -51,8 +129,13 @@ export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
     );
   }
 
-  if (session?.address && isConnected) {
-    return <>{children}</>;
+  if (session?.address && isConnected && userAddress) {
+    const sessionAddress = session.address.toLowerCase();
+    const currentAddress = userAddress.toLowerCase();
+    
+    if (sessionAddress === currentAddress) {
+      return <>{children}</>;
+    }
   }
 
   return (
