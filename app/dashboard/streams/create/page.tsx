@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowRight, Calendar, DollarSign, Settings, Zap } from "lucide-react";
+import { ArrowRight, Calendar, DollarSign, Settings, Zap, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { 
   useChainId, 
@@ -16,6 +16,7 @@ import {
   useWaitForTransactionReceipt,
   useAccount,
   useEnsAddress,
+  useEnsName,
   type BaseError
 } from "wagmi";
 import { isAddress } from "ethers";
@@ -43,6 +44,7 @@ export default function NewStream() {
   const [tokens, setTokens] = useState<TokenItem[]>(getTokens(selectedChainId))
 
   const [recipient, setRecipient ] = useState<string>("")
+  const [resolvedAddress, setResolvedAddress] = useState<string>("")
   const [amount, setAmount] = useState<string>("")
   const [token, setSelectedToken] = useState<TokenItem|null>(tokens[0])
   const [selectedTokenAddress, setSelectedTokenAddress] = useState<string>("")
@@ -78,13 +80,66 @@ export default function NewStream() {
 
   const {openChainModal, chainModalOpen} = useChainModal()
 
-  /** 
-  const {data: resolvedEnsAddress, error, isSuccess: ensAdressFetched} = useEnsAddress({
-    name: recipient != "" ? normalize(recipient): ""
-  })
+  const isENSName = useMemo(() => {
+    return recipient.endsWith('.eth') && recipient.length > 4;
+  }, [recipient]);
 
-  console.log(resolvedEnsAddress != undefined)
-  */
+  const isValidAddress = useMemo(() => {
+    return isAddress(recipient);
+  }, [recipient]);
+
+  const {
+    data: ensResolvedAddress,
+    error: ensError,
+    isLoading: ensLoading,
+    isSuccess: ensResolved
+  } = useEnsAddress({
+    name: isENSName ? normalize(recipient) : undefined,
+    chainId: selectedChainId,
+    query: {
+      enabled: isENSName && recipient.trim() !== '',
+    }
+  });
+
+  useEffect(() => {
+    if (isENSName && ensLoading && recipient.trim() !== '') {
+      sonnerToast.loading(`Resolving ENS name "${recipient}"...`, {
+        id: 'ens-resolving',
+      });
+    }
+    
+    if (isENSName && ensResolved && ensResolvedAddress && recipient.trim() !== '') {
+      sonnerToast.success(`ENS resolved: ${recipient} → ${ensResolvedAddress.slice(0, 6)}...${ensResolvedAddress.slice(-4)}`, {
+        id: 'ens-resolving',
+      });
+    }
+    
+    if (isENSName && ensError && recipient.trim() !== '') {
+      sonnerToast.error(`Failed to resolve ENS name "${recipient}". Please ensure the ens name is on the selected chain, check your spelling or use a direct wallet address.`, {
+        id: 'ens-resolving',
+      });
+    }
+  }, [isENSName, ensLoading, ensResolved, ensResolvedAddress, ensError, recipient]);
+
+  useEffect(() => {
+    if (isENSName && ensResolved && ensResolvedAddress) {
+      setResolvedAddress(ensResolvedAddress);
+    } else if (isValidAddress) {
+      setResolvedAddress(recipient);
+    } else {
+      setResolvedAddress("");
+    }
+  }, [ensResolvedAddress, ensResolved, isENSName, isValidAddress, recipient]);
+
+  const getFinalRecipientAddress = useCallback(() => {
+    if (isENSName && ensResolvedAddress) {
+      return ensResolvedAddress;
+    }
+    if (isValidAddress) {
+      return recipient;
+    }
+    return "";
+  }, [isENSName, ensResolvedAddress, isValidAddress, recipient]);
 
   const humanTokenBalance = useCallback((): string => {
       return token ? bigNumberToHumanFormat(tokenBalance, token?.decimals) : "";
@@ -130,8 +185,18 @@ export default function NewStream() {
   const validateForm = useCallback((): boolean => {
       const newErrors: Record<string, string> = {};
 
-      if (!recipient || !isAddress(recipient)) {
-        newErrors.recipient = "Please enter a valid Ethereum address";
+      const finalAddress = getFinalRecipientAddress();
+      
+      if (!recipient) {
+        newErrors.recipient = "Please enter a recipient address or ENS name";
+      } else if (isENSName) {
+        if (ensLoading) {
+          newErrors.recipient = "Resolving ENS name...";
+        } else if (ensError || !ensResolvedAddress) {
+          newErrors.recipient = "Invalid ENS name or resolution failed";
+        }
+      } else if (!isAddress(recipient)) {
+        newErrors.recipient = "Please enter a valid Ethereum address or ENS name";
       }
 
       if (!amount || parseFloat(amount) <= 0) {
@@ -160,7 +225,7 @@ export default function NewStream() {
 
       setErrors(newErrors);
       return Object.keys(newErrors).length === 0;
-  }, [recipient, amount, token, startDate, endDate]);
+  }, [recipient, amount, token, startDate, endDate, getFinalRecipientAddress, isENSName, ensLoading, ensError, ensResolvedAddress]);
 
   const getStreamRates = useMemo(() => {
       if (!amount || !startDate || !endDate || !token) {
@@ -188,6 +253,7 @@ export default function NewStream() {
   const handleSaveDraft = useCallback(() => {
       const draftData = {
         recipient,
+        resolvedAddress: getFinalRecipientAddress(),
         amount,
         token,
         description,
@@ -199,7 +265,7 @@ export default function NewStream() {
 
       localStorage.setItem('streamDraft', JSON.stringify(draftData));
       sonnerToast.success("Draft saved successfully!");
-  }, [recipient, amount, token, description, startDate, endDate, streamType, selectedChainId]);
+  }, [recipient, getFinalRecipientAddress, amount, token, description, startDate, endDate, streamType, selectedChainId]);
 
   const calculateSafeStreamDeposit = useCallback((streamAmountBn: BigNumber, totalSeconds: BigNumber): BigNumber => {
     let deposit: BigNumber;
@@ -328,13 +394,15 @@ export default function NewStream() {
         return;
       }
 
+      const finalRecipientAddress = getFinalRecipientAddress();
+
       try{
         submitNewStreamTxAsync({
           address: activeStreamContract as `0x${string}`,
           abi: activeStreamContractAbi,
           functionName: "createStream",
           chainId: selectedChainId,
-          args: [recipient, streamDeposit.toBigInt, token?.value as `0x${string}`, streamStartTime.toBigInt, streamStopTime.toBigInt],
+          args: [finalRecipientAddress, streamDeposit.toBigInt, token?.value as `0x${string}`, streamStartTime.toBigInt, streamStopTime.toBigInt],
         }).then(async(response: any) =>{
           if(streamCreated){
             sonnerToast.success(`Stream created successfully`);
@@ -416,6 +484,55 @@ export default function NewStream() {
     setStreamRates(getStreamRates);
   }, [getStreamRates]);
 
+  const renderRecipientStatus = () => {
+    if (!recipient.trim()) return null;
+
+    if (isENSName) {
+      if (ensLoading) {
+        return (
+          <div className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            Resolving ENS name...
+          </div>
+        );
+      }
+      
+      if (ensError || !ensResolvedAddress) {
+        return (
+          <div className="flex items-center gap-2 text-sm text-red-500 mt-2">
+            <AlertCircle className="w-4 h-4" />
+            Failed to resolve ENS name
+          </div>
+        );
+      }
+      
+      if (ensResolvedAddress) {
+        return (
+          <div className="space-y-1 mt-2">
+            <div className="flex items-center gap-2 text-sm text-green-500">
+              <CheckCircle className="w-4 h-4" />
+              ENS resolved successfully
+            </div>
+            <div className="text-xs text-muted-foreground font-mono">
+              {ensResolvedAddress}
+            </div>
+          </div>
+        );
+      }
+    }
+
+    if (isValidAddress) {
+      return (
+        <div className="flex items-center gap-2 text-sm text-green-500 mt-2">
+          <CheckCircle className="w-4 h-4" />
+          Valid address
+        </div>
+      );
+    }
+
+    return null;
+  };
+
   return (
     <div className="space-y-8">
       {/* Header */}
@@ -469,7 +586,6 @@ export default function NewStream() {
                 </div>
               </div>
               <p className="text-sm text-muted-foreground">Create vesting schedules with cliffs</p>
-              {/* Subtle overlay to indicate disabled state */}
               <div className="absolute inset-0 bg-background/20 backdrop-blur-[0.5px] pointer-events-none"></div>
             </button>
             
@@ -492,7 +608,6 @@ export default function NewStream() {
                 </div>
               </div>
               <p className="text-sm text-muted-foreground">Set up continuous salary payments</p>
-              {/* Subtle overlay to indicate disabled state */}
               <div className="absolute inset-0 bg-background/20 backdrop-blur-[0.5px] pointer-events-none"></div>
             </button>
           </div>
@@ -511,14 +626,22 @@ export default function NewStream() {
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="space-y-2">
-              <Label htmlFor="recipient" className="text-foreground">Recipient Address</Label>
+              <Label htmlFor="recipient" className="text-foreground">
+                Recipient Address or ENS Name
+              </Label>
               <Input 
                 id="recipient"
-                placeholder="0x742d35cc6abf4f1a..." 
+                placeholder="0x742d35cc6abf4f1a... or vitalik.eth" 
                 onChange={(e) => setRecipient(e.target.value)}
                 value={recipient}
-                className="bg-muted/20 border-border/50 focus:border-primary"
+                className={`bg-muted/20 border-border/50 focus:border-primary ${
+                  errors.recipient ? 'border-red-500' : ''
+                }`}
               />
+              {errors.recipient && (
+                <p className="text-sm text-red-500">{errors.recipient}</p>
+              )}
+              {renderRecipientStatus()}
             </div>
 
             <div className="grid grid-cols-2 gap-4">
@@ -637,6 +760,9 @@ export default function NewStream() {
                   onChange={(e) => setStartDate(e.target.value)}
                   className="bg-muted/20 border-border/50 focus:border-primary"
                 />
+                {errors.startDate && (
+                  <p className="text-sm text-red-500">{errors.startDate}</p>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -648,23 +774,10 @@ export default function NewStream() {
                   onChange={(e) => setEndDate(e.target.value)}
                   className="bg-muted/20 border-border/50 focus:border-primary"
                 />
+                {errors.endDate && (
+                  <p className="text-sm text-red-500">{errors.endDate}</p>
+                )}
               </div>
-
-              {/* <div className="space-y-2">
-                <Label htmlFor="duration" className="text-foreground">End Date</Label>
-                <Select>
-                  <SelectTrigger className="bg-muted/20 border-border/50">
-                    <SelectValue placeholder="Select duration" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="1hour">1 Hour</SelectItem>
-                    <SelectItem value="1day">1 Day</SelectItem>
-                    <SelectItem value="1week">1 Week</SelectItem>
-                    <SelectItem value="1month">1 Month</SelectItem>
-                    <SelectItem value="custom">Custom</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div> */}
             </div>
 
             {streamType === "vesting" && (
@@ -696,6 +809,25 @@ export default function NewStream() {
               <h4 className="font-medium text-foreground mb-3">Stream Preview</h4>
               <div className="space-y-2 text-sm">
                 <div className="flex justify-between">
+                  <span className="text-muted-foreground">Recipient:</span>
+                  <span className="text-crypto-cyan font-mono text-xs max-w-[200px] truncate">
+                    {isENSName && ensResolvedAddress ? (
+                      <div className="text-right">
+                        <div>{recipient}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {ensResolvedAddress.slice(0, 6)}...{ensResolvedAddress.slice(-4)}
+                        </div>
+                      </div>
+                    ) : isValidAddress ? (
+                      <div className="text-right">
+                        <div>{recipient.slice(0, 6)}...{recipient.slice(-4)}</div>
+                      </div>
+                    ) : (
+                      "Not Set"
+                    )}
+                  </span>
+                </div>
+                <div className="flex justify-between">
                   <span className="text-muted-foreground">Amount:</span>
                     {
                       isTokenSelected && (
@@ -726,10 +858,6 @@ export default function NewStream() {
                   <span className="text-muted-foreground">End Date:</span>
                   <span className="text-crypto-cyan font-mono">{isTokenSelected && endDate != ""  ? format(new Date(endDate), "PPpp"): "Not Set"}</span>
                 </div>
-                {/* <div className="flex justify-between">
-                  <span className="text-muted-foreground">Estimated gas:</span>
-                  <span className="text-foreground">~$0.50</span>
-                </div> */}
               </div>
             </div>
           </CardContent>
@@ -738,14 +866,18 @@ export default function NewStream() {
 
       {/* Action Buttons */}
       <div className="flex justify-end gap-4">
-        <Button variant="outline" className="px-8">
+        <Button 
+          variant="outline" 
+          className="px-8"
+          onClick={handleSaveDraft}
+        >
           Save as Draft
         </Button>
         {
           tokenAllowance && amount && tokenAllowance.lt(BigNumber.from(amount)) && (
           <Button 
               onClick={selectedChainId && activeChainId != selectedChainId ? openChainModal: handleAssetApproval} 
-              disabled={approveLoading || approvalWaitIsLoading}
+              disabled={approveLoading || approvalWaitIsLoading || (isENSName && ensLoading)}
               className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
             >
                 {
@@ -760,7 +892,7 @@ export default function NewStream() {
             tokenAllowance && amount && tokenAllowance.gt(BigNumber.from(amount)) && (
               <Button 
                 onClick={selectedChainId && activeChainId != selectedChainId ? openChainModal: createStream}
-                disabled={streamCreationTxPending || streamWaitIsLoading}
+                disabled={streamCreationTxPending || streamWaitIsLoading || (isENSName && ensLoading)}
                 className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
               >
                 {

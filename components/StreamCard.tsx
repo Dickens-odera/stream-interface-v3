@@ -180,7 +180,7 @@ export function StreamCard({
           </div>
           <div className="flex items-center gap-1 text-muted-foreground">
             {/* <LucideNetwork className="w-4 h-4" /> */}
-            <Image src={getChainLogo()} width={25} height={25} alt="logo" className="w-4 h-4 rounded-full"/>
+            <Image src={getChainLogo() ?? null} width={25} height={25} alt="logo" className="w-4 h-4 rounded-full"/>
             <span>{getChainName()}</span>
           </div>
         </div>
