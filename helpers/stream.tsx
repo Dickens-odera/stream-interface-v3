@@ -85,6 +85,83 @@ export type Cancellation = {
     ratePerSecond: BigNumber;
     chainId: number;
   }
+interface StreamDraft {
+  id: string;
+  recipient: string;
+  resolvedAddress: string;
+  amount: string | number;
+  token?: TokenItem;
+  description: string;
+  startDate: Date | string;
+  endDate: Date | string;
+  streamType: "payment" | "vesting" | "salary";
+  chainId: number;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+// Enum for stream draft types
+enum StreamType {
+  LINEAR = 'payment',
+  CLIFF = 'vesting',
+  UNLOCK = 'salary',
+}
+
+interface StreamDraftToken {
+  address: string;
+  symbol: string;
+  name: string;
+  decimals: number;
+  logoURI?: string;
+}
+interface StreamDraftWithMetadata extends StreamDraft {
+  name?: string; 
+  tags?: string[]; 
+  isFavorite?: boolean;
+  lastModified: string;
+  version: number;
+}
+interface DraftManager {
+  saveDraft: (draftData: Omit<StreamDraft, 'id' | 'createdAt'>) => void;
+  getDrafts: () => StreamDraft[];
+  getDraftById: (id: string) => StreamDraft | null;
+  updateDraft: (id: string, updates: Partial<StreamDraft>) => void;
+  deleteDraft: (id: string) => void;
+  duplicateDraft: (id: string) => StreamDraft;
+  clearAllDrafts: () => void;
+}
+interface DraftValidation {
+  isValid: boolean;
+  errors: string[];
+  warnings?: string[];
+}
+interface DraftFilters {
+  streamType?: StreamType;
+  chainId?: number;
+  dateRange?: {
+    from: Date;
+    to: Date;
+  };
+  searchTerm?: string;
+  tags?: string[];
+}
+
+interface DraftSortOptions {
+  field: keyof StreamDraft;
+  direction: 'asc' | 'desc';
+}
+
+export type {
+  StreamDraft,
+  StreamDraftWithMetadata,
+  StreamDraftToken,
+  DraftManager,
+  DraftValidation,
+  DraftFilters,
+  DraftSortOptions
+};
+
+export { StreamType };
 
   export function getStreamStatus(stream: Stream): StreamStatus {
     const { cancellation, startTime, stopTime } = stream;

@@ -36,6 +36,7 @@ import { format } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useChainModal } from "@rainbow-me/rainbowkit";
 import { normalize } from 'viem/ens'
+import { StreamDraft } from "@/helpers/stream";
 
 export default function NewStream() {
   const [streamType, setStreamType] = useState<"payment" | "vesting" | "salary">("payment");
@@ -46,7 +47,7 @@ export default function NewStream() {
   const [recipient, setRecipient ] = useState<string>("")
   const [resolvedAddress, setResolvedAddress] = useState<string>("")
   const [amount, setAmount] = useState<string>("")
-  const [token, setSelectedToken] = useState<TokenItem|null>(tokens[0])
+  const [token, setSelectedToken] = useState<TokenItem|undefined>(tokens[0])
   const [selectedTokenAddress, setSelectedTokenAddress] = useState<string>("")
   const [description, setDescription] = useState<string>("")
 
@@ -266,6 +267,37 @@ export default function NewStream() {
       localStorage.setItem('streamDraft', JSON.stringify(draftData));
       sonnerToast.success("Draft saved successfully!");
   }, [recipient, getFinalRecipientAddress, amount, token, description, startDate, endDate, streamType, selectedChainId]);
+
+  const handleSaveDrafts = useCallback(() => {
+    //const draftData: Omit<StreamDraft, 'id' | 'createdAt'> = {
+     const draftData = {
+      recipient,
+      resolvedAddress: getFinalRecipientAddress(),
+      amount,
+      token,
+      description,
+      startDate,
+      endDate,
+      streamType,
+      chainId: selectedChainId,
+    };
+
+    const existingDrafts = JSON.parse(localStorage.getItem('streamDrafts') || '[]');
+    const updatedDrafts = [...existingDrafts, draftData];
+
+    localStorage.setItem('streamDrafts', JSON.stringify(updatedDrafts));
+    sonnerToast.success("Draft saved successfully!");
+  }, [recipient, getFinalRecipientAddress, amount, token, description, startDate, endDate, streamType, selectedChainId]);
+
+  const getDrafts = useCallback(() => {
+    return JSON.parse(localStorage.getItem('streamDrafts') || '[]');
+  }, []);
+
+  const deleteDraft = useCallback((draftId: string) => {
+    const existingDrafts = JSON.parse(localStorage.getItem('streamDrafts') || '[]');
+    const updatedDrafts = existingDrafts.filter((draft: StreamDraft) => draft.id !== draftId);
+    localStorage.setItem('streamDrafts', JSON.stringify(updatedDrafts));
+  }, []);
 
   const calculateSafeStreamDeposit = useCallback((streamAmountBn: BigNumber, totalSeconds: BigNumber): BigNumber => {
     let deposit: BigNumber;
@@ -869,7 +901,7 @@ export default function NewStream() {
         <Button 
           variant="outline" 
           className="px-8"
-          onClick={handleSaveDraft}
+          onClick={handleSaveDrafts}
         >
           Save as Draft
         </Button>
