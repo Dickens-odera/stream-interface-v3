@@ -28,12 +28,24 @@ export interface Stream {
 interface StreamListProps {
   streams: StreamApiData[];
   title: string;
-  streamType?: "incoming" | "outgoing" | "all";
-  currentUserAddress?: string; 
+  streamType?: "incoming" | "outgoing" | "all"; 
+  currentUserAddress?: string;
   shouldAddStreamTypeFilter?: boolean;
+  isPartiallyLoading?: {
+    outgoing: boolean;
+    incoming: boolean;
+    hasData: boolean;
+  };
 }
 
-export function StreamList({ streams, title, streamType = "all", currentUserAddress, shouldAddStreamTypeFilter }: StreamListProps) {
+export function StreamList({ 
+  streams, 
+  title, 
+  streamType = "all", 
+  currentUserAddress, 
+  shouldAddStreamTypeFilter = false,
+  isPartiallyLoading
+}: StreamListProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
@@ -98,7 +110,7 @@ export function StreamList({ streams, title, streamType = "all", currentUserAddr
   return (
     <div className="space-y-6">
       {/* Search and Filter Controls */}
-      <div className={`bg-gradient-cosmic rounded-xl p-6 border border-border/50`}>
+      <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
         <div className={`grid grid-cols-1 md:grid-cols-2 ${shouldAddStreamTypeFilter ? "lg:grid-cols-6":"lg:grid-cols-5"} gap-4`}>
           {/* Search */}
           <div className="lg:col-span-2 relative">
@@ -230,12 +242,25 @@ export function StreamList({ streams, title, streamType = "all", currentUserAddr
       {paginatedStreams.length === 0 && (
         <div className="text-center py-12">
           <Filter className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-foreground mb-2">No streams found</h3>
+          <h3 className="text-lg font-semibold text-foreground mb-2">
+            {isPartiallyLoading?.outgoing || isPartiallyLoading?.incoming 
+              ? "Loading streams..." 
+              : "No streams found"
+            }
+          </h3>
           <p className="text-muted-foreground">
-            {searchTerm || filterStatus !== "all" || filterChain !== "all" || filterStreamType !== "all"
-              ? "Try adjusting your filters or search terms"
-              : "No streams available"}
+            {isPartiallyLoading?.outgoing || isPartiallyLoading?.incoming 
+              ? "Please wait while we fetch your stream data"
+              : searchTerm || filterStatus !== "all" || filterChain !== "all" || filterStreamType !== "all"
+                ? "Try adjusting your filters or search terms"
+                : "No streams available"
+            }
           </p>
+          {isPartiallyLoading?.outgoing || isPartiallyLoading?.incoming && (
+            <div className="mt-4 flex justify-center">
+              <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full"></div>
+            </div>
+          )}
         </div>
       )}
 

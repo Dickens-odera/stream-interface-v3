@@ -11,6 +11,7 @@ interface StatsCardProps {
     positive: boolean;
   };
   gradient?: "primary" | "secondary" | "cyan" | "orange";
+  isLoading?: boolean;
 }
 
 export function StatsCard({ 
@@ -19,7 +20,8 @@ export function StatsCard({
   subtitle, 
   icon: Icon, 
   trend,
-  gradient = "primary" 
+  gradient = "primary",
+  isLoading = false 
 }: StatsCardProps) {
   const gradientClasses = {
     primary: "bg-gradient-primary",
@@ -39,19 +41,30 @@ export function StatsCard({
         </div>
       </CardHeader>
       <CardContent>
-        <div className="text-2xl font-bold text-foreground mb-1">{value}</div>
-        <div className="flex items-center justify-between">
-          {subtitle && (
-            <p className="text-xs text-muted-foreground">{subtitle}</p>
-          )}
-          {trend && (
-            <div className={`text-xs flex items-center ${
-              trend.positive ? 'text-crypto-cyan' : 'text-destructive'
-            }`}>
-              <span>{trend.positive ? '+' : ''}{trend.value}</span>
+        {isLoading ? (
+          <div className="space-y-2">
+            <div className="h-8 bg-muted animate-pulse rounded w-20"></div>
+            {subtitle && (
+              <div className="h-4 bg-muted animate-pulse rounded w-24"></div>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="text-2xl font-bold text-foreground mb-1">{value}</div>
+            <div className="flex items-center justify-between">
+              {subtitle && (
+                <p className="text-xs text-muted-foreground">{subtitle}</p>
+              )}
+              {trend && (
+                <div className={`text-xs flex items-center ${
+                  trend.positive ? 'text-crypto-cyan' : 'text-destructive'
+                }`}>
+                  <span>{trend.positive ? '+' : ''}{trend.value}</span>
+                </div>
+              )}
             </div>
-          )}
-        </div>
+          </>
+        )}
       </CardContent>
     </Card>
   );

@@ -24,10 +24,12 @@ import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import { StreamApiData } from "@/helpers/stream";
 import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
 import { useCombinedStreams, StreamStats } from "@/hooks/useCombinedStreams";
+import { useEffect, useState } from "react";
 
 export default function DashboardHome() {
   const {address: userAddress} = useAccount()
   const currentChainId = useChainId()
+  const [loadingNotifications, setLoadingNotifications] = useState<string[]>([]);
 
   const queryClient = useQueryClient()
 
@@ -59,7 +61,7 @@ export default function DashboardHome() {
   const {
     data: incomingStreamApiData, 
     isError: incomingStreamError, 
-    isPending: incomingStreamPensing, 
+    isPending: incomingStreamPending, 
     isLoading: incomingStreamLoading, 
     isSuccess: incomingStreamSuccess
   } = useQuery({
@@ -79,6 +81,23 @@ export default function DashboardHome() {
       }
   });
 
+  // Progressive loading logic
+  const hasOutgoingData = isSuccess && outgoingStreamData;
+  const hasIncomingData = incomingStreamSuccess && incomingStreamApiData;
+  const hasAnyData = hasOutgoingData || hasIncomingData;
+
+  // Only show main loader when NO data is available
+  const shouldShowMainLoader = !hasAnyData && (isLoading || incomingStreamLoading);
+  const shouldShowError = !hasAnyData && (isError && incomingStreamError);
+
+  // Track loading notifications
+  useEffect(() => {
+    const notifications = [];
+    if (isLoading) notifications.push("Loading outgoing streams...");
+    if (incomingStreamLoading) notifications.push("Loading incoming streams...");
+    setLoadingNotifications(notifications);
+  }, [isLoading, incomingStreamLoading]);
+
   const { 
     combinedStreams, 
     stats, 
@@ -93,74 +112,44 @@ export default function DashboardHome() {
     userAddress as string
   );
 
-  const recentStreams = [
-    {
-      id: 1,
-      tokenSymbol: "USDT",
-      deposit: BigNumber.from(10000999),
-      sender: "0x742d35cc6abf4f1a...",
-      status: "active" as const,
-      startTime: "",
-      stopTime: "",
-      recipient: "0x742d35cc6abf4f1a...",
-      ratePerSecond: BigNumber.from(200),
-      senderBalance: BigNumber.from(800),
-      recipientBalance: BigNumber.from(200),
-      chainId: 1,
-      streamedPercentage: "20.00",
-      decimals: 6,
-      timestamp:"",
-      tokenAddress: ""
-    },
-    {
-      id: 2,
-      tokenSymbol: "WBTC",
-      deposit: BigNumber.from(50000000),
-      sender: "0x742d35cc6abf4f1a...",
-      status: "ended" as const,
-      startTime: "",
-      stopTime: "",
-      recipient: "0x742d35cc6abf4f1a...",
-      ratePerSecond: BigNumber.from(1),
-      senderBalance: BigNumber.from(0),
-      recipientBalance: BigNumber.from(2),
-      chainId: 1,
-      streamedPercentage: "100.00",
-      decimals: 8,
-      timestamp:"",
-      tokenAddress: ""
-    },
-    {
-      id: 3,
-      tokenSymbol: "USDC",
-      deposit: BigNumber.from(1500000000),
-      sender: "0x742d35cc6abf4f1a...",
-      status: "active" as const,
-      startTime: "",
-      stopTime: "",
-      recipient: "0x742d35cc6abf4f1a...",
-      ratePerSecond: BigNumber.from(12),
-      senderBalance: BigNumber.from(500),
-      recipientBalance: BigNumber.from(1000),
-      chainId: 1,
-      streamedPercentage: "30",
-      decimals: 6,
-      timestamp:"",
-      tokenAddress: ""
-    }
-  ];
+  // Show main loader only when no data is available
+  if (shouldShowMainLoader) {
+    return (
+      <StreamsShimmerLoader 
+        isDashboardShimmer={true} 
+        title={"Welcome to Your Dashboard"} 
+        description={"Monitor your token streams, portfolio, and create new streams across multiple chains."} 
+      />
+    );
+  }
 
-  if(isLoading){
-      return (
-        <>
-          <StreamsShimmerLoader 
-            isDashboardShimmer={true} 
-            title={"Welcome to Your Dashboard"} 
-            description={"Monitor your token streams, portfolio, and create new streams across multiple chains."} 
-          />
-        </>
-      )
-    }
+  // Show error only when no data is available and both queries failed
+  if (shouldShowError) {
+    return (
+      <div className="space-y-8">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+            Welcome to Your Dashboard
+          </h1>
+          <p className="text-muted-foreground">
+            Monitor your token streams, portfolio, and create new streams across multiple chains.
+          </p>
+        </div>
+        <div className="text-center py-12">
+          <p className="text-red-500 text-lg">Failed to load stream data</p>
+          <button 
+            onClick={() => {
+              queryClient.invalidateQueries({ queryKey: ['outgoingStreams'] });
+              queryClient.invalidateQueries({ queryKey: ['incomingStreamsData'] });
+            }}
+            className="mt-4 px-4 py-2 bg-gradient-primary text-white rounded-lg hover:opacity-90 transition-all"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8">
@@ -173,52 +162,60 @@ export default function DashboardHome() {
         </p>
       </div>
 
+      {/* Loading Notifications - Show when some data is still loading */}
+      {loadingNotifications.length > 0 && hasAnyData && (
+        <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+          <div className="flex items-center gap-2">
+            <div className="animate-spin w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full"></div>
+            <span className="text-sm text-blue-400">
+              {loadingNotifications.join(" • ")}
+            </span>
+          </div>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* <StatsCard
-          title="Total Value Locked"
-          value="$12,750"
-          subtitle="Across all chains"
-          icon={DollarSign}
-          trend={{ value: "12.5%", positive: true }}
-          gradient="primary"
-        /> */}
+        {/* Total Streams Card */}
         <StatsCard
           title="Total Streams"
           value={stats.total.toString()}
           subtitle="All streams combined"
-          icon={Activity} //{ArrowUpFromLine}
+          icon={Activity}
           gradient="primary"
+          isLoading={isLoading && incomingStreamLoading}
         />
+
+        {/* Active Streams Card */}
         <StatsCard
           title="Active Streams"
           value={stats.statusBreakdown.active.toString()}
           subtitle="Currently streaming"
           icon={Activity}
           gradient="cyan"
+          isLoading={isLoading && incomingStreamLoading}
         />
+
+        {/* Incoming Streams Card */}
         <StatsCard
           title="Incoming Streams"
           value={incomingStats.total.toString()}
           subtitle="Streams flowing in"
           icon={ArrowDownToLine}
           gradient="orange"
+          isLoading={incomingStreamLoading}
         />
-        {/* <StatsCard
-          title="Monthly Volume"
-          value="$24.5K"
-          subtitle="This month"
-          icon={TrendingUp}
-          trend={{ value: "8.2%", positive: true }}
-          gradient="orange"
-        /> */}
+
+        {/* Outgoing Streams Card */}
         <StatsCard
           title="Outgoing Streams"
           value={outgoingStats.total.toString()}
           subtitle="Streams flowing out"
           icon={ArrowUpToLine}
           gradient="secondary"
+          isLoading={isLoading}
         />
       </div>
+
       <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
         <h3 className="text-xl font-semibold text-foreground mb-4">Quick Actions</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -228,37 +225,35 @@ export default function DashboardHome() {
           <Link href={"/dashboard/streams/outgoing"} className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
             My Streams
           </Link>
-          {/* <Link href={"/dashboard/vesting"}  className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
-            Manage Vesting Schedules
-          </Link> */}
-          <Link href={"/dashboard/referrals"}  className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
-            Reffer and Earn
+          <Link href={"/dashboard/referrals"} className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
+            Refer and Earn
           </Link>
         </div>
       </div>
 
       <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
-          <div className="space-y-6">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-semibold text-foreground">Recent Streams</h2>
-                    <div className="text-sm text-muted-foreground">
-                      Last updated: {new Date().toLocaleTimeString()}
-                    </div>
-                  </div>
-                <StreamList 
-                    streams={combinedStreams} 
-                    title="All Streams"
-                    currentUserAddress={userAddress as `0x${string}` }
-                    shouldAddStreamTypeFilter={true}
-                  />
-              {/* <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-                {incomingStreamData?.map((stream, index) => (
-                  <StreamCard key={index} {...stream} />
-                ))}
-              </div> */}
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-semibold text-foreground">Recent Streams</h2>
+            <div className="text-sm text-muted-foreground">
+              Last updated: {new Date().toLocaleTimeString()}
             </div>
-
+          </div>
+          
+          {/* Show StreamList with available data, it handles its own loading states */}
+          <StreamList 
+            streams={combinedStreams} 
+            title="All Streams"
+            currentUserAddress={userAddress as `0x${string}`}
+            shouldAddStreamTypeFilter={true}
+            isPartiallyLoading={{
+              outgoing: isLoading,
+              incoming: incomingStreamLoading,
+              hasData: hasAnyData as boolean
+            }}
+          />
         </div>
+      </div>
     </div>
   );
 }
