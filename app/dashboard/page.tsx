@@ -1,12 +1,55 @@
 'use client'
 
 import { ArrowDownToLine, ArrowUpFromLine, DollarSign, Activity, TrendingUp } from "lucide-react";
+import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
 import { StreamCard } from "@/components/StreamCard";
 import Link from "next/link"
 import { BigNumber } from "@ethersproject/bignumber";
+import { useAccount, useChainId } from "wagmi";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient
+} from '@tanstack/react-query'
+import { fetchStreamsFromApiByChain, fetchStreamsFromApiByChains } from "@/app/actions/streams";
+import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
+import { StreamApiData } from "@/helpers/stream";
 
 export default function DashboardHome() {
+  const {address: userAddress} = useAccount()
+  const currentChainId = useChainId()
+
+  const queryClient = useQueryClient()
+
+  const getStreamApiData = async() =>{
+      //return fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "incoming")
+    const chainIds = SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) => chain.id)
+    return fetchStreamsFromApiByChains(userAddress as `0x${string}`, chainIds, "outgoing")
+  }
+
+  const {
+    data: incomingStreamData, 
+    isError, 
+    isPending, 
+    isLoading, 
+    isSuccess
+  } = useQuery({
+    queryKey: ['incomingStreamsData'],
+    queryFn: getStreamApiData
+  })
+
+  const createStream = async() =>{}
+  
+  const mutation = useMutation({
+      mutationFn: createStream,
+      onSuccess: () =>{
+        queryClient.invalidateQueries({
+          queryKey: ['incomingStreamsData']
+        })
+      }
+  })
+
   const recentStreams = [
     {
       id: 1,
@@ -127,14 +170,17 @@ export default function DashboardHome() {
 
       <div className="space-y-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold text-foreground">Recent Streams</h2>
+          <h2 className="text-2xl font-semibold text-foreground">Recent Outgoing Streams</h2>
           <div className="text-sm text-muted-foreground">
             Last updated: {new Date().toLocaleTimeString()}
           </div>
         </div>
-
+            {/* <StreamList 
+              streams={incomingStreamData as StreamApiData[]} 
+              title="Your Incoming Streams"
+            /> */}
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-          {recentStreams.map((stream, index) => (
+          {incomingStreamData?.map((stream, index) => (
             <StreamCard key={index} {...stream} />
           ))}
         </div>
