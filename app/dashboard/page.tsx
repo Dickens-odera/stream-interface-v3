@@ -168,23 +168,26 @@ export default function DashboardHome() {
         </div>
       </div>
 
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold text-foreground">Recent Outgoing Streams</h2>
-          <div className="text-sm text-muted-foreground">
-            Last updated: {new Date().toLocaleTimeString()}
-          </div>
+      <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
+          <div className="space-y-6">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-2xl font-semibold text-foreground">Recent Outgoing Streams</h2>
+                    <div className="text-sm text-muted-foreground">
+                      Last updated: {new Date().toLocaleTimeString()}
+                    </div>
+                  </div>
+                <StreamList 
+                    streams={incomingStreamData as StreamApiData[]} 
+                    title="Your Incoming Streams"
+                  />
+              {/* <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                {incomingStreamData?.map((stream, index) => (
+                  <StreamCard key={index} {...stream} />
+                ))}
+              </div> */}
+            </div>
+
         </div>
-            {/* <StreamList 
-              streams={incomingStreamData as StreamApiData[]} 
-              title="Your Incoming Streams"
-            /> */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-          {incomingStreamData?.map((stream, index) => (
-            <StreamCard key={index} {...stream} />
-          ))}
-        </div>
-      </div>
     </div>
   );
 }
