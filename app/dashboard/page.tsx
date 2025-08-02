@@ -1,6 +1,13 @@
 'use client'
 
-import { ArrowDownToLine, ArrowUpFromLine, DollarSign, Activity, TrendingUp } from "lucide-react";
+import { 
+  ArrowDownToLine, 
+  ArrowUpFromLine, 
+  DollarSign, 
+  Activity, 
+  TrendingUp, 
+  ArrowUpToLine
+ } from "lucide-react";
 import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
 import { StreamCard } from "@/components/StreamCard";
@@ -158,35 +165,49 @@ export default function DashboardHome() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatsCard
+        {/* <StatsCard
           title="Total Value Locked"
           value="$12,750"
           subtitle="Across all chains"
           icon={DollarSign}
           trend={{ value: "12.5%", positive: true }}
           gradient="primary"
+        /> */}
+        <StatsCard
+          title="Total Streams"
+          value={combinedStreams?.length.toString() as string}
+          subtitle="All streams combined"
+          icon={Activity} //{ArrowUpFromLine}
+          gradient="primary"
         />
         <StatsCard
           title="Active Streams"
           value="12"
-          subtitle="Currently flowing"
+          subtitle="Currently streaming"
           icon={Activity}
           gradient="cyan"
         />
         <StatsCard
           title="Incoming Streams"
           value={incomingStreamApiData?.length.toString() as string}
-          subtitle="Receiving tokens"
+          subtitle="Streams flowing in"
           icon={ArrowDownToLine}
-          gradient="secondary"
+          gradient="orange"
         />
-        <StatsCard
+        {/* <StatsCard
           title="Monthly Volume"
           value="$24.5K"
           subtitle="This month"
           icon={TrendingUp}
           trend={{ value: "8.2%", positive: true }}
           gradient="orange"
+        /> */}
+        <StatsCard
+          title="Outgoing Streams"
+          value={outgoingStreamData?.length.toString() as string}
+          subtitle="Stream flowing out"
+          icon={ArrowUpToLine}
+          gradient="secondary"
         />
       </div>
       <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
