@@ -16,6 +16,7 @@ import { fetchStreamsFromApiByChain, fetchStreamsFromApiByChains } from "@/app/a
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import { StreamApiData } from "@/helpers/stream";
 import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
+import { useCombinedStreams } from "@/hooks/useCombinedStreams";
 
 export default function DashboardHome() {
   const {address: userAddress} = useAccount()
@@ -47,15 +48,6 @@ export default function DashboardHome() {
   })
 
   const createStream = async() =>{}
-  
-  const mutation = useMutation({
-      mutationFn: createStream,
-      onSuccess: () =>{
-        queryClient.invalidateQueries({
-          queryKey: ['outgoingStreams']
-        })
-      }
-  })
 
   const {
     data: incomingStreamApiData, 
@@ -67,15 +59,23 @@ export default function DashboardHome() {
       queryKey: ['incomingStreamsData'],
       queryFn: getIncomingStreamApiData
   })
-    
-  const incomingStreamMutation = useMutation({
-    mutationFn: createStream,
-    onSuccess: () =>{
-      queryClient.invalidateQueries({
-        queryKey: ['incomingStreamsData']
-        })
+
+  const mutation = useMutation({
+      mutationFn: createStream,
+      onSuccess: () => {
+        queryClient.invalidateQueries({
+          queryKey: ['outgoingStreams']
+        });
+        queryClient.invalidateQueries({
+          queryKey: ['incomingStreamsData']
+        });
       }
-  })
+  });
+
+  const combinedStreams = useCombinedStreams(
+    outgoingStreamData as StreamApiData[], 
+    incomingStreamApiData as StreamApiData[]
+  );
 
   const recentStreams = [
     {
@@ -210,14 +210,14 @@ export default function DashboardHome() {
       <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
           <div className="space-y-6">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-2xl font-semibold text-foreground">Recent Outgoing Streams</h2>
+                    <h2 className="text-2xl font-semibold text-foreground">Recent Streams</h2>
                     <div className="text-sm text-muted-foreground">
                       Last updated: {new Date().toLocaleTimeString()}
                     </div>
                   </div>
                 <StreamList 
-                    streams={outgoingStreamData as StreamApiData[]} 
-                    title="Your Outgoing Streams"
+                    streams={combinedStreams} 
+                    title="All Streams"
                     currentUserAddress={userAddress as `0x${string}` }
                     shouldAddStreamTypeFilter={true}
                   />

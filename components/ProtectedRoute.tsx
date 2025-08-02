@@ -66,7 +66,7 @@ export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
 
         // Handle case where wallet is connected but no session
         if (isConnected && userAddress && !session?.address) {
-          console.log('Wallet connected but no valid session');
+          //console.log('Wallet connected but no valid session');
         }
 
       } catch (error) {
