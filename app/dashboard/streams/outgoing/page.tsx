@@ -126,9 +126,10 @@ export default function OutgoingStreams() {
   if(isLoading){
       return (
         <>
-          <StreamsShimmerLoader  
+          <StreamsShimmerLoader 
+            isDashboardShimmer={false} 
             title={"Outgoing Streams"} 
-              description={"Manage and monitor tokens you're streaming to recipients."} 
+            description={"Manage and monitor tokens you're streaming to recipients."} 
           />
         </>
       )
@@ -215,6 +216,8 @@ export default function OutgoingStreams() {
         <StreamList 
           streams={streamApiData as StreamApiData[]} 
           title="Your Outgoing Streams"
+          currentUserAddress={address as `0x${string}` }
+          shouldAddStreamTypeFilter={false}
         />
         
       </div>

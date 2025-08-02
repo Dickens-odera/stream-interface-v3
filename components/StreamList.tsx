@@ -9,6 +9,7 @@ import { Search, Filter, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-r
 import { ChainProps, SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import Image from "next/image"
 import {StreamApiData} from "@/helpers/stream"
+
 export interface Stream {
   id?: string;
   direction: "incoming" | "outgoing";
@@ -27,13 +28,17 @@ export interface Stream {
 interface StreamListProps {
   streams: StreamApiData[];
   title: string;
+  streamType?: "incoming" | "outgoing" | "all";
+  currentUserAddress?: string; 
+  shouldAddStreamTypeFilter?: boolean;
 }
 
-export function StreamList({ streams, title }: StreamListProps) {
+export function StreamList({ streams, title, streamType = "all", currentUserAddress, shouldAddStreamTypeFilter }: StreamListProps) {
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [filterChain, setFilterChain] = useState("all");
+  const [filterStreamType, setFilterStreamType] = useState("all");
   const [sortBy, setSortBy] = useState("timestamp");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   
@@ -51,7 +56,17 @@ export function StreamList({ streams, title }: StreamListProps) {
     const matchesStatus = filterStatus === "all" || stream.status.toLowerCase() === filterStatus.toLowerCase();
     const matchesChain = filterChain === "all" || chain?.name.toLowerCase() as string === filterChain;
     
-    return matchesSearch && matchesStatus && matchesChain;
+    // Stream type filtering logic
+    let matchesStreamType = true;
+    if (filterStreamType !== "all" && currentUserAddress) {
+      if (filterStreamType === "incoming") {
+        matchesStreamType = stream.recipient.toLowerCase() === currentUserAddress.toLowerCase();
+      } else if (filterStreamType === "outgoing") {
+        matchesStreamType = stream.sender.toLowerCase() === currentUserAddress.toLowerCase();
+      }
+    }
+    
+    return matchesSearch && matchesStatus && matchesChain && matchesStreamType;
   });
 
   // Sort streams
@@ -83,8 +98,8 @@ export function StreamList({ streams, title }: StreamListProps) {
   return (
     <div className="space-y-6">
       {/* Search and Filter Controls */}
-      <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className={`bg-gradient-cosmic rounded-xl p-6 border border-border/50`}>
+        <div className={`grid grid-cols-1 md:grid-cols-2 ${shouldAddStreamTypeFilter ? "lg:grid-cols-6":"lg:grid-cols-5"} gap-4`}>
           {/* Search */}
           <div className="lg:col-span-2 relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -95,6 +110,22 @@ export function StreamList({ streams, title }: StreamListProps) {
               className="pl-10 bg-muted/20 border-border/50"
             />
           </div>
+
+          {/* Stream Type Filter */}
+          {
+            shouldAddStreamTypeFilter && (
+              <Select value={filterStreamType} onValueChange={setFilterStreamType}>
+                <SelectTrigger className="bg-muted/20 border-border/50">
+                  <SelectValue placeholder="Stream type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Types</SelectItem>
+                  <SelectItem value="incoming">Incoming</SelectItem>
+                  <SelectItem value="outgoing">Outgoing</SelectItem>
+                </SelectContent>
+              </Select>
+            )
+          }
 
           {/* Status Filter */}
           <Select value={filterStatus} onValueChange={setFilterStatus}>
@@ -165,7 +196,7 @@ export function StreamList({ streams, title }: StreamListProps) {
           <span>
             Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, sortedStreams.length)} of {sortedStreams.length} streams
           </span>
-          {(searchTerm || filterStatus !== "all" || filterChain !== "all") && (
+          {(searchTerm || filterStatus !== "all" || filterChain !== "all" || filterStreamType !== "all") && (
             <Button
               variant="ghost"
               size="sm"
@@ -173,6 +204,7 @@ export function StreamList({ streams, title }: StreamListProps) {
                 setSearchTerm("");
                 setFilterStatus("all");
                 setFilterChain("all");
+                setFilterStreamType("all");
                 setCurrentPage(1);
               }}
               className="text-crypto-cyan hover:text-crypto-cyan/80"
@@ -200,7 +232,7 @@ export function StreamList({ streams, title }: StreamListProps) {
           <Filter className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
           <h3 className="text-lg font-semibold text-foreground mb-2">No streams found</h3>
           <p className="text-muted-foreground">
-            {searchTerm || filterStatus !== "all" || filterChain !== "all" 
+            {searchTerm || filterStatus !== "all" || filterChain !== "all" || filterStreamType !== "all"
               ? "Try adjusting your filters or search terms"
               : "No streams available"}
           </p>

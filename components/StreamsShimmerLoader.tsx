@@ -2,10 +2,11 @@ import React from 'react';
 
 interface ShimmerHeaderProps{
   title: string;
-  description: string
+  description: string;
+  isDashboardShimmer?: boolean;
 }
 
-const StreamsShimmerLoader = ({title, description}: ShimmerHeaderProps) => {
+const StreamsShimmerLoader = ({title, description, isDashboardShimmer}: ShimmerHeaderProps) => {
   return (
     <div className="space-y-8">
       {/* Header Section - Static (no shimmer needed) */}
@@ -19,7 +20,7 @@ const StreamsShimmerLoader = ({title, description}: ShimmerHeaderProps) => {
       </div>
 
       {/* Stats Cards Shimmer */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className={`grid grid-cols-1 ${isDashboardShimmer ? "md:grid-cols-4": "md:grid-cols-3"}  gap-6`}>
         {/* Total Incoming Value Card */}
         <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-lg p-6 hover:border-primary/30 transition-all duration-300 group">
           <div className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -61,6 +62,22 @@ const StreamsShimmerLoader = ({title, description}: ShimmerHeaderProps) => {
             <div className="h-3 bg-gradient-to-r from-gray-600/60 via-gray-500/80 to-gray-600/60 rounded w-32 animate-pulse bg-[length:200%_100%] animate-shimmer" />
           </div>
         </div>
+        {
+          isDashboardShimmer && (
+          <div className="bg-card/50 backdrop-blur-sm border border-border/50 rounded-lg p-6 hover:border-primary/30 transition-all duration-300 group">
+              <div className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <div className="h-4 bg-gradient-to-r from-gray-600/60 via-gray-500/80 to-gray-600/60 rounded w-36 animate-pulse bg-[length:200%_100%] animate-shimmer" />
+                <div className="p-2 rounded-lg bg-gradient-secondary/20">
+                  <div className="h-4 w-4 bg-gradient-to-r from-orange-500/60 via-orange-400/80 to-orange-500/60 rounded animate-pulse bg-[length:200%_100%] animate-shimmer" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <div className="h-8 bg-gradient-to-r from-purple-600/60 via-purple-400/80 to-orange-500/60 rounded w-12 animate-pulse bg-[length:200%_100%] animate-shimmer" />
+                <div className="h-3 bg-gradient-to-r from-gray-600/60 via-gray-500/80 to-gray-600/60 rounded w-32 animate-pulse bg-[length:200%_100%] animate-shimmer" />
+              </div>
+            </div>
+          )
+        }
       </div>
 
       {/* Stream List Title */}

@@ -132,9 +132,10 @@ export default function IncomingStreams() {
   if(isLoading){
     return (
       <>
-        <StreamsShimmerLoader  
+        <StreamsShimmerLoader 
+          isDashboardShimmer={false} 
           title={"Incoming Streams"} 
-            description={"Monitor tokens flowing to your wallet from various senders."} 
+          description={"Monitor tokens flowing to your wallet from various senders."} 
         />
       </>
     )
@@ -181,6 +182,8 @@ export default function IncomingStreams() {
             <StreamList 
               streams={streamApiData as StreamApiData[]} 
               title="Your Incoming Streams"
+              currentUserAddress={address as `0x${string}` }
+              shouldAddStreamTypeFilter={false}
             />
           </div>
     </>

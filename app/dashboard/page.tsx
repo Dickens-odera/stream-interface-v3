@@ -15,6 +15,7 @@ import {
 import { fetchStreamsFromApiByChain, fetchStreamsFromApiByChains } from "@/app/actions/streams";
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import { StreamApiData } from "@/helpers/stream";
+import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
 
 export default function DashboardHome() {
   const {address: userAddress} = useAccount()
@@ -28,14 +29,20 @@ export default function DashboardHome() {
     return fetchStreamsFromApiByChains(userAddress as `0x${string}`, chainIds, "outgoing")
   }
 
+  const getIncomingStreamApiData = async() =>{
+    //return fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "incoming")
+    const chainIds = SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) => chain.id)
+    return fetchStreamsFromApiByChains(userAddress as `0x${string}`, chainIds, "incoming")
+  }
+
   const {
-    data: incomingStreamData, 
+    data: outgoingStreamData, 
     isError, 
     isPending, 
     isLoading, 
     isSuccess
   } = useQuery({
-    queryKey: ['incomingStreamsData'],
+    queryKey: ['outgoingStreams'],
     queryFn: getStreamApiData
   })
 
@@ -45,7 +52,27 @@ export default function DashboardHome() {
       mutationFn: createStream,
       onSuccess: () =>{
         queryClient.invalidateQueries({
-          queryKey: ['incomingStreamsData']
+          queryKey: ['outgoingStreams']
+        })
+      }
+  })
+
+  const {
+    data: incomingStreamApiData, 
+    isError: incomingStreamError, 
+    isPending: incomingStreamPensing, 
+    isLoading: incomingStreamLoading, 
+    isSuccess: incomingStreamSuccess
+  } = useQuery({
+      queryKey: ['incomingStreamsData'],
+      queryFn: getIncomingStreamApiData
+  })
+    
+  const incomingStreamMutation = useMutation({
+    mutationFn: createStream,
+    onSuccess: () =>{
+      queryClient.invalidateQueries({
+        queryKey: ['incomingStreamsData']
         })
       }
   })
@@ -107,6 +134,18 @@ export default function DashboardHome() {
     }
   ];
 
+  if(isLoading){
+      return (
+        <>
+          <StreamsShimmerLoader 
+            isDashboardShimmer={true} 
+            title={"Welcome to Your Dashboard"} 
+            description={"Monitor your token streams, portfolio, and create new streams across multiple chains."} 
+          />
+        </>
+      )
+    }
+
   return (
     <div className="space-y-8">
       <div className="space-y-2">
@@ -136,7 +175,7 @@ export default function DashboardHome() {
         />
         <StatsCard
           title="Incoming Streams"
-          value="5"
+          value={incomingStreamApiData?.length.toString() as string}
           subtitle="Receiving tokens"
           icon={ArrowDownToLine}
           gradient="secondary"
@@ -177,8 +216,10 @@ export default function DashboardHome() {
                     </div>
                   </div>
                 <StreamList 
-                    streams={incomingStreamData as StreamApiData[]} 
-                    title="Your Incoming Streams"
+                    streams={outgoingStreamData as StreamApiData[]} 
+                    title="Your Outgoing Streams"
+                    currentUserAddress={userAddress as `0x${string}` }
+                    shouldAddStreamTypeFilter={true}
                   />
               {/* <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
                 {incomingStreamData?.map((stream, index) => (
