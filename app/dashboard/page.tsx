@@ -23,7 +23,7 @@ import { fetchStreamsFromApiByChain, fetchStreamsFromApiByChains } from "@/app/a
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import { StreamApiData } from "@/helpers/stream";
 import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
-import { useCombinedStreams } from "@/hooks/useCombinedStreams";
+import { useCombinedStreams, StreamStats } from "@/hooks/useCombinedStreams";
 
 export default function DashboardHome() {
   const {address: userAddress} = useAccount()
@@ -79,9 +79,18 @@ export default function DashboardHome() {
       }
   });
 
-  const combinedStreams = useCombinedStreams(
-    outgoingStreamData as StreamApiData[], 
-    incomingStreamApiData as StreamApiData[]
+  const { 
+    combinedStreams, 
+    stats, 
+    incomingStats, 
+    outgoingStats,
+    legacyStats,
+    legacyIncomingStats,
+    legacyOutgoingStats
+  } = useCombinedStreams(
+    outgoingStreamData || [],
+    incomingStreamApiData || [],
+    userAddress as string
   );
 
   const recentStreams = [
@@ -175,21 +184,21 @@ export default function DashboardHome() {
         /> */}
         <StatsCard
           title="Total Streams"
-          value={combinedStreams?.length.toString() as string}
+          value={stats.total.toString()}
           subtitle="All streams combined"
           icon={Activity} //{ArrowUpFromLine}
           gradient="primary"
         />
         <StatsCard
           title="Active Streams"
-          value="12"
+          value={stats.statusBreakdown.active.toString()}
           subtitle="Currently streaming"
           icon={Activity}
           gradient="cyan"
         />
         <StatsCard
           title="Incoming Streams"
-          value={incomingStreamApiData?.length.toString() as string}
+          value={incomingStats.total.toString()}
           subtitle="Streams flowing in"
           icon={ArrowDownToLine}
           gradient="orange"
@@ -204,8 +213,8 @@ export default function DashboardHome() {
         /> */}
         <StatsCard
           title="Outgoing Streams"
-          value={outgoingStreamData?.length.toString() as string}
-          subtitle="Stream flowing out"
+          value={outgoingStats.total.toString()}
+          subtitle="Streams flowing out"
           icon={ArrowUpToLine}
           gradient="secondary"
         />
