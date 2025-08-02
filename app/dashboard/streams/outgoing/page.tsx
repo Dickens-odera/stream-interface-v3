@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
 import { ArrowUpFromLine, DollarSign, Plus, Users, Filter, Loader } from "lucide-react";
@@ -66,7 +66,14 @@ export default function OutgoingStreams() {
       })
     }
   })
-  
+
+  const uniqueRecipientCount = useMemo((): string => {
+    if (!streamApiData?.length) return "0";
+    
+    const uniqueRecipients = new Set(streamApiData.map(stream => stream.recipient));
+    return uniqueRecipients.size.toString();
+  }, [streamApiData]);
+
   const outgoingStreams = [
     {
       id: "5",
@@ -162,14 +169,14 @@ export default function OutgoingStreams() {
         />
         <StatsCard
           title="Active Outgoing"
-          value="2"
+          value={streamApiData?.length.toString() as string}
           subtitle="Currently sending"
           icon={ArrowUpFromLine}
           gradient="primary"
         />
         <StatsCard
           title="Recipients"
-          value="3"
+          value={uniqueRecipientCount}
           subtitle="Unique addresses"
           icon={Users}
           gradient="secondary"
