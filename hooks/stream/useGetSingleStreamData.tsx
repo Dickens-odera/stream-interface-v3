@@ -3,19 +3,18 @@ import { useAccount, useChainId } from "wagmi";
 import { getStreamInfo } from "@/graphql/stream";
 import type { Stream } from "@/helpers/stream";
 
-const useGetSingleStreamDataFromSubgraph = (id: number) => {
-    const chainId  = useChainId()
+const useGetSingleStreamDataFromSubgraph = (streamId: number, chainId: number) => {
     const { address, isConnected } = useAccount()
     const [ streamInfo, setStreamInfo ] = useState<Stream>();
 
     const getStream = useCallback(async (): Promise<void> => {
-        if (!chainId || !address || !id || !isConnected) {
+        if (!chainId || !address || !streamId || !isConnected) {
           return;
         }
     
-        const streamData = await getStreamInfo(chainId, id);
+        const streamData = await getStreamInfo(chainId, streamId);
         setStreamInfo(streamData);
-      }, [chainId, address, id, isConnected]);
+      }, [chainId, address, streamId, isConnected]);
 
     useEffect(() => {
         void getStream();
