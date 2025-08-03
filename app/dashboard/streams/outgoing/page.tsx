@@ -18,32 +18,21 @@ import { StreamApiData } from "@/helpers/stream";
 import StreamLoader from "@/components/StreamLoader";
 import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
+import { useOutgoingStreamsWithPrices } from "@/hooks/useOutgoingStreamsWithPrices";
+import { formatUsdValue } from "@/lib/utils";
 
 export default function OutgoingStreams() {
   const router = useRouter();
   const chainId = useChainId()
   const {address} = useAccount();
+  const [loadingNotifications, setLoadingNotifications] = useState<string[]>([]);
 
-  const [outgoingStreamData, setOutgoingStreamData] = useState<IncomingStreamData[]>([])
-
-  const getOutgoingStreamsData = async() =>{
-      if(!chainId || !address) return;
-  
-        const streams = await getOutgoingStreams(chainId, address as `0x${string}`)
-        setOutgoingStreamData(streams)
-  }
-
-  useEffect(()=>{
-    //getOutgoingStreamsData();
-  },[chainId, address])
+  const queryClient = useQueryClient()
 
   const getOutgoingStreamApiData = async() =>{
       const chainIds = SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) => chain.id)
       return fetchStreamsFromApiByChains(address as `0x${string}`, chainIds, "outgoing")
-      //return fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "outgoing")
   }
-  
-  const queryClient = useQueryClient()
   
   const {
     data: streamApiData, 
@@ -53,7 +42,8 @@ export default function OutgoingStreams() {
     isSuccess
   } = useQuery({
     queryKey: ['outgoingStreams'],
-    queryFn: getOutgoingStreamApiData
+    queryFn: getOutgoingStreamApiData,
+    enabled: !!address
   })
   
   const withdrawFromStream = async() =>{}
@@ -67,76 +57,71 @@ export default function OutgoingStreams() {
     }
   })
 
-  const uniqueRecipientCount = useMemo((): string => {
-    if (!streamApiData?.length) return "0";
-    
-    const uniqueRecipients = new Set(streamApiData.map(stream => stream.recipient));
-    return uniqueRecipients.size.toString();
-  }, [streamApiData]);
+  const {
+    outgoingStreams,
+    stats,
+    legacyStats,
+    isPricesLoading,
+    pricesError
+  } = useOutgoingStreamsWithPrices(streamApiData || [], address as string);
 
-  const outgoingStreams = [
-    {
-      id: "5",
-      direction: "outgoing" as const,
-      tokenName: "ETH",
-      amount: "2.5",
-      recipient: "0x8c23b96f2d123ac...",
-      progress: 90,
-      timeRemaining: "30m",
-      rate: "0.001",
-      status: "active" as const,
-      chain: "base",
-      createdAt: "2024-01-15",
-      chainName: "Linea"
-    },
-    {
-      id: "6", 
-      direction: "outgoing" as const,
-      tokenName: "USDC",
-      amount: "800.00",
-      recipient: "0x4f5g6h7i8j9k0l1...",
-      progress: 55,
-      timeRemaining: "1h 45m",
-      rate: "0.25",
-      status: "active" as const,
-      chain: "linea", 
-      createdAt: "2024-01-16", 
-      chainName: "Linea"
-    },
-    {
-      id: "7", 
-      direction: "outgoing" as const,
-      tokenName: "FOXY",
-      amount: "2,000.00",
-      recipient: "0x2m3n4o5p6q7r8s9...",
-      progress: 100,
-      timeRemaining: "Completed",
-      rate: "5.0",
-      status: "completed" as const,
-      chain: "linea",
-      createdAt: "2024-01-14",
-      chainName: "Linea"
-    }
-  ];
+  useEffect(() => {
+    const notifications = [];
+    if (isLoading) notifications.push("Loading outgoing streams...");
+    if (isPricesLoading) notifications.push("Fetching USD prices...");
+    setLoadingNotifications(notifications);
+  }, [isLoading, isPricesLoading]);
+
+  const uniqueRecipientCount = useMemo((): string => {
+    if (!outgoingStreams?.length) return "0";
+    
+    const uniqueRecipients = new Set(outgoingStreams.map(stream => stream.recipient));
+    return uniqueRecipients.size.toString();
+  }, [outgoingStreams]);
 
   const handleCreateNewStream = () => {
     router.push('/dashboard/streams/create');
   };
 
-  if(isLoading){
-      return (
-        <>
-          <StreamsShimmerLoader 
-            isDashboardShimmer={false} 
-            title={"Outgoing Streams"} 
-            description={"Manage and monitor tokens you're streaming to recipients."} 
-          />
-        </>
-      )
+  if (isLoading && !outgoingStreams?.length) {
+    return (
+      <StreamsShimmerLoader 
+        isDashboardShimmer={false} 
+        title={"Outgoing Streams"} 
+        description={"Manage and monitor tokens you're streaming to recipients."} 
+      />
+    );
+  }
+
+  if (isError && !outgoingStreams?.length) {
+    return (
+      <div className="space-y-8">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+              Outgoing Streams
+            </h1>
+            <p className="text-muted-foreground mt-1">
+              Manage and monitor tokens you're streaming to recipients.
+            </p>
+          </div>
+        </div>
+        <div className="text-center py-12">
+          <p className="text-red-500 text-lg">Failed to load outgoing streams</p>
+          <button 
+            onClick={() => {
+              queryClient.invalidateQueries({ queryKey: ['outgoingStreams'] });
+            }}
+            className="mt-4 px-4 py-2 bg-gradient-primary text-white rounded-lg hover:opacity-90 transition-all"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <>
     <div className="space-y-8">
       {/* Header */}
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -159,69 +144,77 @@ export default function OutgoingStreams() {
         </div>
       </div>
 
+      {/* Loading Notifications - Show when some data is still loading */}
+      {loadingNotifications.length > 0 && outgoingStreams?.length > 0 && (
+        <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+          <div className="flex items-center gap-2">
+            <div className="animate-spin w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full"></div>
+            <span className="text-sm text-blue-400">
+              {loadingNotifications.join(" • ")}
+            </span>
+          </div>
+        </div>
+      )}
+
       {/* Stats for outgoing streams */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatsCard
           title="Total Outgoing Value"
-          value="$4,300"
-          subtitle="Currently streaming"
+          value={formatUsdValue(stats.totalUsdValue)}
+          subtitle="Cummulative USD value"
           icon={DollarSign}
           gradient="orange"
+          isLoading={isLoading || isPricesLoading}
         />
         <StatsCard
-          title="Active Outgoing"
-          value={streamApiData?.length.toString() as string}
-          subtitle="Currently sending"
+          title="Currently Streaming"
+          value={stats.statusBreakdown.active.toString()}
+          subtitle={`${formatUsdValue(stats.statusBreakdown.active * stats.averageUsdValue)} USD value`}
           icon={ArrowUpFromLine}
           gradient="primary"
+          isLoading={isLoading}
+        />
+        <StatsCard
+          title="Total Outgoing"
+          value={stats.total.toString()}
+          subtitle="All-time streams"
+          icon={ArrowUpFromLine}
+          gradient="secondary"
+          isLoading={isLoading}
         />
         <StatsCard
           title="Recipients"
           value={uniqueRecipientCount}
           subtitle="Unique addresses"
           icon={Users}
-          gradient="secondary"
+          gradient="cyan"
+          isLoading={isLoading}
         />
       </div>
-
-      {/* Stream Control Actions */}
-      {/* <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
-        <h3 className="text-xl font-semibold text-foreground mb-4">Quick Actions</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <button 
-            onClick={handleCreateNewStream} 
-            className="bg-crypto-orange hover:opacity-90 text-white font-medium py-3 px-6 rounded-lg transition-all duration-300 hover:shadow-glow"
-          >
-            Create New Stream
-          </button>
-          <button className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
-            Pause All Streams
-          </button>
-          <button className="bg-destructive/20 hover:bg-destructive/30 text-destructive font-medium py-3 px-6 rounded-lg border border-destructive/50 transition-all duration-300">
-            Cancel Stream
-          </button>
-        </div>
-      </div> */}
 
       {/* Streams Grid */}
-      <div className="space-y-6">
-        {/* <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-semibold text-foreground">Your Outgoing Streams</h2>
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-crypto-orange rounded-full animate-pulse-glow"></div>
-            <span className="text-sm text-muted-foreground">Live Updates</span>
+      <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-semibold text-foreground">Your Outgoing Streams</h2>
+            <div className="text-sm text-muted-foreground">
+              Last updated: {new Date().toLocaleTimeString()}
+            </div>
           </div>
-        </div> */}
-
-        <StreamList 
-          streams={streamApiData as StreamApiData[]} 
-          title="Your Outgoing Streams"
-          currentUserAddress={address as `0x${string}` }
-          shouldAddStreamTypeFilter={false}
-        />
-        
+          
+          <StreamList 
+            streams={outgoingStreams} 
+            title="Your Outgoing Streams"
+            currentUserAddress={address as `0x${string}`}
+            shouldAddStreamTypeFilter={false}
+            isPartiallyLoading={{
+              outgoing: isLoading,
+              incoming: false,
+              hasData: !!outgoingStreams?.length
+            }}
+          />
+        </div>
       </div>
     </div>
-    </>
   );
 }

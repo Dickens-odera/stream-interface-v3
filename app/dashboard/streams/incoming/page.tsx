@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
-import { ArrowDownToLine, DollarSign, Clock, Loader } from "lucide-react";
+import { ArrowDownToLine, DollarSign, Clock, Loader, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { getIncomingStreams, getOutgoingStreams, IncomingStreamData } from "@/graphql/stream";
-import { useChainId,useAccount } from "wagmi";
+import { useChainId, useAccount } from "wagmi";
 import {
   useQuery,
   useMutation,
@@ -17,32 +17,21 @@ import { StreamApiData } from "@/helpers/stream";
 import StreamLoader from "@/components/StreamLoader";
 import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
+import { useIncomingStreamsWithPrices } from "@/hooks/useIncomingStreamsWithPrices";
+import { formatUsdValue } from "@/lib/utils";
 
 export default function IncomingStreams() {
   const router = useRouter();
   const chainId = useChainId()
   const {address} = useAccount();
-  
-  const [incomingStreamData, setIncomingStreamData] = useState<IncomingStreamData[]>([])
+  const [loadingNotifications, setLoadingNotifications] = useState<string[]>([]);
 
-  const getIncomingStreamsData = async() =>{
-      if(!chainId || !address) return;
-
-      const streams = await getIncomingStreams(chainId, address as `0x${string}`)
-      setIncomingStreamData(streams)
-  }
-
-  useEffect(()=>{
-    //getIncomingStreamsData();
-  },[chainId, address])
+  const queryClient = useQueryClient()
 
   const getStreamApiData = async() =>{
-    //return fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "incoming")
     const chainIds = SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) => chain.id)
     return fetchStreamsFromApiByChains(address as `0x${string}`, chainIds, "incoming")
   }
-
-  const queryClient = useQueryClient()
 
   const {
     data: streamApiData, 
@@ -52,7 +41,8 @@ export default function IncomingStreams() {
     isSuccess
   } = useQuery({
     queryKey: ['incomingStreamsData'],
-    queryFn: getStreamApiData
+    queryFn: getStreamApiData,
+    enabled: !!address
   })
 
   const createStream = async() =>{}
@@ -66,126 +56,165 @@ export default function IncomingStreams() {
     }
   })
 
-  const incomingStreams = [
-    {
-      id: "1",
-      direction: "incoming" as const,
-      tokenName: "USDC",
-      amount: "1,250.00",
-      sender: "0x742d35cc6abf4f1a...",
-      progress: 65,
-      timeRemaining: "2h 15m",
-      rate: "0.05",
-      status: "active" as const,
-      chain: "base",
-      createdAt: "2024-01-15",
-      chainName: "Base"
-    },
-    {
-      id: "2",
-      direction: "incoming" as const,
-      tokenName: "USDT",
-      amount: "5,000.00",
-      sender: "0x1a2b3c4d5e6f7g8...",
-      progress: 100,
-      timeRemaining: "Completed",
-      rate: "2.5",
-      status: "completed" as const,
-      chain: "arbitrum",
-      createdAt: "2024-01-14",
-      chainName: "Arbitrum"
-    },
-    {
-      id: "3",
-      direction: "incoming" as const,
-      tokenName: "WETH",
-      amount: "0.85",
-      sender: "0x9f8e7d6c5b4a3g2...",
-      progress: 25,
-      timeRemaining: "6h 30m",
-      rate: "0.0001",
-      status: "active" as const,
-      chain: "linea",
-      createdAt: "2024-01-16",
-      chainName: "Linea"
-    },
-    {
-      id: "4",
-      direction: "incoming" as const,
-      tokenName: "FOXY",
-      amount: "150.00",
-      sender: "0x3g2h1i0j9k8l7m6...",
-      progress: 45,
-      timeRemaining: "4h 20m",
-      rate: "0.02",
-      status: "active" as const,
-      chain: "linea",
-      createdAt: "2024-01-13",
-      chainName: "Linea"
-    }
-  ];
+  const {
+    incomingStreams,
+    stats,
+    legacyStats,
+    isPricesLoading,
+    pricesError
+  } = useIncomingStreamsWithPrices(streamApiData || [], address as string);
 
-  const handleStreamClick = (stream: typeof incomingStreams[0]) => {
+  useEffect(() => {
+    const notifications = [];
+    if (isLoading) notifications.push("Loading incoming streams...");
+    if (isPricesLoading) notifications.push("Fetching USD prices...");
+    setLoadingNotifications(notifications);
+  }, [isLoading, isPricesLoading]);
+
+  const uniqueSenderCount = useMemo((): string => {
+    if (!incomingStreams?.length) return "0";
+    
+    const uniqueSenders = new Set(incomingStreams.map(stream => stream.sender));
+    return uniqueSenders.size.toString();
+  }, [incomingStreams]);
+
+  const averageStreamDuration = useMemo((): string => {
+    if (!incomingStreams?.length) return "0h";
+    
+    const activeStreams = incomingStreams.filter(stream => stream.status === "active");
+    if (!activeStreams.length) return "0h";
+    
+    // Calculate average duration based on active streams
+    // This is a simplified calculation - you might want to use actual stream duration data
+    const totalHours = activeStreams.length * 4.2; // Placeholder calculation
+    const avgHours = totalHours / activeStreams.length;
+    
+    return `${avgHours.toFixed(1)}h`;
+  }, [incomingStreams]);
+
+  const handleStreamClick = (stream: any) => {
     router.push(`/dashboard/streams/incoming/${stream.id}`);
   };
 
-  if(isLoading){
+  if (isLoading && !incomingStreams?.length) {
     return (
-      <>
-        <StreamsShimmerLoader 
-          isDashboardShimmer={false} 
-          title={"Incoming Streams"} 
-          description={"Monitor tokens flowing to your wallet from various senders."} 
-        />
-      </>
-    )
+      <StreamsShimmerLoader 
+        isDashboardShimmer={false} 
+        title={"Incoming Streams"} 
+        description={"Monitor tokens flowing to your wallet from various senders."} 
+      />
+    );
+  }
+
+  if (isError && !incomingStreams?.length) {
+    return (
+      <div className="space-y-8">
+        <div className="space-y-2">
+          <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+            Incoming Streams
+          </h1>
+          <p className="text-muted-foreground">
+            Monitor tokens flowing to your wallet from various senders.
+          </p>
+        </div>
+        <div className="text-center py-12">
+          <p className="text-red-500 text-lg">Failed to load incoming streams</p>
+          <button 
+            onClick={() => {
+              queryClient.invalidateQueries({ queryKey: ['incomingStreamsData'] });
+            }}
+            className="mt-4 px-4 py-2 bg-gradient-primary text-white rounded-lg hover:opacity-90 transition-all"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <>
-        <div className="space-y-8">
-            {/* Header */}
-            <div className="space-y-2">
-              <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-                Incoming Streams
-              </h1>
-              <p className="text-muted-foreground">
-                Monitor tokens flowing to your wallet from various senders.
-              </p>
-            </div>
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+          Incoming Streams
+        </h1>
+        <p className="text-muted-foreground">
+          Monitor tokens flowing to your wallet from various senders.
+        </p>
+      </div>
 
-            {/* Stats for incoming streams */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <StatsCard
-                title="Total Incoming Value"
-                value="$8,450"
-                subtitle="Currently streaming"
-                icon={DollarSign}
-                gradient="cyan"
-              />
-              <StatsCard
-                title="Active Incoming"
-                value="3"
-                subtitle="Currently receiving"
-                icon={ArrowDownToLine}
-                gradient="primary"
-              />
-              <StatsCard
-                title="Avg. Stream Duration"
-                value="4.2h"
-                subtitle="Estimated completion"
-                icon={Clock}
-                gradient="secondary"
-              />
-            </div>
-
-            <StreamList 
-              streams={streamApiData as StreamApiData[]} 
-              title="Your Incoming Streams"
-              currentUserAddress={address as `0x${string}` }
-              shouldAddStreamTypeFilter={false}
-            />
+      {/* Loading Notifications - Show when some data is still loading */}
+      {loadingNotifications.length > 0 && incomingStreams?.length > 0 && (
+        <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+          <div className="flex items-center gap-2">
+            <div className="animate-spin w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full"></div>
+            <span className="text-sm text-blue-400">
+              {loadingNotifications.join(" • ")}
+            </span>
           </div>
-    </>
-  )
+        </div>
+      )}
+
+      {/* Stats for incoming streams */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <StatsCard
+          title="Total Incoming Value"
+          value={formatUsdValue(stats.totalUsdValue)}
+          subtitle="Cummulative USD value"
+          icon={DollarSign}
+          gradient="cyan"
+          isLoading={isLoading || isPricesLoading}
+        />
+        <StatsCard
+          title="Currently Incoming"
+          value={stats.statusBreakdown.active.toString()}
+          subtitle={`${formatUsdValue(stats.statusBreakdown.active * stats.averageUsdValue)} USD value`}
+          icon={ArrowDownToLine}
+          gradient="primary"
+          isLoading={isLoading}
+        />
+        <StatsCard
+          title="Total Incoming"
+          value={stats.total.toString()}
+          subtitle="All-time streams"
+          icon={ArrowDownToLine}
+          gradient="secondary"
+          isLoading={isLoading}
+        />
+        <StatsCard
+          title="Senders"
+          value={uniqueSenderCount}
+          subtitle="Unique addresses"
+          icon={Users}
+          gradient="orange"
+          isLoading={isLoading}
+        />
+      </div>
+
+      {/* Streams Grid */}
+      <div className="bg-gradient-cosmic rounded-xl p-6 border border-border/50">
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-semibold text-foreground">Your Incoming Streams</h2>
+            <div className="text-sm text-muted-foreground">
+              Last updated: {new Date().toLocaleTimeString()}
+            </div>
+          </div>
+          
+          <StreamList 
+            streams={incomingStreams} 
+            title="Your Incoming Streams"
+            currentUserAddress={address as `0x${string}`}
+            shouldAddStreamTypeFilter={false}
+            isPartiallyLoading={{
+              outgoing: false,
+              incoming: isLoading,
+              hasData: !!incomingStreams?.length
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
 }
