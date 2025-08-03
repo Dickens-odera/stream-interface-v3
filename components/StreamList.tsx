@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react";
-import { StreamCard } from "./StreamCard";
+import { StreamCard } from "@/components/StreamCard";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
@@ -9,7 +9,7 @@ import { Search, Filter, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-r
 import { ChainProps, SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import Image from "next/image"
 import {StreamApiData} from "@/helpers/stream"
-
+import { EnhancedStreamCard } from "@/components/EnhancedStreamCard"
 export interface Stream {
   id?: string;
   direction: "incoming" | "outgoing";
@@ -233,7 +233,8 @@ export function StreamList({
           <div key={stream.timestamp || index} 
             //className="cursor-pointer"
           >
-            <StreamCard {...stream} />
+            {/* <StreamCard {...stream} /> */}
+            <EnhancedStreamCard {...stream} />
           </div>
         ))}
       </div>

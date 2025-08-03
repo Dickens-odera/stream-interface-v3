@@ -49,14 +49,71 @@ export function StreamCard({
   const router = useRouter()
   const {address: activeUserAddress} = useAccount()
 
+  const getEnhancedStatusColor = (status: string) => {
+    switch (status) {
+      case "active": 
+        return "bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-sm shadow-emerald-100";
+      
+      case "ended": 
+        return "bg-slate-50 text-slate-700 border border-slate-200 shadow-sm shadow-slate-100";
+      
+      case "pending": 
+        return "bg-amber-50 text-amber-700 border border-amber-200 shadow-sm shadow-amber-100";
+      
+      case "cancelled": 
+        return "bg-red-50 text-red-700 border border-red-200 shadow-sm shadow-red-100";
+      
+      case "paused":
+        return "bg-orange-50 text-orange-700 border border-orange-200 shadow-sm shadow-orange-100";
+        
+      default: 
+        return "bg-gray-50 text-gray-700 border border-gray-200 shadow-sm shadow-gray-100";
+    }
+  };
+
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "active": return "bg-green-500/20 text-green-400 border-green-500/50";
-      case "ended": return "bg-crypto-orange";
-      case "pending": return "bg-muted";
-      case "cancelled": return "bg-red-500/20"
-      default: return "bg-muted";
+      case "active": 
+        return "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 ring-1 ring-emerald-500/10";
+      
+      case "ended": 
+        return "bg-slate-500/10 text-slate-600 border-slate-500/20 ring-1 ring-slate-500/10";
+      
+      case "pending": 
+        return "bg-amber-500/10 text-amber-600 border-amber-500/20 ring-1 ring-amber-500/10";
+      
+      case "cancelled": 
+        return "bg-red-500/10 text-red-600 border-red-500/20 ring-1 ring-red-500/10";
+      
+      case "paused":
+        return "bg-orange-500/10 text-orange-600 border-orange-500/20 ring-1 ring-orange-500/10";
+        
+      default: 
+        return "bg-gray-500/10 text-gray-600 border-gray-500/20 ring-1 ring-gray-500/10";
     }
+  };
+
+  const getStatusColorWithTheme = (status: string, isDark: boolean = false) => {
+    if (isDark) {
+      switch (status) {
+        case "active": 
+          return "bg-emerald-500/20 text-emerald-400 border-emerald-500/30 ring-1 ring-emerald-500/20";
+        
+        case "ended": 
+          return "bg-slate-500/20 text-slate-400 border-slate-500/30 ring-1 ring-slate-500/20";
+        
+        case "pending": 
+          return "bg-amber-500/20 text-amber-400 border-amber-500/30 ring-1 ring-amber-500/20";
+        
+        case "cancelled": 
+          return "bg-red-500/20 text-red-400 border-red-500/30 ring-1 ring-red-500/20";
+          
+        default: 
+          return "bg-gray-500/20 text-gray-400 border-gray-500/30 ring-1 ring-gray-500/20";
+      }
+    }
+
+    return getStatusColor(status);
   };
 
   const getChainName = useCallback(() =>{
@@ -127,11 +184,17 @@ export function StreamCard({
               {direction === "incoming" ? "From" : "To"}: {address?.slice(0, 6)}...{address?.slice(-4)}
             </p>
           </div>
-          <Badge 
+          {/* <Badge 
             variant="secondary" 
             className={`${getStatusColor(status.toLowerCase())} text-white px-2 py-1 text-xs`}
           >
             {status.toUpperCase()}
+          </Badge> */}
+          <Badge 
+            variant="secondary" 
+            className={`${getStatusColorWithTheme(status.toLowerCase(), true)} px-2 py-1 text-xs`}
+          >
+            {status.toLowerCase() === "ended" ? "COMPLETED" : status.toUpperCase()}
           </Badge>
         </div>
       </CardHeader>
