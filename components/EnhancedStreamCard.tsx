@@ -100,31 +100,81 @@ export function EnhancedStreamCard({
     return SUPPORTED_CHAINS.find((chain) => chain.id === chainId)?.logoUri ?? '';
   }, [chainId]);
 
-  const formatDeposit = useCallback((): string => {
-    if (!deposit || !decimals) return "0.00";
+  const formatSmartValue = useCallback((value: string | number, decimals: number, isRate: boolean = false): string => {
+    if (!value || value === "0" || value === 0) return "0.00";
     
     try {
-      const value = parseFloat(deposit.toString()) > 0 
-        ? parseFloat(deposit.toString()) / Math.pow(10, decimals) 
-        : 0;
-      return parseFloat(value.toString()).toFixed(2);
+      const numValue = parseFloat(value.toString()) / Math.pow(10, decimals);
+      
+      // Handle extremely small values
+      if (numValue === 0) return "0.00";
+      
+      // For very small values, show with appropriate precision
+      if (numValue < 0.000001) {
+        // Use scientific notation but make it user-friendly
+        const scientific = numValue.toExponential(2);
+        const [coefficient, exponent] = scientific.split('e');
+        const exp = parseInt(exponent);
+        
+        if (isRate) {
+          return `~${parseFloat(coefficient).toFixed(1)}e${exp}`;
+        }
+        return `<${0.000001.toFixed(6)}`;
+      }
+      
+      // For small but meaningful values
+      if (numValue < 0.01) {
+        // Show up to 6 decimal places for precision
+        return numValue.toFixed(6).replace(/\.?0+$/, '');
+      }
+      
+      // For normal values
+      if (numValue < 1) {
+        return numValue.toFixed(4).replace(/\.?0+$/, '');
+      }
+      
+      // For larger values
+      return numValue.toFixed(2);
     } catch {
       return "0.00";
     }
-  }, [deposit, decimals]);
+  }, []);
+
+  const formatDeposit = useCallback((): string => {
+    if (!deposit || !decimals) return "0.00";
+    return formatSmartValue(deposit.toString(), decimals, false);
+  }, [deposit, decimals, formatSmartValue]);
 
   const formatRate = useCallback((): string => {
-    if (!ratePerSecond || !decimals) return "0.0000";
+    if (!ratePerSecond || !decimals) return "~0";
+    
+    const formatted = formatSmartValue(ratePerSecond.toString(), decimals, true);
+    
+    // For rates, add context for very small values
+    if (formatted.includes('e')) {
+      return `${formatted}`;
+    }
+    
+    if (formatted.startsWith('<')) {
+      return `${formatted}`;
+    }
+    
+    return formatted;
+  }, [ratePerSecond, decimals, formatSmartValue]);
+
+  const formatStreamedAmount = useCallback((): string => {
+    if (!streamedPercentage || !deposit || !decimals) return "0.00";
     
     try {
-      const value = parseFloat(ratePerSecond.toString()) > 0 
-        ? parseFloat(ratePerSecond.toString()) / Math.pow(10, decimals) 
-        : 0;
-      return parseFloat(value.toString()).toPrecision(4);
+      const totalValue = parseFloat(deposit.toString()) / Math.pow(10, decimals);
+      const percentage = parseFloat(streamedPercentage);
+      const streamedValue = (totalValue * percentage) / 100;
+      
+      return formatSmartValue(streamedValue * Math.pow(10, decimals), decimals, false);
     } catch {
-      return "0.0000";
+      return "0.00";
     }
-  }, [ratePerSecond, decimals]);
+  }, [streamedPercentage, deposit, decimals, formatSmartValue]);
 
   const formatStreamedPercentage = useCallback((): number => {
     if (!streamedPercentage) return 0;
@@ -138,15 +188,15 @@ export function EnhancedStreamCard({
     }
   }, [streamedPercentage]);
 
-  // Memoized calculations
+  // Memoized calculations with smart formatting
   const streamMetrics = useMemo((): StreamMetrics => {
     const totalValue = parseFloat(formatDeposit());
     const percentage = formatStreamedPercentage();
-    const streamedValue = (totalValue * percentage) / 100;
+    const streamedValue = parseFloat(formatStreamedAmount());
     const remainingValue = Math.max(0, totalValue - streamedValue);
     
     return { totalValue, streamedValue, remainingValue };
-  }, [formatDeposit, formatStreamedPercentage]);
+  }, [formatDeposit, formatStreamedPercentage, formatStreamedAmount]);
 
   const statusConfig = useMemo(() => getStatusStyles(status), [status, getStatusStyles]);
 
@@ -276,6 +326,12 @@ export function EnhancedStreamCard({
             <div className="flex items-center gap-1 text-sm text-muted-foreground">
               <span className="font-mono">{formatRate()}</span>
               <span>per second</span>
+              {/* Add visual indicator for very small rates */}
+              {(formatRate().includes('e') || formatRate().includes('<')) && (
+                <span className="px-1.5 py-0.5 bg-amber-500/20 text-amber-400 rounded text-xs font-medium">
+                  micro
+                </span>
+              )}
             </div>
           </div>
           
@@ -286,7 +342,7 @@ export function EnhancedStreamCard({
                 Total Streamed
               </p>
               <p className="text-lg font-semibold text-green-400">
-                {streamMetrics.streamedValue.toFixed(2)} {tokenSymbol}
+                {formatStreamedAmount()} {tokenSymbol}
               </p>
             </div>
           )}
@@ -307,11 +363,11 @@ export function EnhancedStreamCard({
           </div>
           
           {/* Enhanced progress bar */}
-          <div className="relative">
-            <Progress 
-              value={formatStreamedPercentage()} 
-              className="h-2.5 bg-muted/50 rounded-full overflow-hidden"
-            />
+            <div className="relative">
+                <Progress 
+                value={formatStreamedPercentage()} 
+                className="h-2.5 bg-muted/50 rounded-full overflow-hidden"
+                />
             
             {/* Active streaming animation */}
             {status?.toLowerCase() === "active" && (
@@ -329,8 +385,8 @@ export function EnhancedStreamCard({
           {/* Progress details */}
           {status?.toLowerCase() === "active" && (
             <div className="flex justify-between text-xs text-muted-foreground">
-              <span>Streamed: {streamMetrics.streamedValue.toFixed(2)} {tokenSymbol}</span>
-              <span>Remaining: {streamMetrics.remainingValue.toFixed(2)} {tokenSymbol}</span>
+              <span>Streamed: {formatStreamedAmount()} {tokenSymbol}</span>
+              <span>Remaining: {streamMetrics.remainingValue > 0.01 ? streamMetrics.remainingValue.toFixed(2) : formatSmartValue(streamMetrics.remainingValue * Math.pow(10, decimals), decimals, false)} {tokenSymbol}</span>
             </div>
           )}
         </div>
@@ -355,6 +411,7 @@ export function EnhancedStreamCard({
         <div className="absolute bottom-2 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
           <ArrowUpRight className="w-4 h-4 text-muted-foreground" />
         </div>
+        {/* </div> */}
       </CardContent>
     </Card>
   );
