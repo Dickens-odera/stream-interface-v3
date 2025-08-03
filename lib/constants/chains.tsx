@@ -23,8 +23,9 @@ export interface ChainProps{
      id: number;
      name: string;
      logoUri?: string,
-     isActive: boolean,
-     alias?: string
+     isActive: boolean;
+     alias?: string;
+     coingeckoPlatformName?: string;
 }
 
 export const SUPPORTED_CHAINS: ChainProps[] = [
@@ -33,41 +34,47 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         name: 'Celo',
         isActive: true,
         logoUri: CELO_LOGO.src,
-        alias: 'celo' 
+        alias: 'celo',
+        coingeckoPlatformName: 'celo' 
     },
     {
         id: LINEA_MAINNET_ID,
         name: "Linea",
         isActive: true,
         logoUri: LINEA_LOGO.src,
-        alias: 'linea'
+        alias: 'linea',
+        coingeckoPlatformName: 'linea'
     },
     {
         id: POLYGON_MAINNET_ID,
         name: "Polygon",
         isActive: true,
         logoUri: POLYGON_LOGO.src,
-        alias: 'polygon'
+        alias: 'polygon',
+        coingeckoPlatformName: 'polygon-pos'
     },
     {
         id: BSC_MAINNET_ID,
         name: 'BSC',
         isActive: true,
         logoUri: BSC_LOGO.src,
-        alias: 'bsc'
+        alias: 'bsc',
+        coingeckoPlatformName: 'binance-smart-chain'
     },
     {
         id: BASE_MAINNET_CHAIN_ID,
         name: "Base",
         isActive: false,
         logoUri: BASE_LOGO.src,
-        alias: 'base'
+        alias: 'base',
+        coingeckoPlatformName: 'base'
     },
     {
         id: ARBITRUM_MAINNET_ID,
         name: "Arbitrum",
         isActive: false,
         logoUri: ARBITRUM_LOGO.src,
-        alias: "arbitrum"
+        alias: "arbitrum",
+        coingeckoPlatformName: 'arbitrum-one'
     }
 ]
