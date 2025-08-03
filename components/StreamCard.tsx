@@ -174,7 +174,7 @@ export function StreamCard({
             {/* <span>{`${calculateTimeRemaining} ${status === "completed" ? "":"remaining"}`}</span> */}
             <span>
               {
-                status === "ended" ? "Completed":"30 Mins Remaining"
+                status.toLowerCase() == "ended" ? "Completed":"30 Mins Remaining"
               }
               </span>
           </div>
