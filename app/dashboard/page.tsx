@@ -10,37 +10,32 @@ import {
  } from "lucide-react";
 import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
-import { StreamCard } from "@/components/StreamCard";
 import Link from "next/link"
-import { BigNumber } from "@ethersproject/bignumber";
 import { useAccount, useChainId } from "wagmi";
 import {
   useQuery,
   useMutation,
   useQueryClient
 } from '@tanstack/react-query'
-import { fetchStreamsFromApiByChain, fetchStreamsFromApiByChains } from "@/app/actions/streams";
+import { fetchStreamsFromApiByChains } from "@/app/actions/streams";
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
-import { StreamApiData } from "@/helpers/stream";
 import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
-import { useCombinedStreams, StreamStats } from "@/hooks/useCombinedStreams";
+import { useCombinedStreamsWithPrices } from "@/hooks/useCombinedStreamsWithPrices";
 import { useEffect, useState } from "react";
+import {formatUsdValue} from "@/lib/utils"
 
 export default function DashboardHome() {
   const {address: userAddress} = useAccount()
-  const currentChainId = useChainId()
   const [loadingNotifications, setLoadingNotifications] = useState<string[]>([]);
 
   const queryClient = useQueryClient()
 
   const getStreamApiData = async() =>{
-      //return fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "incoming")
     const chainIds = SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) => chain.id)
     return fetchStreamsFromApiByChains(userAddress as `0x${string}`, chainIds, "outgoing")
   }
 
   const getIncomingStreamApiData = async() =>{
-    //return fetchStreamsFromApiByChain(address as `0x${string}`, chainId, "incoming")
     const chainIds = SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) => chain.id)
     return fetchStreamsFromApiByChains(userAddress as `0x${string}`, chainIds, "incoming")
   }
@@ -53,10 +48,9 @@ export default function DashboardHome() {
     isSuccess
   } = useQuery({
     queryKey: ['outgoingStreams'],
-    queryFn: getStreamApiData
+    queryFn: getStreamApiData,
+    enabled: !!userAddress
   })
-
-  const createStream = async() =>{}
 
   const {
     data: incomingStreamApiData, 
@@ -66,11 +60,12 @@ export default function DashboardHome() {
     isSuccess: incomingStreamSuccess
   } = useQuery({
       queryKey: ['incomingStreamsData'],
-      queryFn: getIncomingStreamApiData
+      queryFn: getIncomingStreamApiData,
+      enabled: !!userAddress
   })
 
   const mutation = useMutation({
-      mutationFn: createStream,
+      mutationFn: async () => {},
       onSuccess: () => {
         queryClient.invalidateQueries({
           queryKey: ['outgoingStreams']
@@ -90,14 +85,7 @@ export default function DashboardHome() {
   const shouldShowMainLoader = !hasAnyData && (isLoading || incomingStreamLoading);
   const shouldShowError = !hasAnyData && (isError && incomingStreamError);
 
-  // Track loading notifications
-  useEffect(() => {
-    const notifications = [];
-    if (isLoading) notifications.push("Loading outgoing streams...");
-    if (incomingStreamLoading) notifications.push("Loading incoming streams...");
-    setLoadingNotifications(notifications);
-  }, [isLoading, incomingStreamLoading]);
-
+  // Enhanced hook with USD values
   const { 
     combinedStreams, 
     stats, 
@@ -105,12 +93,23 @@ export default function DashboardHome() {
     outgoingStats,
     legacyStats,
     legacyIncomingStats,
-    legacyOutgoingStats
-  } = useCombinedStreams(
+    legacyOutgoingStats,
+    isPricesLoading,
+    pricesError
+  } = useCombinedStreamsWithPrices(
     outgoingStreamData || [],
     incomingStreamApiData || [],
     userAddress as string
   );
+
+  // Track loading notifications
+  useEffect(() => {
+    const notifications = [];
+    if (isLoading) notifications.push("Loading outgoing streams...");
+    if (incomingStreamLoading) notifications.push("Loading incoming streams...");
+    if (isPricesLoading) notifications.push("Fetching USD prices...");
+    setLoadingNotifications(notifications);
+  }, [isLoading, incomingStreamLoading, isPricesLoading]);
 
   // Show main loader only when no data is available
   if (shouldShowMainLoader) {
@@ -175,44 +174,44 @@ export default function DashboardHome() {
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* Total Streams Card */}
+        {/* Total Value Locked */}
         <StatsCard
-          title="Total Streams"
-          value={stats.total.toString()}
-          subtitle="All streams combined"
-          icon={Activity}
+          title="Total Value Locked"
+          value={formatUsdValue(stats.totalUsdValue)}
+          subtitle="Across all streams"
+          icon={DollarSign}
           gradient="primary"
-          isLoading={isLoading && incomingStreamLoading}
+          isLoading={isLoading && incomingStreamLoading && isPricesLoading}
         />
 
-        {/* Active Streams Card */}
+        {/* Active Streams */}
         <StatsCard
           title="Active Streams"
           value={stats.statusBreakdown.active.toString()}
-          subtitle="Currently streaming"
+          subtitle={`${formatUsdValue(stats.statusBreakdown.active * stats.averageUsdValue)} active value`}
           icon={Activity}
           gradient="cyan"
           isLoading={isLoading && incomingStreamLoading}
         />
 
-        {/* Incoming Streams Card */}
+        {/* Incoming Streams */}
         <StatsCard
           title="Incoming Streams"
           value={incomingStats.total.toString()}
-          subtitle="Streams flowing in"
+          subtitle={`${formatUsdValue(incomingStats.totalUsdValue)} total value`}
           icon={ArrowDownToLine}
           gradient="orange"
-          isLoading={incomingStreamLoading}
+          isLoading={incomingStreamLoading || isPricesLoading}
         />
 
-        {/* Outgoing Streams Card */}
+        {/* Outgoing Streams */}
         <StatsCard
           title="Outgoing Streams"
           value={outgoingStats.total.toString()}
-          subtitle="Streams flowing out"
+          subtitle={`${formatUsdValue(outgoingStats.totalUsdValue)} total value`}
           icon={ArrowUpToLine}
           gradient="secondary"
-          isLoading={isLoading}
+          isLoading={isLoading || isPricesLoading}
         />
       </div>
 
@@ -240,7 +239,7 @@ export default function DashboardHome() {
             </div>
           </div>
           
-          {/* Show StreamList with available data, it handles its own loading states */}
+          {/* Show StreamList with enhanced data including USD values */}
           <StreamList 
             streams={combinedStreams} 
             title="All Streams"

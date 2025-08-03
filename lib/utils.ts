@@ -30,3 +30,19 @@ export function bigNumberToRoundedHumanFormat(
 ): string {
   return parseFloat(bigNumberToHumanFormat(value, tokenDecimals, displayDecimals + 1)).toFixed(displayDecimals);
 }
+
+export const formatUsdValue = (value: number): string => {
+  if (value >= 1000000) {
+    return `$${(value / 1000000).toFixed(1)}M`;
+  } else if (value >= 1000) {
+    return `$${(value / 1000).toFixed(1)}K`;
+  } else {
+    return `$${value.toFixed(2)}`;
+  }
+};
+
+export const priceApis = [
+  'https://pro-api.coingecko.com/api/v3', // Primary
+  'https://api.1inch.io/v4.0/1/quote', // Fallback 1
+  'https://api.dexscreener.com/latest/dex/tokens' // Fallback 2
+];
