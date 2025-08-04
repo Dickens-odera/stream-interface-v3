@@ -14,7 +14,8 @@ import {
   Calendar,
   Zap,
   LayoutDashboard,
-  PiggyBankIcon
+  PiggyBankIcon,
+  TrendingUp
 } from "lucide-react";
 import {
   Sidebar,
@@ -29,6 +30,13 @@ import {
 } from "@/components/ui/sidebar";
 
 import Logo from '@/images/favicon.ico'
+
+interface NavigationItem {
+  title: string;
+  url: string;
+  icon: any;
+  description: string;
+}
 
 const navigationItems = [
   { 
@@ -119,37 +127,40 @@ export function AppSidebar() {
           </div>
         </div>
 
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-muted-foreground text-xs uppercase tracking-wider mb-4">
-            Navigation
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu className="space-y-2">
-              {navigationItems.map((item) => (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild className="rounded-lg">
-                    <Link 
-                      href={item.url} 
-                      className={`${getNavClasses(item.url)} group relative overflow-hidden flex items-center gap-3 p-3 rounded-lg transition-all duration-200`}
-                    >
-                      <item.icon className="w-5 h-5 shrink-0" />
-                      {!collapsed && (
-                        <div className="flex flex-col">
-                          <span className="font-medium">{item.title}</span>
-                          <span className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors">
-                            {item.description}
-                          </span>
+          <SidebarGroup>
+            <SidebarGroupLabel className="text-muted-foreground text-xs uppercase tracking-wider mb-4">
+              Navigation
+            </SidebarGroupLabel>
+            <SidebarGroupContent>
+              <SidebarMenu className="space-y-2">
+                {navigationItems.map((item) => (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton asChild className="rounded-lg">
+                      <Link 
+                        href={item.url} 
+                        className={`${getNavClasses(item.url)} group relative overflow-hidden flex items-center rounded-lg transition-all duration-200`}
+                      >
+                        <div className="flex items-center gap-3 p-3 w-full">
+                          <div className="flex-shrink-0">
+                            <item.icon className="w-5 h-5" />
+                          </div>
+                          {!collapsed && (
+                            <div className="flex flex-col min-w-0 flex-1">
+                              <span className="font-medium text-sm leading-5 mb-0.5">{item.title}</span>
+                              <span className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors leading-4">
+                                {item.description}
+                              </span>
+                            </div>
+                          )}
                         </div>
-                      )}
-                     
-                      <div className="absolute inset-0 bg-gradient-primary opacity-0 group-hover:opacity-10 transition-opacity duration-300" />
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+                        <div className="absolute inset-0 bg-gradient-primary opacity-0 group-hover:opacity-10 transition-opacity duration-300" />
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
 
         {!collapsed && (
           <div className="mt-8 px-3">

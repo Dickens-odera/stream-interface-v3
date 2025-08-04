@@ -163,17 +163,68 @@ export type {
 
 export { StreamType };
 
-  export function getStreamStatus(stream: Stream): StreamStatus {
-    const { cancellation, startTime, stopTime } = stream;
-    if (cancellation !== null) {
-      return StreamStatus.Cancelled;
-    }
-    if (isFuture(new Date(startTime * 1000))) {
-      return StreamStatus.Created;
-    }
-    if (isPast(new Date(stopTime * 1000))) {
-      return StreamStatus.Ended;
-    }
-    return StreamStatus.Streaming;
+export type AssetInfo = {
+    name: string,
+    symbol: string,
+    decimals: number,
+    address: string
+}
+
+export type StreamStatisticsInfo = {
+    remainingPercentage: BigNumber,
+    streamedPercentage: BigNumber,
+    withdrawnPercentage: BigNumber
+}
+
+export type StreamBalanceInfo = {
+    recipientBalance: BigNumber
+    remainingBalance: BigNumber
+    senderBalance: BigNumber
+    totalAmountStreamed: BigNumber
+    totalAmountWithdrawn: BigNumber
+}
+
+export type StreamInfoData = {
+    asset: AssetInfo
+    balances: StreamBalanceInfo,
+    createdAt: BigNumber,
+    depositedAmount: BigNumber,
+    isCancelled: boolean,
+    isDepleted: boolean,
+    protocolFeeAmount: BigNumber
+    recipient: string
+    sender: string,
+    startTime: BigNumber,
+    statistics: StreamStatisticsInfo,
+    status: string,
+    stopTime: BigNumber,
+    streamId: BigNumber,
+    tokenAddress: string
+    type: string
+}
+
+export type OnchainStreamInfoData = {
+    sender: string,
+    recipient: string,
+    deposit: BigNumber,
+    tokenAddress: string,
+    startTime: BigNumber,
+    stopTime: BigNumber,
+    remainingBalance: BigNumber,
+    ratePerSecond: BigNumber
+}
+
+export function getStreamStatus(stream: Stream): StreamStatus {
+  const { cancellation, startTime, stopTime } = stream;
+  if (cancellation !== null) {
+    return StreamStatus.Cancelled;
+  }
+  if (isFuture(new Date(startTime * 1000))) {
+    return StreamStatus.Created;
+  }
+  if (isPast(new Date(stopTime * 1000))) {
+    return StreamStatus.Ended;
+  }
+  return StreamStatus.Streaming;
   }
   

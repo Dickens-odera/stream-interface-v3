@@ -34,57 +34,7 @@ import {
 } from '@/helpers/tokens'
 import { BigNumber } from "@ethersproject/bignumber";
 import { useAccount, useChainId } from "wagmi";
-
-type AssetInfo = {
-    name: string,
-    symbol: string,
-    decimals: number,
-    address: string
-}
-
-type StreamStatisticsInfo = {
-    remainingPercentage: BigNumber,
-    streamedPercentage: BigNumber,
-    withdrawnPercentage: BigNumber
-}
-
-type StreamBalanceInfo = {
-    recipientBalance: BigNumber
-    remainingBalance: BigNumber
-    senderBalance: BigNumber
-    totalAmountStreamed: BigNumber
-    totalAmountWithdrawn: BigNumber
-}
-
-type StreamInfoData = {
-    asset: AssetInfo
-    balances: StreamBalanceInfo,
-    createdAt: BigNumber,
-    depositedAmount: BigNumber,
-    isCancelled: boolean,
-    isDepleted: boolean,
-    protocolFeeAmount: BigNumber
-    recipient: string
-    sender: string,
-    startTime: BigNumber,
-    statistics: StreamStatisticsInfo,
-    status: string,
-    stopTime: BigNumber,
-    streamId: BigNumber,
-    tokenAddress: string
-    type: string
-}
-
-type OnchainStreamInfoData = {
-    sender: string,
-    recipient: string,
-    deposit: BigNumber,
-    tokenAddress: string,
-    startTime: BigNumber,
-    stopTime: BigNumber,
-    remainingBalance: BigNumber,
-    ratePerSecond: BigNumber
-}
+import {StreamInfoData, OnchainStreamInfoData} from "@/helpers/stream"
 
 export default function StreamDetails() {
   const params = useParams();
@@ -173,22 +123,8 @@ export default function StreamDetails() {
   },[streamInfoFromSubgraph, streamContractReadInterface, chainId,userAddress, setSenderBalance, setRecipientBalance, streamData])
 
   useEffect(() => {
-      const controller: AbortController = new AbortController();
-      if(shouldRefreshPage){
-          void getStreamBalancesOnchain();
-          const intervalId = setInterval(getStreamBalancesOnchain, 10 * 1000);
-          return () => {
-            clearInterval(intervalId);
-            controller.abort();
-          };
-      }else{
-          void getStreamBalancesOnchain();
-          return () => {
-            controller.abort();
-          };
-      }
-          
-    }, [getStreamBalancesOnchain]);
+      getStreamBalancesOnchain()
+  }, []);
 
   useEffect(() => {    
     const controller: AbortController = new AbortController();

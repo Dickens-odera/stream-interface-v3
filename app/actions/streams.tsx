@@ -1,8 +1,17 @@
 "use server"
 
-import { StreamApiData } from "@/helpers/stream";
+import { StreamApiData, StreamInfoData } from "@/helpers/stream";
 interface ApiResponse {
     data?: StreamApiData[];
+}
+
+const baseUrl = process.env.NEXT_PUBLIC_STREAM_BACKEND_BASE_API_URL;
+const apiKey = process.env.STREAM_BACKEND_API_KEY;
+
+const headers = {
+    "Accept": "application/json",
+    "Content-Type": "application/json",
+    "Authorization": `Bearer ${apiKey}`,
 }
 
 export const fetchStreamsFromApiByChain = async(
@@ -18,9 +27,6 @@ export const fetchStreamsFromApiByChain = async(
         return [];
     }
 
-    const baseUrl = process.env.NEXT_PUBLIC_STREAM_BACKEND_BASE_API_URL;
-    const apiKey = process.env.STREAM_BACKEND_API_KEY;
-
     if (!baseUrl || !apiKey) {
         console.error('Missing required environment variables');
         return [];
@@ -32,11 +38,7 @@ export const fetchStreamsFromApiByChain = async(
     try {
         const response = await fetch(endpoint, {
             method: "GET",
-            headers: {
-                "Accept": "application/json",
-                "Content-Type": "application/json",
-                "Authorization": `Bearer ${apiKey}`,
-            }
+            headers: headers
         });
 
         if (response.ok) {
@@ -63,7 +65,6 @@ export const fetchStreamsFromApiByChains = async(
     }
 
     const apiKey = process.env.STREAM_BACKEND_API_KEY!;
-    const baseUrl = process.env.NEXT_PUBLIC_STREAM_BACKEND_BASE_API_URL!;
     
     if (!apiKey || !baseUrl) {
         return [];
@@ -77,11 +78,7 @@ export const fetchStreamsFromApiByChains = async(
             
             const response = await fetch(endpoint, {
                 method: "GET",
-                headers: {
-                    "Accept": "application/json",
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${apiKey}`
-                }
+                headers: headers
             });
 
             if (response.ok) {
@@ -109,3 +106,39 @@ export const fetchStreamsFromApiByChains = async(
         return [];
     }
 };
+
+export const getSingleStreamApiData = async(
+    streamId: number,
+    chainId: number,
+    userAddress: string
+):Promise<StreamInfoData|{}>=>{
+
+    if(!streamId || !chainId || !userAddress) return {};
+
+    const endpoint = `${baseUrl}/stream/${streamId}/details?user=${userAddress}&chain=${chainId}`
+
+    let streamDetails = {}
+
+    try{
+        await fetch(endpoint, {
+            method: "GET",
+            headers: headers
+        }).then(async(response) =>{
+            if(!response.ok){
+                throw new Error('Error fetching API data');
+            }
+            if(response.status === 200){
+                const data = await response.json() 
+                streamDetails = data['data']
+            }
+        }).catch((error) =>{
+            console.error(error)
+            return {}
+        })
+    
+        return streamDetails;
+    }catch(error: any){
+        console.error(error);
+        return {}
+    }
+}

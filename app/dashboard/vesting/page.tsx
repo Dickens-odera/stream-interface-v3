@@ -193,7 +193,7 @@ export default function VestingSchedules() {
               Coming Soon
             </h1>
             <p className="text-xl text-foreground font-medium">
-              Tekon Vesting
+              Token Vesting
             </p>
             <p className="text-muted-foreground leading-relaxed">
               We're building powerful vesting tools to help you manage token distributions, 
