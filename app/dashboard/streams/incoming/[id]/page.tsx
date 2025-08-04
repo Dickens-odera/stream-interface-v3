@@ -1,7 +1,7 @@
 'use client';
 
-import { useRouter, useParams } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -21,15 +21,233 @@ import {
 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import WithdrawTerminal from "@/components/WithdrawTerminal";
+import { useActiveStreamContract, useContract } from "@/hooks/useActiveStreamContract"
+import erc20ABI from "@/lib/constants/abis/erc20";
+import { Contract, ContractInterface } from "@ethersproject/contracts";
+import { Zero } from "@ethersproject/constants";
+import useGetSingleStreamDataFromSubgraph from "@/hooks/stream/useGetSingleStreamData"
+import { 
+  getTokenInfo, 
+  getTokenDecimals, 
+  DEFAULT_TOKEN_DECIMALS, 
+  getTokenSymbol 
+} from '@/helpers/tokens'
+import { BigNumber } from "@ethersproject/bignumber";
+import { useAccount, useChainId } from "wagmi";
+
+type AssetInfo = {
+    name: string,
+    symbol: string,
+    decimals: number,
+    address: string
+}
+
+type StreamStatisticsInfo = {
+    remainingPercentage: BigNumber,
+    streamedPercentage: BigNumber,
+    withdrawnPercentage: BigNumber
+}
+
+type StreamBalanceInfo = {
+    recipientBalance: BigNumber
+    remainingBalance: BigNumber
+    senderBalance: BigNumber
+    totalAmountStreamed: BigNumber
+    totalAmountWithdrawn: BigNumber
+}
+
+type StreamInfoData = {
+    asset: AssetInfo
+    balances: StreamBalanceInfo,
+    createdAt: BigNumber,
+    depositedAmount: BigNumber,
+    isCancelled: boolean,
+    isDepleted: boolean,
+    protocolFeeAmount: BigNumber
+    recipient: string
+    sender: string,
+    startTime: BigNumber,
+    statistics: StreamStatisticsInfo,
+    status: string,
+    stopTime: BigNumber,
+    streamId: BigNumber,
+    tokenAddress: string
+    type: string
+}
+
+type OnchainStreamInfoData = {
+    sender: string,
+    recipient: string,
+    deposit: BigNumber,
+    tokenAddress: string,
+    startTime: BigNumber,
+    stopTime: BigNumber,
+    remainingBalance: BigNumber,
+    ratePerSecond: BigNumber
+}
 
 export default function StreamDetails() {
   const params = useParams();
+  const searchParams = useSearchParams();
+
   const router = useRouter();
-  const id = params.id as string;
+  const connectedChainId = useChainId()
+
+  const {isConnected, address: userAddress} = useAccount()
   
+  const streamId = params.id as string;
+  const chainId = searchParams.get('chainId');
+
+  const [activeStreamContract, activeStreamContractAbi ]  = useActiveStreamContract()
+
+  const streamContractReadInterface : Contract = useContract(false, activeStreamContractAbi, activeStreamContract);
+
+  const streamInfoFromSubgraph: any = useGetSingleStreamDataFromSubgraph(parseInt(streamId?.toString()), parseInt(chainId as string))
+
+  const [streamInfoData, setStreamInfoData] = useState<StreamInfoData>()
+  const [streamData, setStreamData] = useState<OnchainStreamInfoData>()
+
+  const [senderBalance, setSenderBalance] = useState<BigNumber>(Zero)
+  const [recipientBalance, setRecipientBalance] = useState<BigNumber>(Zero)
+  const [percentageStreamed, setPercentageStreamed] = useState<number>()
+  const [totalWithdrawn, setTotalWithdrawn] = useState<BigNumber>(Zero)
+  const [shouldRefreshPage, setShouldRefreshPage] = useState<boolean>(true)
+  const [overralRecipientBalance, setOveralRecipientBalance] = useState<BigNumber>(Zero)
+
+  const getStreamBalancesOnchain = useCallback(async(): Promise<void> => {
+      const controller: AbortController = new AbortController();
+
+      if(!streamInfoFromSubgraph || !chainId || !userAddress || !streamContractReadInterface || !streamData) {return}
+
+      try{
+          const _senderBalance: BigNumber = await streamContractReadInterface.balanceOf(streamInfoFromSubgraph.id, streamInfoFromSubgraph.sender);
+
+          if (controller.signal.aborted) {
+              return;
+          }
+            
+          setSenderBalance(_senderBalance)
+
+          const _recipientBalance: BigNumber = await streamContractReadInterface.balanceOf(streamInfoFromSubgraph.id, streamInfoFromSubgraph.recipient);
+
+          if (controller.signal.aborted) {
+              return;
+          }
+            
+          setRecipientBalance(_recipientBalance)
+            
+          const _totalWithdrawn: BigNumber = streamData?.deposit.sub(streamData?.remainingBalance);
+
+          if (controller.signal.aborted) {
+              return;
+          }
+
+          setTotalWithdrawn(_totalWithdrawn)
+
+          const recipientTotal:BigNumber = _recipientBalance.add(_totalWithdrawn)
+
+          if (controller.signal.aborted) {
+              return;
+          }
+
+          setOveralRecipientBalance(recipientTotal)
+
+          if (controller.signal.aborted) {
+              return;
+          }
+
+          //const streamedPercentage: number = ((recipientTotal / BigNumber.from(streamInfoFromSubgraph.deposit?.toString())) * 100)
+          const streamedPercentage: number = calculateStreamedPercentage(recipientTotal, streamInfoFromSubgraph.deposit?.toString());
+
+          if (controller.signal.aborted) {
+              return;
+          }
+
+          setPercentageStreamed(streamedPercentage)
+
+      }catch(error){
+          if (!controller.signal.aborted) {
+              console.error("Error while reading stream info for balances", error);
+            }
+      }
+  },[streamInfoFromSubgraph, streamContractReadInterface, chainId,userAddress, setSenderBalance, setRecipientBalance, streamData])
+
+  useEffect(() => {
+      const controller: AbortController = new AbortController();
+      if(shouldRefreshPage){
+          void getStreamBalancesOnchain();
+          const intervalId = setInterval(getStreamBalancesOnchain, 10 * 1000);
+          return () => {
+            clearInterval(intervalId);
+            controller.abort();
+          };
+      }else{
+          void getStreamBalancesOnchain();
+          return () => {
+            controller.abort();
+          };
+      }
+          
+    }, [getStreamBalancesOnchain]);
+
+  useEffect(() => {    
+    const controller: AbortController = new AbortController();
+  
+    async function getOnchainStreamInfoData(): Promise<void> {
+      if(!chainId || !userAddress) { return };
+  
+      if(!streamId){
+        return;
+      }
+              
+      try{
+        const streamInfo: OnchainStreamInfoData = await streamContractReadInterface.getStream(parseInt(streamId));
+  
+        if (controller.signal.aborted) {
+          return;
+        }
+                
+        setStreamData(streamInfo);
+
+      }catch(error){
+        if (!controller.signal.aborted) {
+          console.error("Error while reading stream info", error);
+        }
+      }
+  
+    }
+    void getOnchainStreamInfoData()
+  
+    return () => {
+      controller.abort();
+    };
+  }, [chainId, userAddress, streamId, activeStreamContract, streamContractReadInterface, setStreamData]);
+
+  function calculateStreamedPercentage(
+    recipientTotal: BigNumber,
+    totalDeposit: string | undefined
+  ): number {
+      if (!totalDeposit || totalDeposit === "0") {
+        return 0;
+      }
+
+      const deposit = BigNumber.from(totalDeposit);
+      
+      if (deposit.isZero()) {
+        return 0;
+      }
+
+      const percentage = recipientTotal
+        .mul(10000)
+        .div(deposit)
+        .toNumber() / 100;
+
+      return Math.min(percentage, 100); // Cap at 100%
+  }
+
   // Mock stream data
   const stream = {
-    id: id || "1",
+    id: streamId || "1",
     direction: "incoming" as const,
     tokenName: "USDC",
     tokenSymbol: "USDC",
