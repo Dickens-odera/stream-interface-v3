@@ -917,11 +917,14 @@ export default function NewStream() {
           tokenAllowance && amount && tokenAllowance.lt(BigNumber.from(amount)) && (
           <Button 
               onClick={selectedChainId && activeChainId != selectedChainId ? openChainModal: handleAssetApproval} 
-              disabled={approveLoading || approvalWaitIsLoading || (isENSName && ensLoading)}
+              disabled={approveLoading || approvalWaitIsLoading || (isENSName && ensLoading) || parseFloat(amount) > parseFloat(tokenBalance)}
               className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
             >
                 {
-                    selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}`:approvalWaitIsLoading ? "Processing..." : `Approve ${token?.text}`
+                    selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}`:
+                    isTokenSelected && parseFloat(amount) > parseFloat(tokenBalance) ? `Insufficient ${token?.text} balance` :
+                    approvalWaitIsLoading ? "Processing..." : 
+                    `Approve ${token?.text}`
                 }
               
             <ArrowRight className="w-4 h-4 ml-2" />
