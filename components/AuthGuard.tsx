@@ -147,7 +147,7 @@ export function AuthGuard({
     />;
   }
 
-  if (!isAuthenticated || !isConnected) {
+  if (!isAuthenticated) {
     return <AuthScreen />;
   }
 
