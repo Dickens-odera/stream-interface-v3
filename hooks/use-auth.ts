@@ -12,7 +12,10 @@ export function useAuth() {
     isLoading: status === 'loading',
     user: session?.user || null,
     address: session?.address || undefined,
+    chainId: session?.chainId || undefined,
+    ens: session?.ens || undefined,
     signOut: () => signOut(),
     isConnected,
+    session,
   };
 }

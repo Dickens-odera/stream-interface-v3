@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import { WalletConnectButton } from './WalletConnectButton';
 import { Particles } from './Particles';
 import { useAccount, useDisconnect } from 'wagmi';
-import { useAccountModal, useChainModal } from '@rainbow-me/rainbowkit';
+import { WalletConnectButtonEnhanced } from './WalletConnectButtonEnhanced';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -14,121 +14,95 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
   const { data: session, status } = useSession();
-  const [isClient, setIsClient] = useState(false);
-  const [isValidating, setIsValidating] = useState(true);
   const { isConnected, address: userAddress } = useAccount();
   const { disconnect } = useDisconnect();
-  const { chainModalOpen, openChainModal } = useChainModal();
-  const { openAccountModal, accountModalOpen } = useAccountModal();
+  const [isClient, setIsClient] = useState(false);
+  const [shouldShowAuth, setShouldShowAuth] = useState(false);
 
+  // Handle client-side hydration
   useEffect(() => {
     setIsClient(true);
   }, []);
 
+  // Main validation logic
   useEffect(() => {
-    const validateSession = async () => {
-      if (!isClient || status === "loading") {
-        return;
+    if (!isClient || status === "loading") {
+      return;
+    }
+
+    const sessionAddress = session?.address?.toLowerCase();
+    const currentAddress = userAddress?.toLowerCase();
+
+    // Case 1: User is authenticated and addresses match
+    if (session?.address && isConnected && sessionAddress === currentAddress) {
+      setShouldShowAuth(false);
+      
+      // Handle redirect if needed
+      if (redirectTo && typeof window !== 'undefined') {
+        window.location.href = redirectTo;
       }
+      return;
+    }
 
-      setIsValidating(true);
+    // Case 2: Session exists but wallet is disconnected - sign out
+    if (session?.address && !isConnected) {
+      console.log('Session exists but wallet disconnected, signing out');
+      signOut({ redirect: false });
+      setShouldShowAuth(true);
+      return;
+    }
 
-      try {
-        if (session?.address && userAddress && isConnected) {
-          const sessionAddress = session.address.toLowerCase();
-          const currentAddress = userAddress.toLowerCase();
-          
-          if (sessionAddress !== currentAddress) {
-            
-            disconnect();
-            signOut({ redirect: false });
-            
-            setIsValidating(false);
-            return;
-          }
-        }
+    // Case 3: Session exists but addresses don't match - sign out
+    if (session?.address && isConnected && currentAddress && sessionAddress !== currentAddress) {
+      console.log('Address mismatch, signing out');
+      disconnect();
+      signOut({ redirect: false });
+      setShouldShowAuth(true);
+      return;
+    }
 
-        if (session?.address && !isConnected) {
+    // Case 4: No session, show auth screen
+    if (!session?.address) {
+      setShouldShowAuth(true);
+      return;
+    }
+
+  }, [session, isConnected, userAddress, isClient, status, redirectTo, disconnect]);
+
+  // Handle wallet account changes
+  useEffect(() => {
+    if (!isClient || !session?.address) return;
+
+    const handleAccountsChanged = async (accounts: string[]) => {
+      const sessionAddress = session.address?.toLowerCase();
+      
+      if (accounts.length === 0) {
+        // Wallet disconnected
+        console.log('Wallet disconnected, signing out');
+        await signOut({ redirect: false });
+      } else {
+        const newAddress = accounts[0].toLowerCase();
+        if (newAddress !== sessionAddress) {
+          console.log('Account changed, signing out');
           await signOut({ redirect: false });
-          setIsValidating(false);
-          return;
         }
-
-        if (session?.address && redirectTo && isConnected && userAddress) {
-          const sessionAddress = session.address.toLowerCase();
-          const currentAddress = userAddress.toLowerCase();
-          
-          if (sessionAddress === currentAddress) {
-            window.location.href = redirectTo;
-            return;
-          }
-        }
-
-        // Handle case where wallet is connected but no session
-        if (isConnected && userAddress && !session?.address) {
-          //console.log('Wallet connected but no valid session');
-        }
-
-      } catch (error) {
-        console.error('Session validation error:', error);
       }
-
-      setIsValidating(false);
     };
 
-    validateSession();
-  }, [session, userAddress, isConnected, isClient, status, redirectTo, disconnect]);
-
-  useEffect(() => {
     if (typeof window !== 'undefined' && window.ethereum) {
-      const handleAccountsChanged = async (accounts: string[]) => {
-        if (accounts.length === 0) {
-          // Wallet disconnected
-          if (session?.address) {
-            await signOut({ redirect: false });
-          }
-        } else if (session?.address) {
-          const newAddress = accounts[0].toLowerCase();
-          const sessionAddress = session.address.toLowerCase();
-          
-          if (newAddress !== sessionAddress) {
-            await signOut({ redirect: false });
-          }
-        }
-      };
-
       window.ethereum.on('accountsChanged', handleAccountsChanged);
-
       return () => {
         window.ethereum.removeListener('accountsChanged', handleAccountsChanged);
       };
     }
-  }, [session]);
+  }, [session?.address, isClient]);
 
-  if (!isClient || status === "loading" || isValidating) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-black relative overflow-hidden">
-        <Particles />
-        
-        <div className="relative z-10 flex flex-col items-center">
-          <div className="relative mb-6">
-            <div className="w-16 h-16 border-4 border-gray-800 border-t-purple-500 rounded-full animate-spin"></div>
-            <div className="absolute inset-0 w-16 h-16 border-4 border-transparent border-t-orange-500 rounded-full animate-spin animate-reverse opacity-60"></div>
-          </div>
-          
-          <div className="text-center">
-            <h2 className="text-xl font-semibold bg-gradient-primary bg-clip-text text-transparent mb-2">
-              {status === "loading" ? "Loading Your Dashboard" : "Validating Session"}
-            </h2>
-            <p className="text-gray-400 text-sm">
-              {status === "loading" ? "Hang in tight, redirecting you shortly..." : "Verifying wallet connection..."}
-            </p>
-          </div>
-        </div>
-      </div>
-    );
+  // Show loading state
+  if (!isClient || status === "loading") {
+    return <LoadingScreen text="Loading Your Dashboard" subText="Hang in tight, redirecting you shortly..." />;
   }
 
+  // Show protected content if authenticated and addresses match
   if (session?.address && isConnected && userAddress) {
     const sessionAddress = session.address.toLowerCase();
     const currentAddress = userAddress.toLowerCase();
@@ -138,6 +112,36 @@ export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
     }
   }
 
+  // Show auth screen
+  return <AuthScreen />;
+}
+
+// Separate loading component for better organization
+function LoadingScreen({ text, subText }: { text: string; subText: string }) {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-black relative overflow-hidden">
+      <Particles />
+      
+      <div className="relative z-10 flex flex-col items-center">
+        <div className="relative mb-6">
+          <div className="w-16 h-16 border-4 border-gray-800 border-t-purple-500 rounded-full animate-spin"></div>
+          <div className="absolute inset-0 w-16 h-16 border-4 border-transparent border-t-orange-500 rounded-full animate-spin animate-reverse opacity-60"></div>
+        </div>
+        
+        <div className="text-center">
+          <h2 className="text-xl font-semibold bg-gradient-primary bg-clip-text text-transparent mb-2">
+            {text}
+          </h2>
+          <p className="text-gray-400 text-sm">
+            {subText}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AuthScreen() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-black relative overflow-hidden">
       <Particles />
@@ -175,55 +179,13 @@ export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
           </div>
           
           {/* Features list */}
-          <div className="mb-8 space-y-4 text-left">
-            <div className="flex items-center text-sm text-gray-300">
-              <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
-              <span>Stream payments in real-time, no delays</span>
-            </div>
-            <div className="flex items-center text-sm text-gray-300">
-              <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
-              <span>Receive your freelancing or gig income in crypto globally, watch it happen in real-time</span>
-            </div>
-            <div className="flex items-center text-sm text-gray-300">
-              <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
-              <span>Make cross-border payments with USD backed stablecoins, in real-time</span>
-            </div>
-            <div className="flex items-center text-sm text-gray-300">
-              <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
-              <span>Seamlessly manage token distributions for your onchain team, friends and self.</span>
-            </div>
-            <div className="flex items-center text-sm text-gray-300">
-              <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
-              <span>Earn passive income with $AJP staking</span>
-            </div>
-            <div className="flex items-center text-sm text-gray-300">
-              <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
-              <span>Get rewarded for every friend you invite</span>
-            </div>
-            <div className="flex items-center text-sm text-gray-300">
-              <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-              </svg>
-              <span>Your funds stay secure, always in your control</span>
-            </div>
-          </div>
+          <FeaturesList />
           
           {/* Connect Button */}
           <div className="space-y-4">
             <div className="w-full">
-                <WalletConnectButton />
+                {/* <WalletConnectButton /> */}
+                <WalletConnectButtonEnhanced />
             </div>
             
             <p className="text-xs text-gray-500">
@@ -240,6 +202,32 @@ export function ProtectedRoute({ children, redirectTo }: ProtectedRouteProps) {
           </a>
         </p>
       </div>
+    </div>
+  );
+}
+
+// Features list component
+function FeaturesList() {
+  const features = [
+    "Stream payments in real-time, no delays",
+    "Receive your freelancing or gig income in crypto globally, watch it happen in real-time",
+    "Make cross-border payments with USD backed stablecoins, in real-time",
+    "Seamlessly manage token distributions for your onchain team, friends and self.",
+    "Earn passive income with $AJP staking",
+    "Get rewarded for every friend you invite",
+    "Your funds stay secure, always in your control"
+  ];
+
+  return (
+    <div className="mb-8 space-y-4 text-left">
+      {features.map((feature, index) => (
+        <div key={index} className="flex items-center text-sm text-gray-300">
+          <svg className="w-4 h-4 text-green-400 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+          </svg>
+          <span>{feature}</span>
+        </div>
+      ))}
     </div>
   );
 }
