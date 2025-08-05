@@ -937,7 +937,7 @@ export default function NewStream() {
               >
                 {
                   selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}` : 
-                  parseFloat(amount) > parseFloat(tokenBalance) ? `Insufficient ${token?.text} balance` :
+                  isTokenSelected && amount && parseFloat(amount) > parseFloat(tokenBalance) ? `Insufficient ${token?.text} balance` :
                   streamWaitIsLoading ? "Processing..." : 
                   `Create Stream`
                 }
