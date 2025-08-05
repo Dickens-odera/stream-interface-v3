@@ -24,7 +24,7 @@ import { BigNumber } from "@ethersproject/bignumber";
 import { getTokens, TokenItem } from "@/helpers/tokens";
 import { ChainProps, SUPPORTED_CHAINS } from "@/lib/constants/chains"
 import Image from "next/image";
-import { useActiveStreamContract, useActiveStreamContractByChainId, useContract } from "@/hooks/useActiveStreamContract";
+import { useActiveStreamContract, useActiveStreamContractByChainId, useContract, useGetContractByChainId } from "@/hooks/useActiveStreamContract";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { toast as sonnerToast } from "sonner";
 import { Zero, MaxUint256 } from "@ethersproject/constants";
@@ -69,7 +69,7 @@ export default function NewStream() {
   const [activeStreamContract, activeStreamContractAbi] = useActiveStreamContractByChainId(selectedChainId)
   const {address: currentUserAddress} = useAccount()
 
-  const erc20ContractInterface: Contract = useContract(false, erc20ABI, token?.value)
+  const erc20ContractInterface: Contract = useGetContractByChainId(false, erc20ABI, selectedChainId, token?.value)
 
   const DEFAULT_ERC20_DECIMALS = 18;
 
@@ -351,7 +351,7 @@ export default function NewStream() {
           args: [activeStreamContract as `0x${string}`, amount], //MaxUint256.toString()
         }).then(async(response) =>{
           if(approveIsSuccess){
-            sonnerToast.success(`Spending cap approved for ${amount} ${token?.text}`)
+            //sonnerToast.success(`Spending cap approved for ${amount} ${token?.text}`)
             toast({
               title: `${token?.text} Approval`,
               description: `Spending cap approved for ${amount} ${token?.text}`,
@@ -373,25 +373,9 @@ export default function NewStream() {
             })
           
           }else{
-            const errorData = Object.entries(error);
-            let data = errorData.map( ([key, val]) => {
-              return `${val}`
-            });
-            const messageArray = error.shortMessage.split(" ")
-            const hasAjiraPayErrorMessage = messageArray.indexOf("Pay:") >= 0
-            let errorString;
-            let errorToDisplay;
-    
-            if(hasAjiraPayErrorMessage){
-                let index = messageArray.indexOf("Pay:")
-                errorString = messageArray.slice(index + 1)
-                errorToDisplay = errorString.join(" ")
-            }else{
-                errorToDisplay = error.shortMessage
-            }
             toast({
               title: `${token?.text} Approval`,
-              description: `${errorToDisplay}`,
+              description: `${error?.message}`,
               variant: "destructive"
             })
           }
@@ -399,7 +383,7 @@ export default function NewStream() {
       }catch(error:any){
           toast({
               title: `${token?.text} Approval`,
-              description: `${error.message}`,
+              description: `${error?.message}`,
               variant: "destructive"
           })
       }
@@ -457,7 +441,7 @@ export default function NewStream() {
           abi: activeStreamContractAbi,
           functionName: "createStream",
           chainId: selectedChainId,
-          args: [finalRecipientAddress, streamDeposit.toBigInt, token?.value as `0x${string}`, streamStartTime.toBigInt, streamStopTime.toBigInt],
+          args: [finalRecipientAddress, streamDeposit.toString(), token?.value as `0x${string}`, streamStartTime.toString(), streamStopTime.toString()],
         }).then(async(response: any) =>{
           if(streamCreated){
             toast({
@@ -480,25 +464,9 @@ export default function NewStream() {
                 variant: "destructive"
               })
             }else{
-              const errorData = Object.entries(error);
-              let data = errorData.map( ([key, val]) => {
-                return `${val}`
-              });
-              const messageArray = error.shortMessage.split(" ")
-              const hasAjiraPayErrorMessage = messageArray.indexOf("Pay:") >= 0
-              let errorString;
-              let errorToDisplay;
-      
-              if(hasAjiraPayErrorMessage){
-                  let index = messageArray.indexOf("Pay:")
-                  errorString = messageArray.slice(index + 1)
-                  errorToDisplay = errorString.join(" ")
-              }else{
-                  errorToDisplay = error.shortMessage
-              }
               toast({
                 title: `Error`,
-                description: `${errorToDisplay}`,
+                description: `${error?.message}`,
                 variant: "destructive"
               })
             }
@@ -506,7 +474,7 @@ export default function NewStream() {
       }catch(error: any){
           toast({
             title: `Error`,
-            description: `${error}`,
+            description: `${error?.message}`,
             variant: "destructive"
         })
       }

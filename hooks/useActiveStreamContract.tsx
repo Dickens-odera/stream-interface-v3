@@ -236,6 +236,137 @@ export function useContract(isSigner: boolean, abi: ContractInterface, contractA
   }, [contractAddress, abi, provider, activeSigner]);
 }
 
+export function useGetContractByChainId(
+  isSigner: boolean, 
+  abi: ContractInterface, 
+  chainId: number,
+  contractAddress?: string
+): Contract {
+    const { address } = useAccount()
+    const [ activeSigner, setActiveSigner ] = useState<JsonRpcSigner>()
+
+    const provider = useMemo(() => {
+      let url;
+      switch (chainId) {
+        case ARBITRUM_MAINNET_ID:
+          return new JsonRpcProvider("https://arbitrum-mainnet.infura.io/v3/" + Infura_Api_Key, {
+            chainId: chainId,
+            name: "arbitrum-mainnet",
+          });
+        case AVALANCHE_MAINNET_ID:
+          return new JsonRpcProvider("https://api.avax.network/ext/bc/C/rpc/", {
+            chainId: chainId,
+            name: "avalanche-c",
+          });
+        case BSC_MAINNET_ID:
+          return new JsonRpcProvider("https://bsc-dataseed1.ninicoin.io", { 
+            chainId: chainId, 
+            name: "bsc" 
+        });
+        case BSC_TESTNET_ID:
+          return new JsonRpcProvider("https://data-seed-prebsc-1-s1.binance.org:8545/",{
+            chainId: chainId,
+            name: "bsc-testnet"
+          })
+        case ETHEREUM_MAINNET_ID:
+          return new JsonRpcProvider("https://mainnet.infura.io/v3/" + Infura_Api_Key, {
+            chainId: chainId,
+            name: "ethereum",
+          });
+        case GOERLI_ID:
+          return new JsonRpcProvider("https://goerli.infura.io/v3/" + Infura_Api_Key, {
+            chainId: chainId,
+            name: "goerli",
+          });
+        case OPTIMISM_MAINNET_ID:
+          return new JsonRpcProvider("https://optimism-mainnet.infura.io/v3/" + Infura_Api_Key, {
+            chainId: chainId,
+            name: "optimism-mainnet",
+          });
+        case POLYGON_MAINNET_ID:
+          return new JsonRpcProvider("https://polygon-mainnet.infura.io/v3/" + Infura_Api_Key, {
+            chainId: chainId,
+            name: "polygon-mainnet",
+          });
+        case KAVA_MAINNET_ID:
+            return new JsonRpcProvider(
+              //"https://evm.kava.io", 
+              'https://kava-evm.publicnode.com',
+              //KAVA_MAINNET_NODIES_RPC,
+              {
+                chainId: chainId,
+                name: "kava-mainnet",
+            });
+        case CELO_MAINNET_ID: //wss://forno.celo.org/ws , https://celo.quickestnode.com
+            return new JsonRpcProvider(
+              `https://celo-mainnet.infura.io/v3/${Infura_Api_Key}`, 
+              //'https://celo.drpc.org',
+              {
+                chainId: chainId,
+                name: "celo", //celo-mainnet
+            });
+        case KAVA_TESTNET_ID:
+            return new JsonRpcProvider("https://evm.testnet.kava.io", {
+                chainId: chainId,
+                name: "kava",
+            });
+        case LINEA_TESTNET_ID:
+          return new JsonRpcProvider(`https://linea-goerli.infura.io/v3/${Infura_Api_Key}`, {
+            chainId: chainId,
+            name: 'linea-goerli'
+          })
+        case LINEA_MAINNET_ID:
+          return new JsonRpcProvider(`https://rpc.linea.build`, { //https://linea-mainnet.infura.io/v3/${Infura_Api_Key}
+            chainId: chainId,
+            name: 'linea-mainnet'
+          })
+        case BASE_MAINNET_CHAIN_ID:
+          return new JsonRpcProvider(`https://base.drpc.org`, {
+            chainId: chainId,
+            name: 'base'
+          })
+        default:
+          return getDefaultProvider();
+      }
+    }, [chainId]);
+
+    useEffect(() => {
+      if (!isSigner || !address || !contractAddress) {
+        setActiveSigner(undefined);
+        return;
+      }
+
+      const fetchSigner = async () => {
+        try {
+          const _provider = new JsonRpcProvider(KAVA_MAINNET_NODIES_RPC || 'https://data-seed-prebsc-2-s2.binance.org:8545/', {
+            chainId: chainId,
+            name: 'kava',
+          });
+          const signer = _provider.getSigner(address);
+          setActiveSigner(signer);
+        } catch (error) {
+          console.error('Error fetching signer:', error);
+          setActiveSigner(undefined);
+        }
+      };
+
+      fetchSigner();
+  }, [isSigner, address, chainId, contractAddress]);
+  
+  return useMemo(() => {
+    if (!contractAddress) {
+      return new Contract(AddressZero, [], provider);
+    }
+
+    try {
+      return new Contract(contractAddress, abi, activeSigner || provider);
+    } catch (error) {
+      console.error('Error creating contract:', error);
+      return new Contract(AddressZero, [], provider);
+    }
+  }, [contractAddress, abi, provider, activeSigner]);
+}
+
 export function useActiveStreamContract()  {
     const [activeStreamContract, setActiveStreamContract] = useState<string>("");
     const [activeStreamContractAbi, setActiveStreamContractAbi] = useState<any>();
