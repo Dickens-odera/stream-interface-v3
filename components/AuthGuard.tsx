@@ -131,7 +131,7 @@ export function AuthGuard({
   fallback, 
   redirectTo = '' 
 }: AuthGuardProps) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isConnected } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
@@ -147,7 +147,7 @@ export function AuthGuard({
     />;
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || !isConnected) {
     return <AuthScreen />;
   }
 
