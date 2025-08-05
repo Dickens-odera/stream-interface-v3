@@ -224,6 +224,10 @@ export default function NewStream() {
         newErrors.startDate = "Start date must be in the future";
       }
 
+      if(parseFloat(amount) > parseFloat(tokenBalance)){
+        newErrors.token = `Insufficient ${token?.text} balance`
+      }
+
       setErrors(newErrors);
       return Object.keys(newErrors).length === 0;
   }, [recipient, amount, token, startDate, endDate, getFinalRecipientAddress, isENSName, ensLoading, ensError, ensResolvedAddress]);
@@ -928,11 +932,14 @@ export default function NewStream() {
             tokenAllowance && amount && tokenAllowance.gt(BigNumber.from(amount)) && (
               <Button 
                 onClick={selectedChainId && activeChainId != selectedChainId ? openChainModal: createStream}
-                disabled={streamCreationTxPending || streamWaitIsLoading || (isENSName && ensLoading)}
+                disabled={streamCreationTxPending || streamWaitIsLoading || (isENSName && ensLoading) || parseFloat(amount) > parseFloat(tokenBalance)}
                 className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
               >
                 {
-                  selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}`:streamWaitIsLoading ? "Processing..." : `Create Stream`
+                  selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}` : 
+                  parseFloat(amount) > parseFloat(tokenBalance) ? `Insufficient ${token?.text} balance` :
+                  streamWaitIsLoading ? "Processing..." : 
+                  `Create Stream`
                 }
               <ArrowRight className="w-4 h-4 ml-2" />
               </Button>
