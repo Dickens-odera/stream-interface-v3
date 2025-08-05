@@ -141,7 +141,10 @@ export function AuthGuard({
   }, [isAuthenticated, isLoading, router, redirectTo]);
 
   if (isLoading) {
-    return <LoadingScreen text="Loading Your Dashboard" subText="Hang in tight, redirecting you shortly..." />;
+    return <LoadingScreen 
+      text="Loading Your Dashboard" 
+      subText="Hang in tight, redirecting you shortly..." 
+    />;
   }
 
   if (!isAuthenticated) {

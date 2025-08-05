@@ -61,7 +61,7 @@ export const useOutgoingStreamsWithPrices = (
     const enhancedStreams = enhanceStreamsWithPrices(outgoingStreams, tokenPrices);
     
     // Normalize user address once
-    const normalizedUserAddress = currentUserAddress.toLowerCase();
+    const normalizedUserAddress = currentUserAddress !== undefined ? currentUserAddress.toLowerCase() : "";
 
     // Initialize comprehensive stats object
     const initComprehensiveStats = (): ComprehensiveStreamStats => ({
