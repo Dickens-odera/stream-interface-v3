@@ -65,23 +65,23 @@ Timestamp: ${new Date().toISOString()}`;
             Terms of Service Agreement
           </DialogTitle>
           <DialogDescription>
-            Please read and agree to our terms of service to continue using VestingStreams.
+            Please read and agree to our terms of service to continue using Ajira Pay Finance.
           </DialogDescription>
         </DialogHeader>
 
         <ScrollArea className="h-96 w-full rounded border p-4">
           <div className="space-y-4 text-sm">
-            <h3 className="font-semibold text-lg">VestingStreams Terms of Service</h3>
+            <h3 className="font-semibold text-lg">Ajira Pay Finance Terms of Service</h3>
             
             <div className="space-y-3">
               <p>
                 <strong>1. Acceptance of Terms</strong><br />
-                By connecting your wallet and using VestingStreams, you agree to be bound by these Terms of Service.
+                By connecting your wallet and using Ajira Pay Finance, you agree to be bound by these Terms of Service.
               </p>
               
               <p>
                 <strong>2. Description of Service</strong><br />
-                VestingStreams is a decentralized application that enables token vesting, streaming, and portfolio management across multiple blockchains.
+                Ajira Pay Finance is a decentralized application that enables token vesting, streaming, and portfolio management across multiple blockchains.
               </p>
               
               <p>
@@ -104,7 +104,7 @@ Timestamp: ${new Date().toISOString()}`;
               
               <p>
                 <strong>5. No Financial Advice</strong><br />
-                VestingStreams does not provide financial, investment, or trading advice. All decisions are your own.
+                Ajira Pay Finance does not provide financial, investment, or trading advice. All decisions are your own.
               </p>
               
               <p>
@@ -114,7 +114,7 @@ Timestamp: ${new Date().toISOString()}`;
               
               <p>
                 <strong>7. Limitation of Liability</strong><br />
-                VestingStreams and its developers shall not be liable for any direct, indirect, or consequential damages arising from your use of the service.
+                Ajira Pay Finance and its developers shall not be liable for any direct, indirect, or consequential damages arising from your use of the service.
               </p>
               
               <p>
