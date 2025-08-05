@@ -286,7 +286,11 @@ export default function NewStream() {
     const updatedDrafts = [...existingDrafts, draftData];
 
     localStorage.setItem('streamDrafts', JSON.stringify(updatedDrafts));
-    sonnerToast.success("Draft saved successfully!");
+    toast({
+      title: `Success`,
+      description: `Draft saved successfully!`,
+      variant: "default"
+    })
   }, [recipient, getFinalRecipientAddress, amount, token, description, startDate, endDate, streamType, selectedChainId]);
 
   const getDrafts = useCallback(() => {
@@ -348,6 +352,11 @@ export default function NewStream() {
         }).then(async(response) =>{
           if(approveIsSuccess){
             sonnerToast.success(`Spending cap approved for ${amount} ${token?.text}`)
+            toast({
+              title: `${token?.text} Approval`,
+              description: `Spending cap approved for ${amount} ${token?.text}`,
+              variant: "default"
+            })
           }
              
         const newTokenBalance: string =  await erc20ContractInterface.balanceOf(currentUserAddress);
@@ -357,7 +366,12 @@ export default function NewStream() {
 
         }).catch((error: any) =>{
           if(approvalError != null){
-            sonnerToast.error(`${(approvalError as BaseError).shortMessage}`)
+            toast({
+              title: `${token?.text} Approval`,
+              description: `${(approvalError as BaseError).shortMessage}`,
+              variant: "destructive"
+            })
+          
           }else{
             const errorData = Object.entries(error);
             let data = errorData.map( ([key, val]) => {
@@ -377,12 +391,17 @@ export default function NewStream() {
             }
             toast({
               title: `${token?.text} Approval`,
-              description: `${errorToDisplay}`
+              description: `${errorToDisplay}`,
+              variant: "destructive"
             })
           }
         })
       }catch(error:any){
-          sonnerToast.error(error.message)
+          toast({
+              title: `${token?.text} Approval`,
+              description: `${error.message}`,
+              variant: "destructive"
+          })
       }
     }
 
@@ -422,7 +441,11 @@ export default function NewStream() {
 
     const createStream = () =>{
       if (!validateForm()) {
-        sonnerToast.error("Please check that all fields are filled correctly");
+        toast({
+          title: "Error",
+          description: "Please check that all fields are filled correctly",
+          variant: "destructive"
+        })
         return;
       }
 
@@ -437,7 +460,11 @@ export default function NewStream() {
           args: [finalRecipientAddress, streamDeposit.toBigInt, token?.value as `0x${string}`, streamStartTime.toBigInt, streamStopTime.toBigInt],
         }).then(async(response: any) =>{
           if(streamCreated){
-            sonnerToast.success(`Stream created successfully`);
+            toast({
+              title: "Success",
+              description: "Stream created successfully",
+              variant: "default"
+            })
           }
           
           const newTokenBalance: string =  await erc20ContractInterface.balanceOf(currentUserAddress);
@@ -447,7 +474,11 @@ export default function NewStream() {
 
         }).catch((error: any) =>{
             if(streamCreationTxError != null){
-              sonnerToast.error(`${(streamCreationTxError as BaseError).shortMessage}`)
+              toast({
+                title: `Error`,
+                description: `${(streamCreationTxError as BaseError).shortMessage}`,
+                variant: "destructive"
+              })
             }else{
               const errorData = Object.entries(error);
               let data = errorData.map( ([key, val]) => {
@@ -466,13 +497,18 @@ export default function NewStream() {
                   errorToDisplay = error.shortMessage
               }
               toast({
-                title: `${token?.text} Approval`,
-                description: `${errorToDisplay}`
+                title: `Error`,
+                description: `${errorToDisplay}`,
+                variant: "destructive"
               })
             }
         })
       }catch(error: any){
-        sonnerToast.error(error.message)
+          toast({
+            title: `Error`,
+            description: `${error}`,
+            variant: "destructive"
+        })
       }
     }
 
