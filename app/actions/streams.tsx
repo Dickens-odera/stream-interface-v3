@@ -3,7 +3,7 @@
 import { StreamApiData, StreamInfoData } from "@/helpers/stream";
 interface ApiResponse {
     data?: StreamApiData[];
-}
+} 
 
 const baseUrl = process.env.NEXT_PUBLIC_STREAM_BACKEND_BASE_API_URL;
 const apiKey = process.env.STREAM_BACKEND_API_KEY;
