@@ -25,7 +25,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
         This signature is completely free and keeps your funds secure.`,
           
-      timeout: 300000, // 5 minutes
+      expirationTime: new Date(new Date().getTime() + 300000), // 5 minutes
           
       resources: [
         'https://docs.ajirapay.finance/legal'
@@ -37,7 +37,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <SessionProvider refetchInterval={0}>
         <QueryClientProvider client={queryClient}>
           <RainbowKitSiweNextAuthProvider
-            //getSiweMessageOptions={getSiweMessageOptions}
+            getSiweMessageOptions={getSiweMessageOptions}
           >
             <RainbowKitProvider
                 theme={darkTheme({
