@@ -37,7 +37,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <SessionProvider refetchInterval={0}>
         <QueryClientProvider client={queryClient}>
           <RainbowKitSiweNextAuthProvider
-            getSiweMessageOptions={getSiweMessageOptions}
+            //getSiweMessageOptions={getSiweMessageOptions}
           >
             <RainbowKitProvider
                 theme={darkTheme({
