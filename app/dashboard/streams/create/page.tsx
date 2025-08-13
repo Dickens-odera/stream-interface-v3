@@ -19,6 +19,7 @@ import {
   useEnsName,
   type BaseError
 } from "wagmi";
+import {BaseError as WagmiError} from "wagmi";
 import { isAddress } from "ethers";
 import { BigNumber } from "@ethersproject/bignumber";
 import { getTokens, TokenItem } from "@/helpers/tokens";
@@ -355,7 +356,6 @@ export default function NewStream() {
           args: [activeStreamContract as `0x${string}`, amount], //MaxUint256.toString()
         }).then(async(response) =>{
           if(approveIsSuccess){
-            //sonnerToast.success(`Spending cap approved for ${amount} ${token?.text}`)
             toast({
               title: `${token?.text} Approval`,
               description: `Spending cap approved for ${amount} ${token?.text}`,
@@ -369,10 +369,19 @@ export default function NewStream() {
         setTokenAllowance(newTokenAllowance);
 
         }).catch((error: any) =>{
+          let errorMessage: string = "";
+          if(error instanceof Error){
+            errorMessage = error.message;
+          }else if(error instanceof WagmiError){
+            errorMessage = error.shortMessage;
+          }else{
+            errorMessage = `${token?.text} spending cap approval failed, please try again`;
+          }
+
           if(approvalError != null){
             toast({
               title: `${token?.text} Approval`,
-              description: `${(approvalError as BaseError).shortMessage}`,
+              description: `${errorMessage}`,
               variant: "destructive"
             })
           
