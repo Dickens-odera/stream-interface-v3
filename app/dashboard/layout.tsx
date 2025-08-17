@@ -10,7 +10,7 @@ import { WalletConnectButtonAuthImprovised } from "@/components/WalletConnectBut
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import {AuthGuard} from "@/components/AuthGuard"
 interface DashboardLayoutProps {
-  children: React.ReactNode;
+  children: React.ReactNode; 
 }
  
 export default function DashboardLayout({ children }: DashboardLayoutProps) {
