@@ -8,7 +8,8 @@ import { Providers } from "../providers";
 import { WalletConnectButtonAuth } from "@/components/WalletConnectButtonAuth";
 import { WalletConnectButtonAuthImprovised } from "@/components/WalletConnectButtonAuthImprovised";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import {AuthGuard} from "@/components/AuthGuard"
+import { AuthGuard } from "@/components/AuthGuard"
+
 interface DashboardLayoutProps {
   children: React.ReactNode; 
 }

@@ -18,6 +18,15 @@ const nextConfig: NextConfig = {
     ],
 
   },
+  async redirects() {
+    return [
+      {
+        source: '/',
+        destination: '/dashboard',
+        permanent: true, // Use true for a permanent 308 redirect
+      },
+    ];
+  },
 };
 
 export default nextConfig;
