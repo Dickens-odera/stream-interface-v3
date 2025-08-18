@@ -109,7 +109,7 @@ function AuthScreen() {
             </div>
             
             <p className="text-xs text-gray-500">
-              By connecting, you agree to our Terms of Service and Privacy Policy
+              By connecting, you agree to our <a href="https://docs.ajirapay.finance/legal/terms-of-use" target='_blank' className='bg-gradient-primary bg-clip-text text-transparent'>Terms of Service</a> and <a href="https://docs.ajirapay.finance/legal/terms-of-use" target="_blank" className="bg-gradient-primary bg-clip-text text-transparent">Privacy Policy</a>
             </p>
           </div>
         </div>
@@ -117,7 +117,7 @@ function AuthScreen() {
         {/* Bottom text */}
         <p className="text-center text-sm text-gray-500 mt-6">
           New to Web3? 
-          <a href="#" className="text-pink-400 hover:text-pink-300 hover:underline ml-1 transition-colors">
+          <a href="https://www.binance.com/en/square/post/24844204870082" target='_blank' className="text-pink-400 hover:text-pink-300 hover:underline ml-1 transition-colors">
             Learn about wallets
           </a>
         </p>
