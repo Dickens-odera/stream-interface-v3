@@ -135,19 +135,21 @@ export function AppSidebar() {
               <SidebarMenu className="space-y-2">
                 {navigationItems.map((item) => (
                   <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton asChild className="rounded-lg">
+                    <SidebarMenuButton asChild>
                       <Link 
                         href={item.url} 
                         className={`${getNavClasses(item.url)} group relative overflow-hidden flex items-center rounded-lg transition-all duration-200`}
                       >
-                        <div className="flex items-center gap-3 p-3 w-full">
+                        <div className="flex items-center gap-3 px-3 py-2 w-full">
                           <div className="flex-shrink-0">
                             <item.icon className="w-5 h-5" />
                           </div>
                           {!collapsed && (
                             <div className="flex flex-col min-w-0 flex-1">
-                              <span className="font-medium text-sm leading-5 mb-0.5">{item.title}</span>
-                              <span className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors leading-4">
+                              <span className="font-medium text-sm leading-none truncate">
+                                {item.title}
+                              </span>
+                              <span className="text-xs text-muted-foreground group-hover:text-foreground/70 transition-colors leading-none truncate mt-0.5">
                                 {item.description}
                               </span>
                             </div>
@@ -162,7 +164,7 @@ export function AppSidebar() {
             </SidebarGroupContent>
           </SidebarGroup>
 
-        {!collapsed && (
+        {/* {!collapsed && (
           <div className="mt-8 px-3">
             <div className="bg-muted/20 backdrop-blur-sm rounded-lg p-4 border border-border/50">
               <div className="flex items-center gap-2 mb-3">
@@ -175,13 +177,13 @@ export function AppSidebar() {
                   <span className="text-crypto-cyan font-mono">12</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Monthly Volume</span>
+                  <span className="text-muted-foreground">Total Volume</span>
                   <span className="text-crypto-orange font-mono">$24.5K</span>
                 </div>
               </div>
             </div>
           </div>
-        )}
+        )} */}
       </SidebarContent>
     </Sidebar>
   );
