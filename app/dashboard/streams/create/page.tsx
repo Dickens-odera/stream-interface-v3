@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, useEffect, ChangeEventHandler, HTMLProps } from "react";
+import { useCallback, useMemo, useState, useEffect, ChangeEventHandler, HTMLProps, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,6 +38,17 @@ import { useToast } from "@/hooks/use-toast";
 import { useChainModal } from "@rainbow-me/rainbowkit";
 import { normalize } from 'viem/ens'
 import { StreamDraft } from "@/helpers/stream";
+import { ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
+
+interface CustomDateInputProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  id: string;
+}
+
+type CalendarType = 'start' | 'end' | null;
 
 export default function NewStream() {
   const [streamType, setStreamType] = useState<"payment" | "vesting" | "salary">("payment");
@@ -67,6 +78,10 @@ export default function NewStream() {
     perDay: string;
   }>({ perSecond: '0', perHour: '0', perDay: '0' });
 
+  const [showCalendar, setShowCalendar] = useState<CalendarType>(null);
+  const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
+  const [selectedTime, setSelectedTime] = useState<string>('12:00');
+
   const [activeStreamContract, activeStreamContractAbi] = useActiveStreamContractByChainId(selectedChainId)
   const {address: currentUserAddress} = useAccount()
 
@@ -81,6 +96,295 @@ export default function NewStream() {
   const { toast } = useToast();
 
   const {openChainModal, chainModalOpen} = useChainModal()
+
+  const calendarRef = useRef<HTMLDivElement>(null);
+
+  const months = [
+    'January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'
+  ];
+
+  const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  const getDaysInMonth = (date: Date): (Date | null)[] => {
+    const year: number = date.getFullYear();
+    const month: number = date.getMonth();
+    const firstDay: Date = new Date(year, month, 1);
+    const lastDay: Date = new Date(year, month + 1, 0);
+    const daysInMonth: number = lastDay.getDate();
+    const startingDayOfWeek: number = firstDay.getDay();
+
+    const days: (Date | null)[] = [];
+    
+    // Add empty cells for days before the first day of the month
+    for (let i = 0; i < startingDayOfWeek; i++) {
+      days.push(null);
+    }
+    
+    // Add days of the month
+    for (let day = 1; day <= daysInMonth; day++) {
+      days.push(new Date(year, month, day));
+    }
+    
+    return days;
+  };
+
+  const formatDisplayDate = (dateTimeString: string): string => {
+    if (!dateTimeString) return '';
+    const date: Date = new Date(dateTimeString);
+    return date.toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric', 
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const formatDateTimeLocal = (date: Date, time: string): string => {
+    if (!date || !time) return '';
+    const year: number = date.getFullYear();
+    const month: string = String(date.getMonth() + 1).padStart(2, '0');
+    const day: string = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}T${time}`;
+  };
+
+  // Fixed handleDateSelect function
+  const handleDateSelect = (date: Date): void => {
+    const formattedDateTime: string = formatDateTimeLocal(date, selectedTime);
+    
+    if (showCalendar === 'start') {
+      setStartDate(formattedDateTime);
+    } else if (showCalendar === 'end') {
+      setEndDate(formattedDateTime);
+    }
+    
+    setShowCalendar(null);
+  };
+
+  const navigateMonth = (direction: number): void => {
+    setCurrentMonth(prev => {
+      const newDate: Date = new Date(prev);
+      newDate.setMonth(prev.getMonth() + direction);
+      return newDate;
+    });
+  }
+
+  const isToday = (date: Date | null): boolean => {
+    const today: Date = new Date();
+    return date !== null && 
+          date.getDate() === today.getDate() && 
+          date.getMonth() === today.getMonth() && 
+          date.getFullYear() === today.getFullYear();
+  };
+
+  const isSelected = (date: Date | null): boolean => {
+    if (!date) return false;
+    const selectedDate: Date | null = showCalendar === 'start' ? 
+      (startDate ? new Date(startDate) : null) : 
+      (endDate ? new Date(endDate) : null);
+    
+    return selectedDate !== null && 
+          date.getDate() === selectedDate.getDate() && 
+          date.getMonth() === selectedDate.getMonth() && 
+          date.getFullYear() === selectedDate.getFullYear();
+  };
+
+  const isPastDate = (date: Date | null): boolean => {
+    if (!date) return false;
+    const today: Date = new Date();
+    today.setHours(0, 0, 0, 0); // Reset time to start of day
+    const checkDate: Date = new Date(date);
+    checkDate.setHours(0, 0, 0, 0); // Reset time to start of day
+    return checkDate < today;
+  };
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent): void => {
+      if (calendarRef.current && !calendarRef.current.contains(event.target as Node)) {
+        setShowCalendar(null);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Fixed CustomDateInput component
+  const CustomDateInput: React.FC<CustomDateInputProps> = ({ label, value, onChange, error, id }) => {
+    const handleClick = (): void => {
+      if (id === 'startDate') {
+        setShowCalendar('start');
+        // Set currentMonth to show current date selection or today
+        if (value) {
+          setCurrentMonth(new Date(value));
+        } else {
+          setCurrentMonth(new Date());
+        }
+      } else if (id === 'endDate') {
+        setShowCalendar('end');
+        // Set currentMonth to show current date selection or today
+        if (value) {
+          setCurrentMonth(new Date(value));
+        } else {
+          setCurrentMonth(new Date());
+        }
+      }
+    };
+
+    return (
+      <div className="space-y-2">
+        <Label htmlFor={id} className="text-foreground">
+          {label}
+        </Label>
+        <div 
+          className="relative cursor-pointer group"
+          onClick={handleClick}
+        >
+          <div className="w-full px-3 py-2 bg-muted/20 border border-border/50 rounded-md hover:border-primary/50 group-hover:bg-muted/30 transition-all duration-200 flex items-center justify-between">
+            <span className={`text-sm ${value ? 'text-foreground' : 'text-muted-foreground'}`}>
+              {value ? formatDisplayDate(value) : 'Select date and time'}
+            </span>
+            <Calendar className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+          </div>
+        </div>
+        {error && (
+          <p className="text-sm text-red-500">{error}</p>
+        )}
+      </div>
+    );
+  };
+
+  const CalendarOverlay: React.FC = () => {
+    if (!showCalendar) return null;
+
+    const days: (Date | null)[] = getDaysInMonth(currentMonth);
+
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-black/20 backdrop-blur-[2px] z-50">
+        <div 
+          ref={calendarRef}
+          className="text-center space-y-6 p-8 rounded-2xl bg-card/80 backdrop-blur-sm border border-border/50 shadow-2xl max-w-md mx-4"
+        >
+          {/* Header with close button */}
+          <div className="flex items-center justify-between">
+            <div className="flex justify-center flex-1">
+              <div className="p-4 rounded-full bg-gradient-primary/20 border border-primary/30">
+                <Calendar className="w-8 h-8 text-primary" />
+              </div>
+            </div>
+            <button
+              onClick={() => setShowCalendar(null)}
+              className="p-1 rounded-full hover:bg-muted/20 transition-colors"
+              type="button"
+            >
+              <X className="w-5 h-5 text-muted-foreground hover:text-foreground" />
+            </button>
+          </div>
+
+          {/* Title */}
+          <div className="space-y-2">
+            <h2 className="text-2xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+              Select {showCalendar === 'start' ? 'Start' : 'End'} Date
+            </h2>
+          </div>
+
+          {/* Month Navigation */}
+          <div className="flex items-center justify-between px-4">
+            <button
+              onClick={() => navigateMonth(-1)}
+              className="p-2 rounded-full hover:bg-muted/20 transition-colors border border-border/30"
+              type="button"
+            >
+              <ChevronLeft className="w-5 h-5 text-foreground" />
+            </button>
+            
+            <h3 className="text-lg font-semibold text-foreground">
+              {months[currentMonth.getMonth()]} {currentMonth.getFullYear()}
+            </h3>
+            
+            <button
+              onClick={() => navigateMonth(1)}
+              className="p-2 rounded-full hover:bg-muted/20 transition-colors border border-border/30"
+              type="button"
+            >
+              <ChevronRight className="w-5 h-5 text-foreground" />
+            </button>
+          </div>
+
+          {/* Calendar Grid */}
+          <div className="space-y-4">
+            {/* Weekday headers */}
+            <div className="grid grid-cols-7 gap-1">
+              {weekdays.map((day: string) => (
+                <div key={day} className="text-center text-xs font-medium text-muted-foreground p-2">
+                  {day}
+                </div>
+              ))}
+            </div>
+
+            {/* Calendar days */}
+            <div className="grid grid-cols-7 gap-1">
+              {days.map((date: Date | null, index: number) => (
+                <button
+                  key={index}
+                  onClick={() => date && !isPastDate(date) && handleDateSelect(date)}
+                  disabled={!date || isPastDate(date)}
+                  type="button"
+                  className={`
+                    p-3 text-sm rounded-lg transition-all duration-200 border
+                    ${!date ? 'invisible' : ''}
+                    ${isPastDate(date) 
+                      ? 'border-border/20 text-muted-foreground/50 cursor-not-allowed bg-muted/10' 
+                      : isToday(date) 
+                        ? 'bg-gradient-primary/20 border-primary/50 text-primary font-semibold shadow-glow hover:bg-gradient-primary/30' 
+                        : 'border-border/30 hover:bg-muted/20 hover:border-primary/30 text-foreground'
+                    }
+                    ${isSelected(date) && !isPastDate(date)
+                      ? 'bg-primary text-white font-semibold border-primary shadow-glow' 
+                      : ''
+                    }
+                  `}
+                >
+                  {date ? date.getDate() : ''}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Time Selection */}
+          <div className="space-y-4 p-4 bg-muted/10 rounded-lg border border-border/30">
+            <div className="flex items-center justify-center gap-2">
+              <Clock className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium text-foreground">Time</span>
+            </div>
+            
+            <input
+              type="time"
+              value={selectedTime}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSelectedTime(e.target.value)}
+              className="w-full px-3 py-2 bg-muted/20 border border-border/50 rounded-md focus:border-primary text-foreground text-sm text-center"
+            />
+          </div>
+
+          {/* Loading dots animation */}
+          <div className="pt-2">
+            <div className="flex justify-center space-x-2">
+              <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+              <div 
+                className="w-2 h-2 bg-primary/60 rounded-full animate-pulse" 
+                style={{animationDelay: '0.2s'}}
+              ></div>
+              <div 
+                className="w-2 h-2 bg-primary/30 rounded-full animate-pulse" 
+                style={{animationDelay: '0.4s'}}
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const isENSName = useMemo(() => {
     return recipient.endsWith('.eth') && recipient.length > 4;
@@ -231,7 +535,7 @@ export default function NewStream() {
 
       setErrors(newErrors);
       return Object.keys(newErrors).length === 0;
-  }, [recipient, amount, token, startDate, endDate, getFinalRecipientAddress, isENSName, ensLoading, ensError, ensResolvedAddress]);
+  }, [recipient, amount, token, startDate, endDate, getFinalRecipientAddress, isENSName, ensLoading, ensError, ensResolvedAddress, tokenBalance]);
 
   const getStreamRates = useMemo(() => {
       if (!amount || !startDate || !endDate || !token) {
@@ -800,33 +1104,21 @@ export default function NewStream() {
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="startDate" className="text-foreground">Start Date</Label>
-                <Input 
-                  id="startDate"
-                  type="datetime-local"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="bg-muted/20 border-border/50 focus:border-primary"
-                />
-                {errors.startDate && (
-                  <p className="text-sm text-red-500">{errors.startDate}</p>
-                )}
-              </div>
+              <CustomDateInput
+                id="startDate"
+                label="Start Date"
+                value={startDate}
+                onChange={(value: string) => setStartDate(value)}
+                error={errors.startDate}
+              />
 
-              <div className="space-y-2">
-                <Label htmlFor="endDate" className="text-foreground">End Date</Label>
-                <Input 
-                  id="endDate"
-                  type="datetime-local"
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="bg-muted/20 border-border/50 focus:border-primary"
-                />
-                {errors.endDate && (
-                  <p className="text-sm text-red-500">{errors.endDate}</p>
-                )}
-              </div>
+              <CustomDateInput
+                id="endDate"
+                label="End Date"
+                value={endDate}
+                onChange={(value: string) => setEndDate(value)}
+                error={errors.endDate}
+              />
             </div>
 
             {streamType === "vesting" && (
@@ -901,11 +1193,11 @@ export default function NewStream() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Start Date:</span>
-                  <span className="text-crypto-cyan font-mono">{isTokenSelected && startDate != "" ? format(new Date(startDate), "PPpp"): "Not Set"}</span>
+                  <span className="text-crypto-cyan font-mono">{startDate ? format(new Date(startDate), "PPpp"): "Not Set"}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">End Date:</span>
-                  <span className="text-crypto-cyan font-mono">{isTokenSelected && endDate != ""  ? format(new Date(endDate), "PPpp"): "Not Set"}</span>
+                  <span className="text-crypto-cyan font-mono">{endDate ? format(new Date(endDate), "PPpp"): "Not Set"}</span>
                 </div>
               </div>
             </div>
@@ -958,6 +1250,8 @@ export default function NewStream() {
             )
           }
       </div>
+      <CalendarOverlay />
+
     </div>
   );
 }
