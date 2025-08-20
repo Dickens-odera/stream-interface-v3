@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import WithdrawTerminal from "@/components/WithdrawTerminal";
-import { useActiveStreamContract, useContract } from "@/hooks/useActiveStreamContract"
+import { useActiveStreamContract, useContract, useActiveStreamContractByChainId, useGetContractByChainId } from "@/hooks/useActiveStreamContract"
 import erc20ABI from "@/lib/constants/abis/erc20";
 import { Contract, ContractInterface } from "@ethersproject/contracts";
 import { Zero } from "@ethersproject/constants";
@@ -48,9 +48,9 @@ export default function StreamDetails() {
   const streamId = params.id as string;
   const chainId = searchParams.get('chainId');
 
-  const [activeStreamContract, activeStreamContractAbi ]  = useActiveStreamContract()
+  const [activeStreamContract, activeStreamContractAbi ]  = useActiveStreamContractByChainId(parseInt(chainId as string))
 
-  const streamContractReadInterface : Contract = useContract(false, activeStreamContractAbi, activeStreamContract);
+  const streamContractReadInterface : Contract = useGetContractByChainId(false, activeStreamContractAbi, parseInt(chainId as string), activeStreamContract);
 
   const streamInfoFromSubgraph: any = useGetSingleStreamDataFromSubgraph(parseInt(streamId?.toString()), parseInt(chainId as string))
 
@@ -254,7 +254,7 @@ export default function StreamDetails() {
             </Badge>
           </div>
           <p className="text-muted-foreground mt-1">
-            Stream ID: {stream.id} • Chain: {stream.chain}
+            Stream ID: {streamId} • Chain: {chainId}
           </p>
         </div>
         <div className="flex items-center gap-2">

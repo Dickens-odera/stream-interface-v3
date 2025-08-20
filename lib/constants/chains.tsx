@@ -26,6 +26,7 @@ export interface ChainProps{
      isActive: boolean;
      alias?: string;
      coingeckoPlatformName?: string;
+     blockExplorerUrl?: string
 }
 
 export const SUPPORTED_CHAINS: ChainProps[] = [
@@ -35,7 +36,8 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         isActive: true,
         logoUri: CELO_LOGO.src,
         alias: 'celo',
-        coingeckoPlatformName: 'celo' 
+        coingeckoPlatformName: 'celo',
+        blockExplorerUrl: "https://celoscan.io" 
     },
     {
         id: LINEA_MAINNET_ID,
@@ -43,7 +45,8 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         isActive: true,
         logoUri: LINEA_LOGO.src,
         alias: 'linea',
-        coingeckoPlatformName: 'linea'
+        coingeckoPlatformName: 'linea',
+        blockExplorerUrl: "https://lineascan.build"
     },
     {
         id: POLYGON_MAINNET_ID,
@@ -51,7 +54,8 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         isActive: true,
         logoUri: POLYGON_LOGO.src,
         alias: 'polygon',
-        coingeckoPlatformName: 'polygon-pos'
+        coingeckoPlatformName: 'polygon-pos',
+        blockExplorerUrl: "http://polygonscan.com"
     },
     {
         id: BSC_MAINNET_ID,
@@ -59,7 +63,8 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         isActive: true,
         logoUri: BSC_LOGO.src,
         alias: 'bsc',
-        coingeckoPlatformName: 'binance-smart-chain'
+        coingeckoPlatformName: 'binance-smart-chain',
+        blockExplorerUrl: "https://bscscan.com"
     },
     {
         id: BASE_MAINNET_CHAIN_ID,
@@ -67,7 +72,8 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         isActive: false,
         logoUri: BASE_LOGO.src,
         alias: 'base',
-        coingeckoPlatformName: 'base'
+        coingeckoPlatformName: 'base',
+        blockExplorerUrl: "http://basescan.org"
     },
     {
         id: ARBITRUM_MAINNET_ID,
@@ -75,6 +81,7 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         isActive: false,
         logoUri: ARBITRUM_LOGO.src,
         alias: "arbitrum",
-        coingeckoPlatformName: 'arbitrum-one'
+        coingeckoPlatformName: 'arbitrum-one',
+        blockExplorerUrl: "https://arbiscan.io"
     }
 ]
