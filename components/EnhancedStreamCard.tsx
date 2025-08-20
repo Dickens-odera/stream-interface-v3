@@ -211,6 +211,10 @@ export function EnhancedStreamCard({
       // You can implement actual time remaining calculation here
       return "Active streaming";
     }
+    if (statusLower === "streaming") {
+      // You can implement actual time remaining calculation here
+      return "Active streaming";
+    }
     if (statusLower === "pending") {
       return "Ready to start";
     }
