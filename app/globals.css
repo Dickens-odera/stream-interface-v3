@@ -83,4 +83,23 @@ All colors MUST be HSL.
   body {
     @apply bg-background text-foreground;
   }
+
+  /* Enhanced stream card animations */
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  .animate-shimmer {
+    animation: shimmer 2s infinite;
+  }
+
+  /* Status-specific card enhancements */
+  .stream-card-active {
+    background: linear-gradient(145deg, theme(colors.emerald.500/0.02), transparent);
+  }
+
+  .stream-card-completed {
+    background: linear-gradient(145deg, theme(colors.blue.500/0.02), transparent);
+  }
 }

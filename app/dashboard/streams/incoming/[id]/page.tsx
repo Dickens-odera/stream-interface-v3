@@ -432,7 +432,7 @@ export default function StreamDetails() {
               <CardContent className="space-y-4">
                 <div>
                   <p className="text-muted-foreground text-sm">Sender</p>
-                  <p className="font-mono text-sm break-all">{stream.sender}</p>
+                  <p className="font-mono text-sm break-all">{streamData?.sender as string}</p>
                   <Button variant="ghost" size="sm" className="mt-1 p-0 h-auto text-crypto-cyan">
                     <ExternalLink className="w-3 h-3 mr-1" />
                     View Profile
@@ -440,7 +440,7 @@ export default function StreamDetails() {
                 </div>
                 <div>
                   <p className="text-muted-foreground text-sm">Recipient</p>
-                  <p className="font-mono text-sm break-all">{stream.recipient}</p>
+                  <p className="font-mono text-sm break-all">{streamData?.recipient as string}</p>
                   <Button variant="ghost" size="sm" className="mt-1 p-0 h-auto text-crypto-cyan">
                     <ExternalLink className="w-3 h-3 mr-1" />
                     View Profile

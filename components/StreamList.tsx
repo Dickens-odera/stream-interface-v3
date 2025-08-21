@@ -10,6 +10,9 @@ import { ChainProps, SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import Image from "next/image"
 import {StreamApiData} from "@/helpers/stream"
 import { EnhancedStreamCard } from "@/components/EnhancedStreamCard"
+import { StreamCardV2 } from "@/components/StreamCardV2"
+import { StreamCardV3 } from "@/components/StreamCardV3"
+
 export interface Stream {
   id?: string;
   direction: "incoming" | "outgoing";
@@ -235,6 +238,8 @@ export function StreamList({
           >
             {/* <StreamCard {...stream} /> */}
             <EnhancedStreamCard {...stream} />
+            {/* <StreamCardV2 { ...stream} /> */}
+           {/* <StreamCardV3 {...stream}/> */}
           </div>
         ))}
       </div>
