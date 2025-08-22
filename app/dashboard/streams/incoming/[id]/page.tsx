@@ -829,7 +829,7 @@ export default function StreamDetails() {
                     <p className="font-mono font-bold">{streamInfoFromSubgraph.token.decimals}</p>
                   </div>
                   <div className="p-3 bg-muted/10 rounded-lg">
-                    <p className="text-muted-foreground">Status</p>
+                    <p className="text-muted-foreground">Status</p> 
                     <p className="font-bold">{formatStreamStatus(streamStatus)}</p>
                   </div>
                 </div>
