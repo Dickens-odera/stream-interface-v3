@@ -34,7 +34,7 @@ import { useAccount, useChainId } from "wagmi";
 import {StreamInfoData, OnchainStreamInfoData, getStreamStatus} from "@/helpers/stream"
 import type { Stream } from "@/helpers/stream";
 import { StreamStatus } from "@/helpers/stream"
-
+import Image from "next/image"
 // Import your formatting utilities
 import {
   formatTokenAmount,
@@ -47,6 +47,7 @@ import {
   formatStreamStatus,
   formatGas
 } from "@/utils/formatters";
+import { useGetStreamChain } from "@/hooks/useGetStreamChain";
 
 export default function StreamDetails() {
   const params = useParams();
@@ -57,6 +58,8 @@ export default function StreamDetails() {
   
   const streamId = params.id as string;
   const chainId = searchParams.get('chainId');
+
+  const chain = useGetStreamChain(parseInt(chainId as string))
 
   const [activeStreamContract, activeStreamContractAbi ]  = useActiveStreamContractByChainId(parseInt(chainId as string))
   const streamContractReadInterface : Contract = useGetContractByChainId(false, activeStreamContractAbi, parseInt(chainId as string), activeStreamContract);
@@ -458,6 +461,7 @@ export default function StreamDetails() {
                     streamRate={formattedData.streamRate}
                     totalAmount={formattedData.totalAmount}
                     tokenDecimals={streamInfoFromSubgraph.token.decimals}
+                    chainId={parseInt(chainId as string)}
                   />
                 </div>
               </CardContent>
@@ -822,8 +826,12 @@ export default function StreamDetails() {
                     <p className="font-mono font-bold">{streamId}</p>
                   </div>
                   <div className="p-3 bg-muted/10 rounded-lg">
-                    <p className="text-muted-foreground">Chain ID</p>
-                    <p className="font-mono font-bold">{chainId}</p>
+                    <p className="text-muted-foreground">Chain</p>
+                    <div className="flex flex-row justify-start items-center gap-2">
+                      <Image src={chain?.logoUri as string} alt="chainlogo" width={25} height={25} className="rounded-full" />
+                      <p className="font-mono font-bold">{chain?.name}</p>
+                    </div>
+                    
                   </div>
                   <div className="p-3 bg-muted/10 rounded-lg">
                     <p className="text-muted-foreground">Token Decimals</p>
