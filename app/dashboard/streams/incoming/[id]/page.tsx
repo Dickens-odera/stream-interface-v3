@@ -457,6 +457,7 @@ export default function StreamDetails() {
                     availableAmount={formatTokenAmount(recipientBalance, streamInfoFromSubgraph.token.decimals)}
                     streamRate={formattedData.streamRate}
                     totalAmount={formattedData.totalAmount}
+                    tokenDecimals={streamInfoFromSubgraph.token.decimals}
                   />
                 </div>
               </CardContent>

@@ -17,19 +17,32 @@ import {
   Calculator
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import {
+  formatTokenAmount,
+  formatStreamRate,
+  formatDateTime,
+  formatDuration,
+  formatTimeRemaining,
+  formatPercentage,
+  formatAddress,
+  formatStreamStatus,
+  formatGas
+} from "@/utils/formatters";
 
 interface WithdrawTerminalProps {
   tokenSymbol: string;
   availableAmount: string;
   streamRate: string;
   totalAmount: string;
+  tokenDecimals?: number
 }
 
 export default function WithdrawTerminal({
   tokenSymbol,
   availableAmount,
   streamRate,
-  totalAmount
+  totalAmount,
+  tokenDecimals
 }: WithdrawTerminalProps) {
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [sliderValue, setSliderValue] = useState([0]);
@@ -121,7 +134,7 @@ export default function WithdrawTerminal({
               Available
             </div>
             <div className="font-mono text-lg font-bold text-crypto-cyan">
-              {available.toFixed(10)} {tokenSymbol}
+              {formatTokenAmount(available.toString(), tokenDecimals)} {tokenSymbol}
             </div>
           </div>
           
@@ -153,7 +166,7 @@ export default function WithdrawTerminal({
             <label className="text-sm font-medium">Withdrawal Amount</label>
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Calculator className="w-3 h-3" />
-              Max: {available.toFixed(10)} {tokenSymbol}
+              Max: {formatTokenAmount(available.toString(), tokenDecimals)} {tokenSymbol}
             </div>
           </div>
           
@@ -218,7 +231,7 @@ export default function WithdrawTerminal({
           />
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>0 {tokenSymbol}</span>
-            <span>{available.toFixed(2)} {tokenSymbol}</span>
+            <span>{formatTokenAmount(available.toString(), tokenDecimals)} {tokenSymbol}</span>
           </div>
         </div>
 
