@@ -121,7 +121,7 @@ export default function WithdrawTerminal({
               Available
             </div>
             <div className="font-mono text-lg font-bold text-crypto-cyan">
-              {available.toFixed(2)} {tokenSymbol}
+              {available.toFixed(6)} {tokenSymbol}
             </div>
           </div>
           
