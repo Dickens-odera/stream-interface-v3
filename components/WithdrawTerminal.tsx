@@ -46,14 +46,14 @@ export default function WithdrawTerminal({
   const quickAmounts = [25, 50, 75, 100];
   
   const handleQuickAmount = (percent: number) => {
-    const amount = (available * percent / 100).toFixed(8);
+    const amount = (available * percent / 100).toFixed(10);
     setWithdrawAmount(amount);
     setSliderValue([percent]);
   };
 
   const handleSliderChange = (value: number[]) => {
     setSliderValue(value);
-    const amount = (available * value[0] / 100).toFixed(2);
+    const amount = (available * value[0] / 100).toFixed(10);
     setWithdrawAmount(amount);
   };
 
@@ -121,7 +121,7 @@ export default function WithdrawTerminal({
               Available
             </div>
             <div className="font-mono text-lg font-bold text-crypto-cyan">
-              {available.toFixed(6)} {tokenSymbol}
+              {available.toFixed(10)} {tokenSymbol}
             </div>
           </div>
           
@@ -153,7 +153,7 @@ export default function WithdrawTerminal({
             <label className="text-sm font-medium">Withdrawal Amount</label>
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Calculator className="w-3 h-3" />
-              Max: {available.toFixed(2)} {tokenSymbol}
+              Max: {available.toFixed(10)} {tokenSymbol}
             </div>
           </div>
           
@@ -177,7 +177,7 @@ export default function WithdrawTerminal({
             <div className="flex items-center justify-center gap-2 text-sm">
               <Percent className="w-4 h-4 text-crypto-cyan" />
               <span className="font-mono text-crypto-cyan">
-                {percentage.toFixed(1)} of available balance
+                {percentage.toFixed(2)} of available balance
               </span>
             </div>
           )}
@@ -196,7 +196,7 @@ export default function WithdrawTerminal({
               <div className="text-center">
                 <div className="font-bold">{percent}%</div>
                 <div className="text-xs text-muted-foreground">
-                  {(available * percent / 100).toFixed(1)}
+                  {(available * percent / 100).toFixed(2)}
                 </div>
               </div>
             </Button>
