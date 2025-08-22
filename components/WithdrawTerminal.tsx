@@ -134,7 +134,7 @@ export default function WithdrawTerminal({
               Available
             </div>
             <div className="font-mono text-lg font-bold text-crypto-cyan">
-              {formatTokenAmount(available.toString(), tokenDecimals)} {tokenSymbol}
+              {available.toString()} {tokenSymbol}
             </div>
           </div>
           
