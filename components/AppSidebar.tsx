@@ -63,18 +63,18 @@ const navigationItems = [
     icon: ArrowUpFromLine,
     description: "Tokens you're streaming"
   },
-  { 
-    title: "Token Vesting", //TODO Activate Porfolio, vesting,
-    url: "/dashboard/vesting", 
-    icon: Calendar,
-    description: "Manage vesting schedules"
-  },
-  { 
-    title: "Portfolio", 
-    url: "/dashboard/portfolio", 
-    icon: PieChart,
-    description: "An overview of your assets"
-  },
+  // { 
+  //   title: "Token Vesting", //TODO Activate Porfolio, vesting,
+  //   url: "/dashboard/vesting", 
+  //   icon: Calendar,
+  //   description: "Manage vesting schedules"
+  // },
+  // { 
+  //   title: "Portfolio", 
+  //   url: "/dashboard/portfolio", 
+  //   icon: PieChart,
+  //   description: "An overview of your assets"
+  // },
   { 
     title: "Staking", 
     url: "/dashboard/staking", 

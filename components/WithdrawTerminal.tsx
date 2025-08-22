@@ -177,7 +177,7 @@ export default function WithdrawTerminal({
             <div className="flex items-center justify-center gap-2 text-sm">
               <Percent className="w-4 h-4 text-crypto-cyan" />
               <span className="font-mono text-crypto-cyan">
-                {percentage.toFixed(1)}% of available balance
+                {percentage.toFixed(1)} of available balance
               </span>
             </div>
           )}

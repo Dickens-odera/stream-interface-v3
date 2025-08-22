@@ -3,7 +3,7 @@ import { useAccount, useChainId } from "wagmi";
 import { getStreamInfo } from "@/graphql/stream";
 import type { Stream } from "@/helpers/stream";
 
-const useGetSingleStreamDataFromSubgraph = (streamId: number, chainId: number) => {
+const useGetSingleStreamDataFromSubgraph = (streamId: number, chainId: number): Stream => {
     const { address, isConnected } = useAccount()
     const [ streamInfo, setStreamInfo ] = useState<Stream>();
 
@@ -20,7 +20,7 @@ const useGetSingleStreamDataFromSubgraph = (streamId: number, chainId: number) =
         void getStream();
       }, [getStream]);
     
-    return streamInfo;
+    return streamInfo!;
 }
 
 export default useGetSingleStreamDataFromSubgraph;
