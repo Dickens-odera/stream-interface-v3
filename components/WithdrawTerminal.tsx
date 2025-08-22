@@ -28,13 +28,16 @@ import {
   formatStreamStatus,
   formatGas
 } from "@/utils/formatters";
-
+import { ChainProps } from "@/lib/constants/chains";
+import { useGetStreamChain } from "@/hooks/useGetStreamChain";
+import Image from "next/image"
 interface WithdrawTerminalProps {
   tokenSymbol: string;
   availableAmount: string;
   streamRate: string;
   totalAmount: string;
   tokenDecimals?: number
+  chainId?: number;
 }
 
 export default function WithdrawTerminal({
@@ -42,12 +45,15 @@ export default function WithdrawTerminal({
   availableAmount,
   streamRate,
   totalAmount,
-  tokenDecimals
+  tokenDecimals,
+  chainId
 }: WithdrawTerminalProps) {
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [sliderValue, setSliderValue] = useState([0]);
   const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
+
+  const chain = useGetStreamChain(chainId as number);
 
   const available = parseFloat(availableAmount);
   const maxWithdraw = available;
@@ -119,9 +125,9 @@ export default function WithdrawTerminal({
           <span className="bg-gradient-primary bg-clip-text text-transparent">
             Withdraw
           </span>
-          <Badge className="bg-green-500/20 text-green-400 border-green-500/50 ml-auto">
+          {/* <Badge className="bg-green-500/20 text-green-400 border-green-500/50 ml-auto">
             LIVE
-          </Badge>
+          </Badge> */}
         </CardTitle>
       </CardHeader>
       
@@ -151,7 +157,7 @@ export default function WithdrawTerminal({
           <div className="text-center">
             <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground mb-1">
               <Clock className="w-3 h-3" />
-              Streaming
+              Status
             </div>
             <div className="flex items-center justify-center gap-1">
               <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
@@ -245,21 +251,25 @@ export default function WithdrawTerminal({
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <span className="text-muted-foreground">Withdraw Amount:</span>
-                <div className="font-mono font-bold">{withdrawAmount} {tokenSymbol}</div>
+                <div className="font-mono font-bold">{formatTokenAmount(withdrawAmount.toString(), tokenDecimals)} {tokenSymbol}</div>
               </div>
               <div>
                 <span className="text-muted-foreground">Remaining Available:</span>
                 <div className="font-mono font-bold">
-                  {(available - parseFloat(withdrawAmount)).toFixed(2)} {tokenSymbol}
+                  {formatTokenAmount((available - parseFloat(withdrawAmount)).toString(), tokenDecimals)} {tokenSymbol}
                 </div>
               </div>
-              <div>
+              {/* <div>
                 <span className="text-muted-foreground">Est. Gas Fee:</span>
                 <div className="font-mono text-crypto-orange">~0.002 ETH</div>
-              </div>
+              </div> */}
               <div>
                 <span className="text-muted-foreground">Network:</span>
-                <div className="font-mono">Base Mainnet</div>
+                <div className="flex flex-row justify-start items-center gap-2">
+                  <Image src={chain?.logoUri as string} alt="chainLogo" width={25} height={25} className="rounded-full h-5 w-5" />
+                  <span className="font-mono">{chain?.name as string}</span>
+                </div>
+                
               </div>
             </div>
           </div>
