@@ -48,6 +48,7 @@ import {
   formatGas
 } from "@/utils/formatters";
 import { useGetStreamChain } from "@/hooks/useGetStreamChain";
+import { useToast } from "@/hooks/use-toast";
 
 export default function StreamDetails() {
   const params = useParams();
@@ -73,6 +74,8 @@ export default function StreamDetails() {
   const [totalWithdrawn, setTotalWithdrawn] = useState<BigNumber>(Zero)
   const [shouldRefreshPage, setShouldRefreshPage] = useState<boolean>(true)
   const [overralRecipientBalance, setOveralRecipientBalance] = useState<BigNumber>(Zero)
+
+  const { toast } = useToast()
 
   const controller: AbortController = new AbortController();
 
@@ -238,13 +241,20 @@ export default function StreamDetails() {
       return Math.min(percentage, 100); // Cap at 100%
   }
 
-  // Copy to clipboard function
   const copyToClipboard = async (text: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      // You could add a toast notification here
+      toast({
+        title: "Copied",
+        description: "Address copied successfully!",
+        variant: "default"
+      })
     } catch (err) {
-      console.error('Failed to copy: ', err);
+      toast({
+        title: "Error",
+        description: "Failed to copy address!",
+        variant: "destructive"
+      })
     }
   };
 
