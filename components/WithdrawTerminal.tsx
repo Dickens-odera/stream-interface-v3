@@ -46,7 +46,7 @@ export default function WithdrawTerminal({
   const quickAmounts = [25, 50, 75, 100];
   
   const handleQuickAmount = (percent: number) => {
-    const amount = (available * percent / 100).toFixed(2);
+    const amount = (available * percent / 100).toFixed(8);
     setWithdrawAmount(amount);
     setSliderValue([percent]);
   };
