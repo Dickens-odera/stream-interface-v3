@@ -478,6 +478,11 @@ export function StreamDetails() {
                     totalAmount={formattedData.totalAmount}
                     tokenDecimals={streamInfoFromSubgraph.token.decimals}
                     chainId={parseInt(chainId as string)}
+                    sender={streamData.sender as string}
+                    recipient={streamData.recipient as string}
+                    streamContractAbi={activeStreamContractAbi}
+                    streamContractAddress={activeStreamContract}
+                    streamId={parseInt(streamId)}
                   />
                 </div>
               </CardContent>

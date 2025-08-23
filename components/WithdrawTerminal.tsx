@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react";
+import { useState, ChangeEventHandler, HTMLProps, useCallback, useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -48,9 +48,10 @@ import {
   type BaseError
 } from "wagmi";
 import {BaseError as WagmiError} from "wagmi";
-import { isAddress } from "ethers";
+import { isAddress, parseUnits } from "ethers";
 import { BigNumber } from "@ethersproject/bignumber";
 import { getTokens, TokenItem } from "@/helpers/tokens";
+import { useChainModal } from "@rainbow-me/rainbowkit";
 
 interface WithdrawTerminalProps {
   tokenSymbol: string;
@@ -61,6 +62,9 @@ interface WithdrawTerminalProps {
   chainId?: number;
   streamContractAddress?: string;
   streamContractAbi?: any;
+  streamId?: number;
+  sender?: string;
+  recipient?: string;
 }
 
 export default function WithdrawTerminal({
@@ -69,12 +73,20 @@ export default function WithdrawTerminal({
   streamRate,
   totalAmount,
   tokenDecimals,
-  chainId
+  chainId,
+  streamContractAddress,
+  streamContractAbi,
+  streamId,
+  sender,
+  recipient
 }: WithdrawTerminalProps) {
-  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdrawAmount, setWithdrawAmount] = useState("0");
   const [sliderValue, setSliderValue] = useState([0]);
   const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
+  
+  const connectedChainId = useChainId()
+  const {openChainModal, chainModalOpen} = useChainModal()
 
   const chain = useGetStreamChain(chainId as number);
 
@@ -89,14 +101,16 @@ export default function WithdrawTerminal({
   
   const handleQuickAmount = (percent: number) => {
     const amount = (available * percent / 100).toFixed(10);
-    setWithdrawAmount(amount);
+    const _withdrawAmount = (available * percent / 100).toString()
+    setWithdrawAmount(_withdrawAmount);
     setSliderValue([percent]);
   };
 
   const handleSliderChange = (value: number[]) => {
     setSliderValue(value);
     const amount = (available * value[0] / 100).toFixed(10);
-    setWithdrawAmount(amount);
+    const _withdrawAmount = (available * value[0] / 100).toString()
+    setWithdrawAmount(_withdrawAmount);
   };
 
   const handleAmountChange = (value: string) => {
@@ -139,6 +153,97 @@ export default function WithdrawTerminal({
       setSliderValue([0]);
     }, 2000);
   };
+
+  const withdrawableAmount = parseUnits(withdrawAmount, tokenDecimals) //BigNumber.from(withdrawAmount).mul(BigNumber.from(10).pow(tokenDecimals as number));
+
+  const { 
+      data: streamWithdrawalTxHash,
+      error: streamWithdrawalTxError,
+      isPending: streamWithdrawalTxPending, 
+      isError: streamWithdrawalHasError,
+      isSuccess: withdrawalSuccess,
+      writeContractAsync: submitNewWithdrawalTxAsync
+    } = useWriteContract()
+
+  const {
+      data: streamWithdrawalWaitData,
+      error: streamWithdrawalWaitError,
+      isError: streamWithdrawalWaitHasError,
+      isSuccess: streamWithdrawalWaitItDone,
+      isPending: streamWithdrawalWaitIsPending,
+      isLoading: streamWithdrawalWaitIsLoading,
+      status: streamWithdrawalWaitStatus,
+      failureReason: streamWithdrawalWaitFailureReason
+  } = useWaitForTransactionReceipt({
+      hash: streamWithdrawalTxHash,
+  });
+
+  const withdrawFromStream = async() =>{
+    if (!withdrawAmount || parseFloat(withdrawAmount) <= 0) {
+      toast({
+        title: "Invalid Amount",
+        description: "Please enter a valid withdrawal amount",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (parseFloat(withdrawAmount) > available) {
+      toast({
+        title: "Insufficient Balance",
+        description: "Withdrawal amount exceeds available balance",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsProcessing(true);
+
+    try{
+      await submitNewWithdrawalTxAsync({
+        address: streamContractAddress as `0x${string}`,
+        abi: streamContractAbi,
+        functionName: "withdrawFromStream",
+        chainId: chainId,
+        args: [streamId as number, withdrawableAmount.toString()],
+      }).then((response: any) =>{
+        setWithdrawAmount("0");
+        setSliderValue([0]);
+
+          if(streamWithdrawalWaitItDone){
+            toast({
+              title: "Success",
+              description: "Withdrawal successfull!",
+              variant: "default"
+            })
+          }
+      }).catch((error: any) =>{
+        console.error(error)
+        if(streamWithdrawalHasError != null){
+          toast({
+            title: `Error`,
+            description: `${(streamWithdrawalTxError as BaseError).shortMessage}`,
+            variant: "destructive"
+          })
+        }else{
+          toast({
+            title: `Error`,
+            description: `${error?.message}`,
+            variant: "destructive"
+          })
+        }
+      })
+    }catch(error: any){
+      console.error(error);
+          toast({
+            title: `Error`,
+            description: `${error?.message}`,
+            variant: "destructive"
+        })
+    }finally{
+      setIsProcessing(false);
+    }
+  }
 
   return (
     <Card className="bg-gradient-cosmic border-crypto-cyan/20 shadow-glow">
@@ -209,6 +314,19 @@ export default function WithdrawTerminal({
               step="0.01"
               max={available}
             />
+             {/* <BigNumberInput           
+                value={withdrawAmount}
+                onChange={(e) => setWithdrawAmount(e)}
+                decimals={tokenDecimals as number}
+                renderInput={(props: HTMLProps<HTMLInputElement>) => (
+                <Input
+                    value={String(props.value)} 
+                    placeholder={"Enter withdrawal Amount"} 
+                    onChange={props.onChange as ChangeEventHandler<HTMLInputElement>} 
+                    className="bg-muted/20 border-border/50 focus:border-primary"
+                />
+                )}
+              /> */}
             <div className="absolute right-4 top-1/2 transform -translate-y-1/2 text-muted-foreground font-mono">
               {tokenSymbol}
             </div>
@@ -296,7 +414,7 @@ export default function WithdrawTerminal({
 
         {/* Execute Button */}
         <Button
-          onClick={handleWithdraw}
+          onClick={connectedChainId != chainId as number ? openChainModal: withdrawFromStream}
           disabled={!withdrawAmount || parseFloat(withdrawAmount) <= 0 || parseFloat(withdrawAmount) > available || isProcessing}
           className="w-full h-14 text-lg font-bold bg-gradient-primary hover:opacity-90 transition-all"
         >
@@ -307,8 +425,15 @@ export default function WithdrawTerminal({
             </div>
           ) : (
             <div className="flex items-center gap-2">
-              <ArrowDownToLine className="w-5 h-5" />
-              Execute Withdrawal
+              {
+                connectedChainId != chainId as number ? `Switch to ${chain?.name as string}` : (
+                  <>
+                    <ArrowDownToLine className="w-5 h-5" />
+                    Execute Withdrawal
+                  </>
+                )
+              }
+             
             </div>
           )}
         </Button>
