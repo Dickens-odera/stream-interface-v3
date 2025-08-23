@@ -773,32 +773,6 @@ export default function WithdrawTerminal({
             </div>
           )}
 
-          {/* Stream Details */}
-          <div className="p-4 rounded-lg bg-muted/5 border border-border/20 space-y-3">
-            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
-              <Zap className="w-4 h-4 text-crypto-orange" />
-              Stream Information
-            </div>
-            <div className="grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <span className="text-muted-foreground">Total Stream:</span>
-                <div className="font-mono font-bold">{parseFloat(totalAmount).toFixed(6)} {tokenSymbol}</div>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Available Now:</span>
-                <div className="font-mono font-bold text-crypto-cyan">{available.toFixed(6)} {tokenSymbol}</div>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Sender:</span>
-                <div className="font-mono text-xs">{sender ? `${sender.slice(0, 6)}...${sender.slice(-4)}` : 'N/A'}</div>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Recipient:</span>
-                <div className="font-mono text-xs">{recipient ? `${recipient.slice(0, 6)}...${recipient.slice(-4)}` : 'N/A'}</div>
-              </div>
-            </div>
-          </div>
-
           {/* Execute Button */}
           <Button
             onClick={connectedChainId != chainId as number ? openChainModal : withdrawFromStream}
@@ -824,43 +798,22 @@ export default function WithdrawTerminal({
             )}
           </Button>
 
-          {/* Additional Actions */}
-          <div className="grid grid-cols-2 gap-3">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setWithdrawAmount("0");
-                setSliderValue([0]);
-              }}
-              className="bg-muted/10 border-border/30 hover:bg-muted/20 transition-all"
-            >
-              Reset Form
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => handleQuickAmount(100)}
-              className="bg-muted/10 border-border/30 hover:bg-muted/20 transition-all"
-            >
-              Withdraw All
-            </Button>
-          </div>
-
           {/* Disclaimer */}
-          <div className="text-xs text-muted-foreground text-center p-3 bg-muted/10 rounded-lg border border-border/50">
+          {/* <div className="text-xs text-muted-foreground text-center p-3 bg-muted/10 rounded-lg border border-border/50">
             <p className="mb-1">
               ⚠️ <strong>Important:</strong> Withdrawals are irreversible transactions on the blockchain.
             </p>
             <p>
               Make sure you're withdrawing the correct amount. Gas fees will be deducted from your wallet balance.
             </p>
-          </div>
+          </div> */}
 
           {/* Security Notice */}
           <div className="flex items-start gap-3 p-3 bg-blue-500/5 border border-blue-500/20 rounded-lg">
             <Shield className="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" />
             <div className="text-xs text-blue-300">
-              <p className="font-medium mb-1">Security Notice</p>
-              <p>This withdrawal will be processed directly through the smart contract. Always verify the transaction details in your wallet before confirming.</p>
+              <p className="font-medium mb-1">Important:</p>
+              <p>Make sure you're withdrawing the correct amount. Gas fees will be deducted from your wallet balance.</p>
             </div>
           </div>
         </CardContent>

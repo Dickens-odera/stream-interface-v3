@@ -1642,13 +1642,13 @@ export default function NewStreamEnhanced() {
 
       {/* Action Buttons */}
       <div className="flex justify-end gap-4">
-        <Button 
+        {/* <Button 
           variant="outline" 
           className="px-8"
           onClick={handleSaveDrafts}
         >
           Save as Draft
-        </Button>
+        </Button> */}
         {
           tokenAllowance && amount && tokenAllowance.lt(BigNumber.from(amount)) && (
           <Button 
