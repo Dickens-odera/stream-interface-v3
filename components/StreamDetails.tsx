@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useParams, useSearchParams } from "next/navigation";
-import { useState, useMemo, useEffect, useCallback } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -51,35 +51,173 @@ import {
 import { useGetStreamChain } from "@/hooks/useGetStreamChain";
 import { useToast } from "@/hooks/use-toast";
 
+const LoadingSpinner = () => (
+  <div className="items-center justify-center text-center content-center py-12">
+    <Filter className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+    <h3 className="text-lg font-semibold text-foreground mb-2">
+      Loading stream details...
+    </h3>
+    <p className="text-muted-foreground">Please wait while we fetch stream details</p>
+    <div className="mt-4 flex justify-center">
+      <div className="animate-spin w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full"></div>
+    </div>
+  </div>
+);
+
+const ErrorDisplay = ({ error, onRetry }: { error: string; onRetry: () => void }) => (
+  <div className="items-center justify-center text-center content-center py-12">
+    <div className="w-12 h-12 text-red-500 mx-auto mb-4">⚠️</div>
+    <h3 className="text-lg font-semibold text-foreground mb-2">
+      Error loading stream
+    </h3>
+    <p className="text-muted-foreground mb-4">{error}</p>
+    <Button onClick={onRetry} variant="outline">
+      Try Again
+    </Button>
+  </div>
+);
+
+interface StreamBalances {
+  senderBalance: BigNumber;
+  recipientBalance: BigNumber;
+  totalWithdrawn: BigNumber;
+  overallRecipientBalance: BigNumber;
+  percentageStreamed: number;
+}
+
 export function StreamDetails() {
   const params = useParams();
   const searchParams = useSearchParams();
   const router = useRouter();
-  const connectedChainId = useChainId()
-  const {isConnected, address: userAddress} = useAccount()
+  const connectedChainId = useChainId();
+  const { isConnected, address: userAddress } = useAccount();
   
   const streamId = params.id as string;
   const chainId = searchParams.get('chainId');
+  
+  const abortControllerRef = useRef<AbortController | null>(null);
+  
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  
+  const [streamData, setStreamData] = useState<OnchainStreamInfoData | null>(null);
+  const [balances, setBalances] = useState<StreamBalances>({
+    senderBalance: Zero,
+    recipientBalance: Zero,
+    totalWithdrawn: Zero,
+    overallRecipientBalance: Zero,
+    percentageStreamed: 0
+  });
 
-  const [activeStreamContract, activeStreamContractAbi ]  = useActiveStreamContractByChainId(parseInt(chainId as string))
-  const streamContractReadInterface : Contract = useGetContractByChainId(false, activeStreamContractAbi, parseInt(chainId as string), activeStreamContract);
-  const streamInfoFromSubgraph: Stream = useGetSingleStreamDataFromSubgraph(parseInt(streamId?.toString()), parseInt(chainId as string))
+  const { toast } = useToast();
 
-  const [streamInfoData, setStreamInfoData] = useState<StreamInfoData>()
-  const [streamData, setStreamData] = useState<OnchainStreamInfoData>()
-  const [senderBalance, setSenderBalance] = useState<BigNumber>(Zero)
-  const [recipientBalance, setRecipientBalance] = useState<BigNumber>(Zero)
-  const [percentageStreamed, setPercentageStreamed] = useState<number>(0)
-  const [totalWithdrawn, setTotalWithdrawn] = useState<BigNumber>(Zero)
-  const [shouldRefreshPage, setShouldRefreshPage] = useState<boolean>(true)
-  const [overralRecipientBalance, setOveralRecipientBalance] = useState<BigNumber>(Zero)
+  const [activeStreamContract, activeStreamContractAbi] = useActiveStreamContractByChainId(
+    chainId ? parseInt(chainId) : 0
+  );
+  
+  const streamContractReadInterface = useGetContractByChainId(
+    false, 
+    activeStreamContractAbi, 
+    chainId ? parseInt(chainId) : 0, 
+    activeStreamContract
+  );
+  
+  const streamInfoFromSubgraph = useGetSingleStreamDataFromSubgraph(
+    streamId ? parseInt(streamId) : 0, 
+    chainId ? parseInt(chainId) : 0
+  );
+  
+  const chain = useGetStreamChain(chainId ? parseInt(chainId) : 0);
 
-  const { toast } = useToast()
-  const chain = useGetStreamChain(parseInt(chainId as string))
+  const calculateStreamedPercentage = useCallback((
+    recipientTotal: BigNumber,
+    totalDeposit: string | undefined
+  ): number => {
+    if (!totalDeposit || totalDeposit === "0") return 0;
+    const deposit = BigNumber.from(totalDeposit);
+    if (deposit.isZero()) return 0;
 
-  const controller: AbortController = new AbortController();
+    const percentage = recipientTotal
+      .mul(10000)
+      .div(deposit)
+      .toNumber() / 100;
 
-  // Memoized formatted values
+    return Math.min(percentage, 100);
+  }, []);
+
+  const fetchStreamData = useCallback(async () => {
+    if (!chainId || !userAddress || !streamId || !streamContractReadInterface) {
+      return;
+    }
+
+    // Cancel previous request
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      const streamInfo: OnchainStreamInfoData = await streamContractReadInterface.getStream(
+        parseInt(streamId)
+      );
+      
+      if (controller.signal.aborted) return;
+      setStreamData(streamInfo);
+
+      const [_senderBalance, _recipientBalance] = await Promise.all([
+        streamContractReadInterface.balanceOf(parseInt(streamId), streamInfo.sender),
+        streamContractReadInterface.balanceOf(parseInt(streamId), streamInfo.recipient)
+      ]);
+
+      if (controller.signal.aborted) return;
+
+      const _totalWithdrawn = streamInfo.deposit.sub(streamInfo.remainingBalance);
+      const recipientTotal = _recipientBalance.add(_totalWithdrawn);
+      const streamedPercentage = calculateStreamedPercentage(
+        recipientTotal, 
+        streamInfoFromSubgraph?.deposit?.toString()
+      );
+
+      setBalances({
+        senderBalance: _senderBalance,
+        recipientBalance: _recipientBalance,
+        totalWithdrawn: _totalWithdrawn,
+        overallRecipientBalance: recipientTotal,
+        percentageStreamed: streamedPercentage
+      });
+
+    } catch (error: any) {
+      if (!controller.signal.aborted) {
+        console.error("Error fetching stream data:", error);
+        setError(error?.message || "Failed to load stream data");
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
+    }
+  }, [chainId, userAddress, streamId, streamContractReadInterface, calculateStreamedPercentage, streamInfoFromSubgraph?.deposit]);
+
+  // Effect for data fetching with debouncing
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      fetchStreamData();
+    }, 100); // Small debounce to prevent rapid calls
+
+    return () => {
+      clearTimeout(timeoutId);
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [fetchStreamData]);
+
+  // Memoized formatted data - only recalculate when dependencies change
   const formattedData = useMemo(() => {
     if (!streamInfoFromSubgraph || !streamData) return null;
 
@@ -92,11 +230,11 @@ export function StreamDetails() {
         symbol: tokenSymbol,
         precision: 6
       }),
-      streamedAmount: formatTokenAmount(overralRecipientBalance, tokenDecimals, {
+      streamedAmount: formatTokenAmount(balances.overallRecipientBalance, tokenDecimals, {
         showSymbol: true,
         symbol: tokenSymbol
       }),
-      availableToWithdraw: formatTokenAmount(recipientBalance, tokenDecimals, {
+      availableToWithdraw: formatTokenAmount(balances.recipientBalance, tokenDecimals, {
         showSymbol: true,
         symbol: tokenSymbol
       }),
@@ -105,7 +243,7 @@ export function StreamDetails() {
       endTime: formatDateTime(streamData.stopTime, { format: 'full' }),
       timeRemaining: formatTimeRemaining(streamData.stopTime),
       duration: formatDuration(streamData.startTime.toNumber(), streamData.stopTime.toNumber()),
-      percentage: formatPercentage(percentageStreamed),
+      percentage: formatPercentage(balances.percentageStreamed),
       senderAddress: formatAddress(streamData.sender, { startChars: 8, endChars: 6 }),
       recipientAddress: formatAddress(streamData.recipient, { startChars: 8, endChars: 6 }),
       depositFormatted: formatTokenAmount(streamData.deposit, tokenDecimals),
@@ -129,144 +267,38 @@ export function StreamDetails() {
         { showSymbol: true, symbol: tokenSymbol }
       ),
     };
-  }, [streamInfoFromSubgraph, streamData, overralRecipientBalance, recipientBalance, percentageStreamed]);
+  }, [streamInfoFromSubgraph, streamData, balances]);
 
-  const getStreamBalancesOnchain = useCallback(async(): Promise<void> => {
-      const controller: AbortController = new AbortController();
-
-      if(!streamInfoFromSubgraph || !chainId || !userAddress || !streamContractReadInterface || !streamData) {return}
-
-      try{
-          const _senderBalance: BigNumber = await streamContractReadInterface.balanceOf(streamInfoFromSubgraph.id, streamInfoFromSubgraph.sender);
-          if (controller.signal.aborted) return;
-          setSenderBalance(_senderBalance)
-
-          const _recipientBalance: BigNumber = await streamContractReadInterface.balanceOf(streamInfoFromSubgraph.id, streamInfoFromSubgraph.recipient);
-          if (controller.signal.aborted) return;
-          setRecipientBalance(_recipientBalance)
-            
-          const _totalWithdrawn: BigNumber = streamData?.deposit.sub(streamData?.remainingBalance);
-          if (controller.signal.aborted) return;
-          setTotalWithdrawn(_totalWithdrawn)
-
-          const recipientTotal:BigNumber = _recipientBalance.add(_totalWithdrawn)
-          if (controller.signal.aborted) return;
-          setOveralRecipientBalance(recipientTotal)
-
-          const streamedPercentage: number = calculateStreamedPercentage(recipientTotal, streamInfoFromSubgraph.deposit?.toString());
-          if (controller.signal.aborted) return;
-          setPercentageStreamed(streamedPercentage)
-
-      }catch(error){
-          if (!controller.signal.aborted) {
-              console.error("Error while reading stream info for balances", error);
-            }
-      }
-  },[streamInfoFromSubgraph, streamContractReadInterface, chainId,userAddress, setSenderBalance, setRecipientBalance, streamData])
-
-  useEffect(() => {
-    const getStreamBalancesOnchain = async(): Promise<void> => {
-      if(!streamInfoFromSubgraph || !chainId || !userAddress || !streamContractReadInterface || !streamData) {return}
-
-      try{
-          const _senderBalance: BigNumber = await streamContractReadInterface.balanceOf(streamInfoFromSubgraph.id, streamInfoFromSubgraph.sender);
-          if (controller.signal.aborted) return;
-          setSenderBalance(_senderBalance)
-
-          const _recipientBalance: BigNumber = await streamContractReadInterface.balanceOf(streamInfoFromSubgraph.id, streamInfoFromSubgraph.recipient);
-          if (controller.signal.aborted) return;
-          setRecipientBalance(_recipientBalance)
-            
-          const _totalWithdrawn: BigNumber = streamData?.deposit.sub(streamData?.remainingBalance);
-          if (controller.signal.aborted) return;
-          setTotalWithdrawn(_totalWithdrawn)
-
-          const recipientTotal:BigNumber = _recipientBalance.add(_totalWithdrawn)
-          if (controller.signal.aborted) return;
-          setOveralRecipientBalance(recipientTotal)
-
-          const streamedPercentage: number = calculateStreamedPercentage(recipientTotal, streamInfoFromSubgraph.deposit?.toString());
-          if (controller.signal.aborted) return;
-          setPercentageStreamed(streamedPercentage)
-
-      }catch(error){
-          if (!controller.signal.aborted) {
-              console.error("Error while reading stream info for balances", error);
-            }
-      }
-    }
-    void getStreamBalancesOnchain()
-  
-    return () => {
-      controller.abort();
-    };
-  }, [streamInfoFromSubgraph, streamContractReadInterface, chainId,userAddress, setSenderBalance, setRecipientBalance, streamData]);
-
-  useEffect(() => {    
-    async function getOnchainStreamInfoData(): Promise<void> {
-      if(!chainId || !userAddress || !streamId) return;
-              
-      try{
-        const streamInfo: OnchainStreamInfoData = await streamContractReadInterface.getStream(parseInt(streamId));
-        if (controller.signal.aborted) return;
-        setStreamData(streamInfo);
-
-      }catch(error){
-        if (!controller.signal.aborted) {
-          console.error("Error while reading stream info", error);
-        }
-      }
-    }
-    void getOnchainStreamInfoData()
-  
-    return () => {
-      controller.abort();
-    };
-  }, [chainId, userAddress, streamId, activeStreamContract, streamContractReadInterface, setStreamData]);
-
-  function calculateStreamedPercentage(
-    recipientTotal: BigNumber,
-    totalDeposit: string | undefined
-  ): number {
-      if (!totalDeposit || totalDeposit === "0") return 0;
-      const deposit = BigNumber.from(totalDeposit);
-      if (deposit.isZero()) return 0;
-
-      const percentage = recipientTotal
-        .mul(10000)
-        .div(deposit)
-        .toNumber() / 100;
-
-      return Math.min(percentage, 100); // Cap at 100%
-  }
-
-  const copyToClipboard = async (text: string, type: string) => {
+  const copyToClipboard = useCallback(async (text: string, type: string) => {
     try {
       await navigator.clipboard.writeText(text);
       toast({
         title: "Copied",
         description: `${type} copied successfully!`,
         variant: "default"
-      })
+      });
     } catch (err) {
       toast({
         title: "Error",
         description: `Failed to copy ${type}!`,
         variant: "destructive"
-      })
+      });
     }
-  };
+  }, [toast]);
 
-  // Generate mock chart data based on actual stream data
   const streamingData = useMemo(() => {
     if (!streamData || !streamInfoFromSubgraph) return [];
     
     const startTime = streamData.startTime.toNumber();
     const endTime = streamData.stopTime.toNumber();
     const totalDuration = endTime - startTime;
-    const ratePerSecond = parseFloat(formatTokenAmount(streamData.ratePerSecond, streamInfoFromSubgraph.token.decimals, { showFullPrecision: true }));
+    const ratePerSecond = parseFloat(formatTokenAmount(
+      streamData.ratePerSecond, 
+      streamInfoFromSubgraph.token.decimals, 
+      { showFullPrecision: true }
+    ));
     
-    const points = 24; // 24 data points
+    const points = 24;
     const interval = totalDuration / points;
     
     return Array.from({ length: points }, (_, i) => {
@@ -277,54 +309,28 @@ export function StreamDetails() {
       return {
         time: formatDateTime(timePoint, { format: 'time' }),
         cumulative: cumulative,
-        rate: ratePerSecond * 3600, // Rate per hour for better visibility
+        rate: ratePerSecond * 3600,
       };
     });
   }, [streamData, streamInfoFromSubgraph]);
 
-  const activityData = [
-    { 
-      time: formatDateTime(streamData?.startTime || 0, { format: 'time' }), 
-      event: "Stream Started", 
-      amount: "0", 
-      txHash: "0xabc123..." 
-    },
-    { 
-      time: formatDateTime((streamData?.startTime.toNumber() || 0) + 3600, { format: 'time' }), 
-      event: "Withdrawal", 
-      amount: formatTokenAmount(recipientBalance, streamInfoFromSubgraph?.token?.decimals || 18), 
-      txHash: "0xdef456..." 
-    },
-    { 
-      time: formatDateTime((streamData?.startTime.toNumber() || 0) + 7200, { format: 'time' }), 
-      event: "Rate Adjustment", 
-      amount: "0", 
-      txHash: "0xghi789..." 
-    },
-  ];
+  const streamStatus = useMemo(() => {
+    return streamInfoFromSubgraph ? getStreamStatus(streamInfoFromSubgraph) : StreamStatus.Created;
+  }, [streamInfoFromSubgraph]);
 
-  if (!formattedData || !streamInfoFromSubgraph || !streamData) {
-    return (
-       <div className="items-center justify-center text-center content-center py-12">
-          <Filter className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-foreground mb-2">
-            Loading stream details...
-          </h3>
-          <p className="text-muted-foreground">Please wait while we fetch stream details</p>
-          <div className="mt-4 flex justify-center">
-            <div className="animate-spin w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full"></div>
-          </div>
-      </div>
-    );
-  }
-
-  // Get stream status
-  const streamStatus = getStreamStatus(streamInfoFromSubgraph);
   const isStreamActive = streamStatus === StreamStatus.Streaming;
   const isStreamCompleted = streamStatus === StreamStatus.Ended;
   const isStreamCancelled = streamStatus === StreamStatus.Cancelled;
   const isUserSender = streamData?.sender.toLowerCase() === userAddress?.toLowerCase();
   const isUserRecipient = streamData?.recipient.toLowerCase() === userAddress?.toLowerCase();
+
+  if (error) {
+    return <ErrorDisplay error={error} onRetry={fetchStreamData} />;
+  }
+
+  if (isLoading || !formattedData || !streamInfoFromSubgraph || !streamData) {
+    return <LoadingSpinner />;
+  }
 
   return (
     <div className="space-y-8 mb-10">
@@ -353,7 +359,19 @@ export function StreamDetails() {
             </Badge>
           </div>
           <p className="text-muted-foreground mt-1">
-            <span className="flex flex-row justify-start items-center gap-2">Chain: <Image src={chain?.logoUri as string} alt="chainlogo" width={20} height={20} className="rounded-full" /> {chain?.name}</span>
+            <span className="flex flex-row justify-start items-center gap-2">
+              Chain: 
+              {chain?.logoUri && (
+                <Image 
+                  src={chain.logoUri} 
+                  alt="chainlogo" 
+                  width={20} 
+                  height={20} 
+                  className="rounded-full" 
+                />
+              )}
+              {chain?.name}
+            </span>
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -453,7 +471,7 @@ export function StreamDetails() {
 
         <TabsContent value="overview" className="space-y-6">
           {/* Withdraw Terminal - Only for recipients */}
-          {isUserRecipient && !recipientBalance.isZero() && (
+          {isUserRecipient && !balances.recipientBalance.isZero() && (
             <Card className="bg-gradient-cosmic border-border/50">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -473,15 +491,15 @@ export function StreamDetails() {
                   </div>
                   <WithdrawTerminal
                     tokenSymbol={streamInfoFromSubgraph.token.symbol}
-                    availableAmount={formatTokenAmount(recipientBalance, streamInfoFromSubgraph.token.decimals)}
+                    availableAmount={formatTokenAmount(balances.recipientBalance, streamInfoFromSubgraph.token.decimals)}
                     streamRate={formattedData.streamRate}
                     totalAmount={formattedData.totalAmount}
                     tokenDecimals={streamInfoFromSubgraph.token.decimals}
                     chainId={parseInt(chainId as string)}
                     sender={streamData.sender as string}
                     recipient={streamData.recipient as string}
-                    streamContractAbi={activeStreamContractAbi}
-                    streamContractAddress={activeStreamContract}
+                    streamContractAbi={activeStreamContractAbi as string}
+                    streamContractAddress={activeStreamContract as string}
                     streamId={parseInt(streamId)}
                   />
                 </div>
@@ -507,7 +525,7 @@ export function StreamDetails() {
                 <div className="w-full bg-muted/20 rounded-full h-3 mb-3">
                   <div 
                     className="bg-gradient-to-r from-crypto-cyan to-crypto-orange h-3 rounded-full transition-all duration-500"
-                    style={{ width: `${Math.min(percentageStreamed, 100)}%` }}
+                    style={{ width: `${Math.min(balances.percentageStreamed, 100)}%` }}
                   ></div>
                 </div>
                 <div className="flex justify-between text-xs text-muted-foreground mt-1">
@@ -654,7 +672,6 @@ export function StreamDetails() {
           <Card className="bg-gradient-cosmic border-border/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                {/* <DollarSign className="w-5 h-5 text-crypto-cyan" /> */}
                 Financial Summary
               </CardTitle>
             </CardHeader>
@@ -687,7 +704,7 @@ export function StreamDetails() {
                   </CardContent>
                 </Card>
               
-                 <Card className="bg-gradient-cosmic border-border/50">
+                <Card className="bg-gradient-cosmic border-border/50">
                   <CardContent className="p-6 text-center">
                     <p className="text-sm text-muted-foreground">Available to Withdraw</p>
                     <p className="text-lg font-bold">
@@ -774,80 +791,46 @@ export function StreamDetails() {
           <Card className="bg-gradient-cosmic border-border/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                {/* <Activity className="w-5 h-5 text-crypto-orange" /> */}
                 Recent Activity
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
                 {streamInfoFromSubgraph?.txs?.map((activity, index) => (
-                  <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-muted/10 border border-border/50">
+                  <div key={`${activity.txhash}-${index}`} className="flex items-center gap-4 p-4 rounded-lg bg-muted/10 border border-border/50">
                     <div className="w-2 h-2 bg-crypto-cyan rounded-full"></div>
                     <div className="flex-1">
                       <div className="flex items-center justify-between">
                         <h4 className="font-medium">{activity.event}</h4>
-                        {/* <span className="text-sm text-muted-foreground">{activity.timestamp}</span> */}
-                    <div className="flex items-center justify-between">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => copyToClipboard(activity.txhash || "", "transaction hash")}
-                          className="p-1 h-auto"
-                        >
-                          <Copy className="w-3 h-3" />
-                        </Button>
-                    </div>
+                        <div className="flex items-center justify-between">
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            onClick={() => copyToClipboard(activity.txhash || "", "transaction hash")}
+                            className="p-1 h-auto"
+                          >
+                            <Copy className="w-3 h-3" />
+                          </Button>
+                        </div>
                       </div>
                       <div className="flex items-center gap-4 mt-1">
                         <span className="text-sm text-muted-foreground font-mono">{formatAddress(activity.txhash || "")}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                       
                         <span className="text-sm text-muted-foreground">{formatDateTime(activity.timestamp, { format: 'full' })}</span>
-                         <Button variant="ghost" size="sm" className="mt-2  p-2 h-auto text-crypto-cyan">
+                        <Button variant="ghost" size="sm" className="mt-2  p-2 h-auto text-crypto-cyan">
                           <Link 
-                              href={`${chain?.blockExplorerUrl}/tx/${activity.txhash}`} 
-                              target="_blank" 
-                              className="flex flex-row items-center justify-start gap-2 "
-                            >
+                            href={`${chain?.blockExplorerUrl}/tx/${activity.txhash}`} 
+                            target="_blank" 
+                            className="flex flex-row items-center justify-start gap-2 "
+                          >
                             <ExternalLink className="w-3 h-3 mr-1" />
-                              View
+                            View
                           </Link>
-                    
                         </Button>
                       </div>
                     </div>
-
                   </div>
-                  
-             /**
-            <div key={index | activity.timestamp } className="p-3 bg-muted/10 rounded-lg">
-                  <div className="w-2 h-2 bg-crypto-cyan rounded-full"></div>
-                  <div className="flex items-center justify-between">
-                    <p className="text-muted-foreground text-sm">{activity.event}</p>
-                    <Button 
-                      variant="ghost" 
-                      size="sm" 
-                      onClick={() => copyToClipboard(activity.txhash || "")}
-                      className="p-1 h-auto"
-                    >
-                      <Copy className="w-3 h-3" />
-                    </Button>
-                  </div>
-                  <p className="font-mono text-sm break-all">{formatAddress(activity.txhash || "")}</p>
-                  <Button variant="ghost" size="sm" className="mt-2 p-2 h-auto text-crypto-cyan">
-                    <Link 
-                        href={`${chain?.blockExplorerUrl}/tx/${activity.txhash}`} 
-                        target="_blank" 
-                        className="flex flex-row items-center justify-start gap-2 "
-                      >
-                      <ExternalLink className="w-3 h-3 mr-1" />
-                        View Transaction Onchain
-                    </Link>
-                    
-                  </Button>
-                </div>
-              */
                 ))}
               </div>
             </CardContent>
@@ -876,14 +859,13 @@ export function StreamDetails() {
                   <p className="font-mono text-sm break-all">{formatAddress(activeStreamContract || "")}</p>
                   <Button variant="ghost" size="sm" className="mt-2 p-2 h-auto text-crypto-cyan">
                     <Link 
-                        href={`${chain?.blockExplorerUrl}/address/${activeStreamContract}`} 
-                        target="_blank" 
-                        className="flex flex-row items-center justify-start gap-2 "
-                      >
+                      href={`${chain?.blockExplorerUrl}/address/${activeStreamContract}`} 
+                      target="_blank" 
+                      className="flex flex-row items-center justify-start gap-2 "
+                    >
                       <ExternalLink className="w-3 h-3 mr-1" />
                       View Contract
                     </Link>
-                    
                   </Button>
                 </div>
                 <div className="p-3 bg-muted/10 rounded-lg">
@@ -899,16 +881,15 @@ export function StreamDetails() {
                     </Button>
                   </div>
                   <p className="font-mono text-sm break-all">{formatAddress(streamData.tokenAddress)}</p>
-                  <Button variant="ghost" size="sm"    className="mt-2 p-2 h-auto text-crypto-cyan">
+                  <Button variant="ghost" size="sm" className="mt-2 p-2 h-auto text-crypto-cyan">
                     <Link 
-                        href={`${chain?.blockExplorerUrl}/token/${streamData.tokenAddress}`} 
-                        target="_blank" 
-                        className="flex flex-row items-center justify-start gap-2"
-                      >
+                      href={`${chain?.blockExplorerUrl}/token/${streamData.tokenAddress}`} 
+                      target="_blank" 
+                      className="flex flex-row items-center justify-start gap-2"
+                    >
                       <ExternalLink className="w-3 h-3 mr-1" />
                       View Contract
                     </Link>
-                    
                   </Button>
                 </div>
               </CardContent>
@@ -927,10 +908,17 @@ export function StreamDetails() {
                   <div className="p-3 bg-muted/10 rounded-lg">
                     <p className="text-muted-foreground">Chain</p>
                     <div className="flex flex-row justify-start items-center gap-2">
-                      <Image src={chain?.logoUri as string} alt="chainlogo" width={20} height={20} className="rounded-full" />
+                      {chain?.logoUri && (
+                        <Image 
+                          src={chain.logoUri} 
+                          alt="chainlogo" 
+                          width={20} 
+                          height={20} 
+                          className="rounded-full" 
+                        />
+                      )}
                       <p className="font-mono font-bold">{chain?.name}</p>
                     </div>
-                    
                   </div>
                   <div className="p-3 bg-muted/10 rounded-lg">
                     <p className="text-muted-foreground">Token Decimals</p>
