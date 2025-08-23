@@ -648,22 +648,41 @@ export default function StreamDetails() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                <div className="text-start">
-                  <p className="text-sm text-muted-foreground">Total Deposited</p>
-                  <p className="text-xl font-bold">{formattedData.totalAmount}</p>
-                </div>
-                <div className="text-start">
-                  <p className="text-sm text-muted-foreground">Amount Streamed</p>
-                  <p className="text-xl font-bold text-crypto-cyan">{formattedData.streamedAmount}</p>
-                </div>
-                <div className="text-start">
-                  <p className="text-sm text-muted-foreground">Remaining Balance</p>
-                  <p className="text-xl font-bold">{formattedData.remainingBalance}</p>
-                </div>
-                <div className="text-start">
-                  <p className="text-sm text-muted-foreground">Available to Withdraw</p>
-                  <p className="text-xl font-bold text-crypto-orange">{formattedData.availableToWithdraw}</p>
-                </div>
+                <Card className="bg-gradient-cosmic border-border/50">
+                  <CardContent className="p-6 text-center">
+                    <p className="text-sm text-muted-foreground">Total Deposited</p>
+                    <p className="text-lg font-bold">
+                      {formattedData.totalAmount}
+                    </p>
+                  </CardContent>
+                </Card>
+               
+                <Card className="bg-gradient-cosmic border-border/50">
+                  <CardContent className="p-6 text-center">
+                    <p className="text-sm text-muted-foreground">Amount Streamed</p>
+                    <p className="text-lg font-bold">
+                      {formattedData.streamedAmount}
+                    </p>
+                  </CardContent>
+                </Card>
+               
+                <Card className="bg-gradient-cosmic border-border/50">
+                  <CardContent className="p-6 text-center">
+                    <p className="text-sm text-muted-foreground">Remaining Balance</p>
+                    <p className="text-lg font-bold">
+                      {formattedData.remainingBalance}
+                    </p>
+                  </CardContent>
+                </Card>
+              
+                 <Card className="bg-gradient-cosmic border-border/50">
+                  <CardContent className="p-6 text-center">
+                    <p className="text-sm text-muted-foreground">Available to Withdraw</p>
+                    <p className="text-lg font-bold">
+                      {formattedData.availableToWithdraw}
+                    </p>
+                  </CardContent>
+                </Card>
               </div>
             </CardContent>
           </Card>
