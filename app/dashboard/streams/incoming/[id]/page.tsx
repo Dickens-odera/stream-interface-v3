@@ -648,19 +648,19 @@ export default function StreamDetails() {
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-                <div className="text-center">
+                <div className="text-start">
                   <p className="text-sm text-muted-foreground">Total Deposited</p>
                   <p className="text-xl font-bold">{formattedData.totalAmount}</p>
                 </div>
-                <div className="text-center">
+                <div className="text-start">
                   <p className="text-sm text-muted-foreground">Amount Streamed</p>
                   <p className="text-xl font-bold text-crypto-cyan">{formattedData.streamedAmount}</p>
                 </div>
-                <div className="text-center">
+                <div className="text-start">
                   <p className="text-sm text-muted-foreground">Remaining Balance</p>
                   <p className="text-xl font-bold">{formattedData.remainingBalance}</p>
                 </div>
-                <div className="text-center">
+                <div className="text-start">
                   <p className="text-sm text-muted-foreground">Available to Withdraw</p>
                   <p className="text-xl font-bold text-crypto-orange">{formattedData.availableToWithdraw}</p>
                 </div>
@@ -798,10 +798,17 @@ export default function StreamDetails() {
                     </Button>
                   </div>
                   <p className="font-mono text-sm break-all">{formatAddress(activeStreamContract || "")}</p>
-                  <Link href={`${chain?.blockExplorerUrl}/address/${activeStreamContract}`}   className="mt-2 p-0 h-auto text-crypto-cyan">
-                    <ExternalLink className="w-3 h-3 mr-1" />
-                    View Contract
-                  </Link>
+                  <Button variant="ghost" size="sm"    className="mt-2 p-0 h-auto text-crypto-cyan">
+                    <Link 
+                        href={`${chain?.blockExplorerUrl}/address/${activeStreamContract}`} 
+                        target="_blank" 
+                        className="flex flex-row items-center justify-start gap-2 hover:p-2"
+                      >
+                      <ExternalLink className="w-3 h-3 mr-1" />
+                      View Contract
+                    </Link>
+                    
+                  </Button>
                 </div>
                 <div className="p-3 bg-muted/10 rounded-lg">
                   <div className="flex items-center justify-between">
@@ -816,9 +823,16 @@ export default function StreamDetails() {
                     </Button>
                   </div>
                   <p className="font-mono text-sm break-all">{formatAddress(streamData.tokenAddress)}</p>
-                  <Button variant="ghost" size="sm" className="mt-2 p-0 h-auto text-crypto-cyan">
-                    <ExternalLink className="w-3 h-3 mr-1" />
-                    View Token
+                  <Button variant="ghost" size="sm"    className="mt-2 p-0 h-auto text-crypto-cyan">
+                    <Link 
+                        href={`${chain?.blockExplorerUrl}/address/${streamData.tokenAddress}`} 
+                        target="_blank" 
+                        className="flex flex-row items-center justify-start gap-2 hover:p-2"
+                      >
+                      <ExternalLink className="w-3 h-3 mr-1" />
+                      View Contract
+                    </Link>
+                    
                   </Button>
                 </div>
               </CardContent>
@@ -837,7 +851,7 @@ export default function StreamDetails() {
                   <div className="p-3 bg-muted/10 rounded-lg">
                     <p className="text-muted-foreground">Chain</p>
                     <div className="flex flex-row justify-start items-center gap-2">
-                      <Image src={chain?.logoUri as string} alt="chainlogo" width={25} height={25} className="rounded-full" />
+                      <Image src={chain?.logoUri as string} alt="chainlogo" width={20} height={20} className="rounded-full" />
                       <p className="font-mono font-bold">{chain?.name}</p>
                     </div>
                     

@@ -172,7 +172,7 @@ export default function WithdrawTerminal({
             <label className="text-sm font-medium">Withdrawal Amount</label>
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
               <Calculator className="w-3 h-3" />
-              Max: {formatTokenAmount(available.toString(), tokenDecimals)} {tokenSymbol}
+              Max: {available.toString()} {tokenSymbol}
             </div>
           </div>
           
@@ -237,7 +237,7 @@ export default function WithdrawTerminal({
           />
           <div className="flex justify-between text-xs text-muted-foreground">
             <span>0 {tokenSymbol}</span>
-            <span>{formatTokenAmount(available.toString(), tokenDecimals)} {tokenSymbol}</span>
+            <span>{available.toString()} {tokenSymbol}</span>
           </div>
         </div>
 
@@ -250,13 +250,13 @@ export default function WithdrawTerminal({
             </div>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-muted-foreground">Withdraw Amount:</span>
-                <div className="font-mono font-bold">{formatTokenAmount(withdrawAmount.toString(), tokenDecimals)} {tokenSymbol}</div>
+                <span className="text-muted-foreground">Amount to withdraw:</span>
+                <div className="font-mono font-bold">{withdrawAmount.toString()} {tokenSymbol}</div>
               </div>
               <div>
                 <span className="text-muted-foreground">Remaining Available:</span>
                 <div className="font-mono font-bold">
-                  {formatTokenAmount((available - parseFloat(withdrawAmount)).toString(), tokenDecimals)} {tokenSymbol}
+                  {available - parseFloat(withdrawAmount)} {tokenSymbol}
                 </div>
               </div>
               {/* <div>
