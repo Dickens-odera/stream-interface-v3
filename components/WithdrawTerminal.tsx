@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, ChangeEventHandler, HTMLProps, useCallback, useMemo } from "react";
+import { useState, ChangeEventHandler, HTMLProps, useCallback, useMemo, useRef, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,15 @@ import {
   Clock,
   ArrowDownToLine,
   Percent,
-  Calculator
+  Calculator,
+  CheckCircle,
+  AlertTriangle,
+  Loader2,
+  RefreshCw,
+  Shield,
+  Coins,
+  X,
+  AlertCircle
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -67,6 +75,70 @@ interface WithdrawTerminalProps {
   recipient?: string;
 }
 
+type OverlayType = 'withdraw-pending' | 'withdraw-success' | 'withdraw-error' | null;
+
+// Helper function to extract human-readable error messages
+const parseWagmiError = (error: any): string => {
+  if (!error) return 'An unexpected error occurred';
+
+  let message = '';
+  
+  // Handle different error types
+  if (typeof error === 'string') {
+    message = error;
+  } else if (error?.shortMessage) {
+    message = error.shortMessage;
+  } else if (error?.message) {
+    message = error.message;
+  } else if (error?.reason) {
+    message = error.reason;
+  } else {
+    message = 'Transaction failed';
+  }
+
+  // Convert technical errors to user-friendly messages
+  const errorMappings = {
+    'User rejected the request': 'You cancelled the transaction in your wallet',
+    'user rejected transaction': 'You cancelled the transaction in your wallet',
+    'User denied transaction signature': 'You cancelled the transaction in your wallet',
+    'insufficient funds': 'You don\'t have enough funds to complete this transaction',
+    'gas required exceeds allowance': 'Transaction requires more gas than available',
+    'execution reverted': 'Transaction failed due to a contract error',
+    'nonce too low': 'Transaction nonce conflict - please try again',
+    'replacement transaction underpriced': 'Network congestion - please increase gas price',
+    'transaction underpriced': 'Gas price too low - please increase gas price',
+    'network error': 'Network connection issue - please check your internet',
+    'timeout': 'Transaction timed out - please try again',
+    'invalid address': 'The wallet address provided is not valid',
+    'ens resolution failed': 'Could not resolve the ENS name - please check spelling',
+  };
+
+  // Check for mapped errors (case insensitive)
+  const lowerMessage = message.toLowerCase();
+  for (const [key, value] of Object.entries(errorMappings)) {
+    if (lowerMessage.includes(key.toLowerCase())) {
+      return value;
+    }
+  }
+
+  // Clean up common technical terms
+  message = message
+    .replace(/0x[a-fA-F0-9]+/g, '[Contract]') // Replace contract addresses
+    .replace(/\d+\.\d+e[+-]?\d+/g, '[Amount]') // Replace scientific notation
+    .replace(/revert/gi, 'failed')
+    .replace(/vm exception/gi, 'transaction error')
+    .replace(/out of gas/gi, 'insufficient gas')
+    .replace(/\[object Object\]/gi, 'transaction error');
+
+  // Capitalize first letter and ensure it ends with a period
+  message = message.charAt(0).toUpperCase() + message.slice(1);
+  if (!message.endsWith('.') && !message.endsWith('!') && !message.endsWith('?')) {
+    message += '.';
+  }
+
+  return message;
+};
+
 export default function WithdrawTerminal({
   tokenSymbol,
   availableAmount,
@@ -83,12 +155,19 @@ export default function WithdrawTerminal({
   const [withdrawAmount, setWithdrawAmount] = useState("0");
   const [sliderValue, setSliderValue] = useState([0]);
   const [isProcessing, setIsProcessing] = useState(false);
+  
+  // Enhanced overlay state
+  const [overlayType, setOverlayType] = useState<OverlayType>(null);
+  const [overlayMessage, setOverlayMessage] = useState<string>('');
+  const [overlayTxHash, setOverlayTxHash] = useState<string>('');
+  
   const { toast } = useToast();
   
   const connectedChainId = useChainId()
   const {openChainModal, chainModalOpen} = useChainModal()
 
   const chain = useGetStreamChain(chainId as number);
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   const available = parseFloat(availableAmount);
   const maxWithdraw = available;
@@ -121,37 +200,330 @@ export default function WithdrawTerminal({
     }
   };
 
-  const handleWithdraw = async () => {
-    if (!withdrawAmount || parseFloat(withdrawAmount) <= 0) {
-      toast({
-        title: "Invalid Amount",
-        description: "Please enter a valid withdrawal amount",
-        variant: "destructive",
-      });
-      return;
+  // Enhanced overlay close function
+  const closeOverlay = () => {
+    if (!overlayType?.includes('pending')) {
+      setOverlayType(null);
+      setOverlayMessage('');
+      setOverlayTxHash('');
     }
+  };
 
-    if (parseFloat(withdrawAmount) > available) {
-      toast({
-        title: "Insufficient Balance",
-        description: "Withdrawal amount exceeds available balance",
-        variant: "destructive",
-      });
-      return;
-    }
+  // Enhanced Status Overlay Component
+  const StatusOverlay: React.FC = () => {
+    if (!overlayType) return null;
 
-    setIsProcessing(true);
-    
-    // Simulate transaction
-    setTimeout(() => {
-      setIsProcessing(false);
-      toast({
-        title: "Withdrawal Initiated",
-        description: `${withdrawAmount} ${tokenSymbol} withdrawal submitted successfully`,
-      });
-      setWithdrawAmount("");
-      setSliderValue([0]);
-    }, 2000);
+    const getOverlayConfig = () => {
+      switch (overlayType) {
+        case 'withdraw-pending':
+          return {
+            icon: ArrowDownToLine,
+            iconClass: "w-12 h-12 text-crypto-cyan drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-crypto-cyan/30 via-crypto-cyan/20 to-crypto-cyan/10 border-crypto-cyan/40",
+            title: "Processing Withdrawal",
+            subtitle: `Withdrawing ${withdrawAmount} ${tokenSymbol}`,
+            description: "Your withdrawal request is being processed on the blockchain. This may take a few moments depending on network conditions.",
+            showClose: false,
+            showRetry: false,
+            primaryColor: "crypto-cyan",
+            bgGradient: "from-crypto-cyan/20 via-crypto-cyan/10 to-transparent",
+            pulseColor: "crypto-cyan",
+            showAnimation: true
+          };
+        case 'withdraw-success':
+          return {
+            icon: CheckCircle,
+            iconClass: "w-12 h-12 text-emerald-400 drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-emerald-400/30 via-emerald-400/20 to-emerald-400/10 border-emerald-400/40",
+            title: "Withdrawal Successful!",
+            subtitle: `${withdrawAmount} ${tokenSymbol} Withdrawn`,
+            description: "Your withdrawal has been completed successfully. The tokens have been transferred to your wallet and should appear shortly.",
+            showClose: true,
+            showRetry: false,
+            primaryColor: "emerald-400",
+            bgGradient: "from-emerald-400/20 via-emerald-400/10 to-transparent",
+            pulseColor: "emerald-400",
+            showAnimation: false
+          };
+        case 'withdraw-error':
+          return {
+            icon: AlertTriangle,
+            iconClass: "w-12 h-12 text-red-400 drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-red-400/30 via-red-400/20 to-red-400/10 border-red-400/40",
+            title: "Withdrawal Failed",
+            subtitle: "Unable to Process Withdrawal",
+            description: overlayMessage || 'The withdrawal transaction failed. Please check your balance and try again.',
+            showClose: true,
+            showRetry: true,
+            primaryColor: "red-400",
+            bgGradient: "from-red-400/20 via-red-400/10 to-transparent",
+            pulseColor: "red-400",
+            showAnimation: false
+          };
+        default:
+          return null;
+      }
+    };
+
+    const config = getOverlayConfig();
+    if (!config) return null;
+
+    const { 
+      icon: Icon, 
+      iconClass, 
+      iconBg, 
+      title, 
+      subtitle, 
+      description, 
+      showClose, 
+      showRetry, 
+      primaryColor,
+      bgGradient,
+      pulseColor,
+      showAnimation
+    } = config;
+
+    return (
+      <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-md z-50 p-4">
+        <div 
+          ref={overlayRef}
+          className="relative text-center space-y-8 p-8 rounded-3xl bg-card/90 backdrop-blur-xl border border-border/30 shadow-2xl max-w-md w-full mx-4 overflow-hidden"
+        >
+          {/* Animated Background Gradient */}
+          <div 
+            className={`absolute inset-0 bg-gradient-to-br ${bgGradient} pointer-events-none`}
+            style={{
+              animation: showAnimation ? 'pulse 3s ease-in-out infinite' : undefined
+            }}
+          />
+          
+          {/* Subtle grid pattern overlay */}
+          <div className="absolute inset-0 opacity-[0.03]" style={{
+            backgroundImage: `radial-gradient(circle at 1px 1px, white 1px, transparent 0)`,
+            backgroundSize: '20px 20px'
+          }} />
+
+          {/* Header with close button */}
+          <div className="flex items-center justify-between relative z-10">
+            <div className="flex justify-center flex-1">
+              <div className={`relative p-6 rounded-2xl ${iconBg} border-2 backdrop-blur-sm`}>
+                {showAnimation && (
+                  <Loader2 className="absolute inset-2 w-10 h-10 text-white/20 animate-spin" />
+                )}
+                <Icon className={iconClass} />
+                
+                {/* Enhanced pulsing ring effects for pending states */}
+                {showAnimation && (
+                  <>
+                    <div 
+                      className={`absolute inset-0 rounded-2xl border-2 animate-ping opacity-40 border-${pulseColor}`}
+                    />
+                    <div 
+                      className={`absolute inset-[-4px] rounded-2xl border animate-ping opacity-20 border-${pulseColor}`}
+                      style={{ 
+                        animationDelay: '0.5s',
+                        animationDuration: '2s'
+                      }}
+                    />
+                  </>
+                )}
+                
+                {/* Success celebration glow */}
+                {overlayType?.includes('success') && (
+                  <div 
+                    className={`absolute inset-0 rounded-2xl opacity-30 blur-xl animate-pulse bg-${primaryColor}`}
+                  />
+                )}
+              </div>
+            </div>
+            
+            {showClose && (
+              <button
+                onClick={closeOverlay}
+                className="p-3 rounded-xl hover:bg-muted/20 transition-all duration-300 border border-border/20 backdrop-blur-sm relative z-10 group"
+                type="button"
+              >
+                <X className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+              </button>
+            )}
+          </div>
+
+          {/* Content with improved spacing and typography */}
+          <div className="space-y-4 relative z-10">
+            <div className="space-y-2">
+              <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+                {title}
+              </h1>
+              <p className="text-lg text-foreground/90 font-medium">
+                {subtitle}
+              </p>
+            </div>
+            <p className="text-muted-foreground leading-relaxed text-sm max-w-sm mx-auto px-2">
+              {description}
+            </p>
+          </div>
+
+          {/* Transaction Hash Display */}
+          {overlayTxHash && (
+            <div className="relative z-10">
+              <div className="p-6 bg-gradient-to-br from-muted/20 via-muted/10 to-transparent rounded-2xl border border-border/20 backdrop-blur-sm">
+                <div className="flex items-center justify-center gap-3 mb-4">
+                  <div className={`w-3 h-3 rounded-full animate-pulse bg-${pulseColor}`} />
+                  <p className="text-sm text-muted-foreground font-medium">Transaction Hash</p>
+                </div>
+                <div className="relative group">
+                  <p className="text-xs font-mono text-center break-all bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 p-4 rounded-lg border border-border/10">
+                    <span className={`text-${pulseColor}`}>{overlayTxHash}</span>
+                  </p>
+                  <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Enhanced Progress Animation for Pending States */}
+          {showAnimation && (
+            <div className="space-y-6 relative z-10">
+              {/* Floating dots animation */}
+              <div className="flex justify-center items-center space-x-4">
+                {[...Array(3)].map((_, i) => (
+                  <div
+                    key={i}
+                    className={`w-3 h-3 rounded-full bg-${pulseColor}`}
+                    style={{
+                      opacity: 0.6,
+                      animation: `bounce 1.4s ease-in-out infinite`,
+                      animationDelay: `${i * 0.2}s`
+                    }}
+                  />
+                ))}
+              </div>
+              
+              {/* Animated progress bar */}
+              <div className="w-full bg-muted/20 rounded-full h-2 overflow-hidden backdrop-blur-sm border border-border/10">
+                <div 
+                  className={`h-full rounded-full animate-pulse relative overflow-hidden bg-${pulseColor}`}
+                  style={{
+                    width: '75%',
+                    transition: 'width 3s ease-out'
+                  }}
+                >
+                  {/* Shimmer effect */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/30 to-transparent animate-shimmer" />
+                </div>
+              </div>
+
+              {/* Status text for pending operations */}
+              <p className="text-xs text-muted-foreground/80 animate-pulse">
+                Processing withdrawal on blockchain...
+              </p>
+            </div>
+          )}
+
+          {/* Success Celebration Effects */}
+          {overlayType?.includes('success') && (
+            <div className="relative z-10">
+              <div className="flex justify-center space-x-2 mb-4">
+                {[...Array(5)].map((_, i) => (
+                  <div
+                    key={i}
+                    className={`w-2 h-2 rounded-full animate-bounce bg-${primaryColor}`}
+                    style={{
+                      animationDelay: `${i * 0.1}s`,
+                      animationDuration: '1.2s'
+                    }}
+                  />
+                ))}
+              </div>
+              
+              {/* Success message */}
+              <div className="p-4 bg-gradient-to-r from-emerald-500/10 via-emerald-400/5 to-emerald-500/10 rounded-xl border border-emerald-400/20">
+                <p className="text-emerald-300 text-sm font-medium">
+                  ✨ Withdrawal completed successfully!
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Action Buttons with Enhanced Styling */}
+          {(showClose || showRetry) && (
+            <div className="flex gap-4 pt-2 relative z-10">
+              {showRetry && (
+                <Button
+                  onClick={() => {
+                    closeOverlay();
+                    withdrawFromStream();
+                  }}
+                  className="flex-1 bg-gradient-primary hover:opacity-90 text-white shadow-xl hover:shadow-2xl transition-all duration-300 py-6 rounded-xl border border-primary/20"
+                >
+                  <RefreshCw className="w-5 h-5 mr-3" />
+                  Try Again
+                </Button>
+              )}
+              
+              {showClose && (
+                <Button
+                  onClick={closeOverlay}
+                  variant="outline"
+                  className={`${showRetry ? 'flex-1' : 'w-full'} bg-muted/10 border-border/30 hover:bg-muted/20 transition-all duration-300 py-6 rounded-xl backdrop-blur-sm hover:border-primary/30`}
+                >
+                  {overlayType?.includes('success') ? 'Continue' : 'Close'}
+                </Button>
+              )}
+            </div>
+          )}
+
+          {/* Floating Particles for Success States */}
+          {overlayType?.includes('success') && (
+            <div className="absolute inset-0 pointer-events-none overflow-hidden">
+              {[...Array(12)].map((_, i) => (
+                <div
+                  key={i}
+                  className={`absolute w-1 h-1 rounded-full opacity-60 bg-${primaryColor}`}
+                  style={{
+                    left: `${15 + (i * 7)}%`,
+                    top: `${25 + (i % 4) * 15}%`,
+                    animation: `float ${2.5 + (i % 3)}s ease-in-out infinite`,
+                    animationDelay: `${i * 0.15}s`
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+        
+        {/* Custom CSS animations */}
+        <style jsx>{`
+          @keyframes float {
+            0%, 100% { 
+              transform: translateY(0px) translateX(0px) rotate(0deg); 
+              opacity: 0.6; 
+            }
+            25% {
+              transform: translateY(-8px) translateX(2px) rotate(90deg);
+              opacity: 0.8;
+            }
+            50% { 
+              transform: translateY(-12px) translateX(-2px) rotate(180deg); 
+              opacity: 0.4; 
+            }
+            75% {
+              transform: translateY(-6px) translateX(1px) rotate(270deg);
+              opacity: 0.7;
+            }
+          }
+          
+          @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+          }
+          
+          .animate-shimmer {
+            animation: shimmer 2s ease-in-out infinite;
+          }
+        `}</style>
+      </div>
+    );
   };
 
   const withdrawableAmount = parseUnits(withdrawAmount, tokenDecimals)
@@ -178,7 +550,7 @@ export default function WithdrawTerminal({
       hash: streamWithdrawalTxHash,
   });
 
-  const withdrawFromStream = async() =>{
+  const withdrawFromStream = async() => {
     if (!withdrawAmount || parseFloat(withdrawAmount) <= 0) {
       toast({
         title: "Invalid Amount",
@@ -197,255 +569,305 @@ export default function WithdrawTerminal({
       return;
     }
 
-    setIsProcessing(true);
+    try {
+      // Show pending overlay
+      setOverlayType('withdraw-pending');
+      setOverlayTxHash('');
+      setOverlayMessage('');
+      setIsProcessing(true);
 
-    try{
       await submitNewWithdrawalTxAsync({
         address: streamContractAddress as `0x${string}`,
         abi: streamContractAbi,
         functionName: "withdrawFromStream",
         chainId: chainId,
         args: [streamId as number, withdrawableAmount.toString()],
-      }).then((response: any) =>{
+      }).then(async(response: any) => {
+        setOverlayTxHash(response);
+        
+        // Reset form on successful submission
         setWithdrawAmount("0");
         setSliderValue([0]);
-
-          if(streamWithdrawalWaitItDone){
-            toast({
-              title: "Success",
-              description: "Withdrawal successfull!",
-              variant: "default"
-            })
-          }
-      }).catch((error: any) =>{
-        console.error(error)
-        if(streamWithdrawalHasError != null){
-          toast({
-            title: `Error`,
-            description: `${(streamWithdrawalTxError as BaseError).shortMessage}`,
-            variant: "destructive"
-          })
-        }else{
-          toast({
-            title: `Error`,
-            description: `${error?.message}`,
-            variant: "destructive"
-          })
+        
+        // Wait for transaction confirmation
+        const receipt = await response;
+        if (receipt) {
+          setOverlayType('withdraw-success');
         }
-      })
-    }catch(error: any){
-      console.error(error);
-          toast({
-            title: `Error`,
-            description: `${error?.message}`,
-            variant: "destructive"
-        })
-    }finally{
+      }).catch((error: any) => {
+        const userFriendlyError = parseWagmiError(error);
+        setOverlayMessage(userFriendlyError);
+        setOverlayType('withdraw-error');
+      });
+    } catch(error: any) {
+      setOverlayMessage(parseWagmiError(error));
+      setOverlayType('withdraw-error');
+    } finally {
       setIsProcessing(false);
     }
   }
 
+  // Watch for withdrawal transaction status changes
+  useEffect(() => {
+    if (streamWithdrawalWaitItDone && overlayType === 'withdraw-pending') {
+      setOverlayType('withdraw-success');
+    }
+    if (streamWithdrawalWaitHasError && overlayType === 'withdraw-pending') {
+      setOverlayMessage(parseWagmiError(streamWithdrawalWaitError));
+      setOverlayType('withdraw-error');
+    }
+  }, [streamWithdrawalWaitItDone, streamWithdrawalWaitHasError, streamWithdrawalWaitError, overlayType]);
+
   return (
-    <Card className="bg-gradient-cosmic border-crypto-cyan/20 shadow-glow">
-      <CardHeader className="pb-4">
-        <CardTitle className="flex items-center gap-2 text-xl">
-          <ArrowDownToLine className="w-6 h-6 text-crypto-cyan" />
-          <span className="bg-gradient-primary bg-clip-text text-transparent">
-            Withdraw
-          </span>
-          {/* <Badge className="bg-green-500/20 text-green-400 border-green-500/50 ml-auto">
-            LIVE
-          </Badge> */}
-        </CardTitle>
-      </CardHeader>
-      
-      <CardContent className="space-y-6">
-        {/* Market Info Bar */}
-        <div className="grid grid-cols-3 gap-4 p-4 rounded-lg bg-black/20 border border-crypto-cyan/20">
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground mb-1">
-              <DollarSign className="w-3 h-3" />
-              Available
+    <>
+      <Card className="bg-gradient-cosmic border-crypto-cyan/20 shadow-glow">
+        <CardHeader className="pb-4">
+          <CardTitle className="flex items-center gap-2 text-xl">
+            <ArrowDownToLine className="w-6 h-6 text-crypto-cyan" />
+            <span className="bg-gradient-primary bg-clip-text text-transparent">
+              Withdraw
+            </span>
+            <Badge className="bg-green-500/20 text-green-400 border-green-500/50 ml-auto">
+              LIVE
+            </Badge>
+          </CardTitle>
+        </CardHeader>
+        
+        <CardContent className="space-y-6">
+          {/* Market Info Bar */}
+          <div className="grid grid-cols-3 gap-4 p-4 rounded-lg bg-black/20 border border-crypto-cyan/20">
+            <div className="text-center">
+              <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground mb-1">
+                <DollarSign className="w-3 h-3" />
+                Available
+              </div>
+              <div className="font-mono text-lg font-bold text-crypto-cyan">
+                {available.toFixed(6)} {tokenSymbol}
+              </div>
             </div>
-            <div className="font-mono text-lg font-bold text-crypto-cyan">
-              {available.toString()} {tokenSymbol}
+            
+            <div className="text-center">
+              <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground mb-1">
+                <Zap className="w-3 h-3" />
+                Rate
+              </div>
+              <div className="font-mono text-lg font-bold text-crypto-orange">
+                {streamRate} {tokenSymbol}/s
+              </div>
+            </div>
+            
+            <div className="text-center">
+              <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground mb-1">
+                <Clock className="w-3 h-3" />
+                Status
+              </div>
+              <div className="flex items-center justify-center gap-1">
+                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                <span className="font-mono text-sm text-green-400">ACTIVE</span>
+              </div>
             </div>
           </div>
-          
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground mb-1">
-              <Zap className="w-3 h-3" />
-              Rate
-            </div>
-            <div className="font-mono text-lg font-bold text-crypto-orange">
-              {streamRate} {tokenSymbol}/s
-            </div>
-          </div>
-          
-          <div className="text-center">
-            <div className="flex items-center justify-center gap-1 text-xs text-muted-foreground mb-1">
-              <Clock className="w-3 h-3" />
-              Status
-            </div>
-            <div className="flex items-center justify-center gap-1">
-              <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-              <span className="font-mono text-sm text-green-400">ACTIVE</span>
-            </div>
-          </div>
-        </div>
 
-        {/* Amount Input Section */}
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <label className="text-sm font-medium">Withdrawal Amount</label>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Calculator className="w-3 h-3" />
-              Max: {available.toString()} {tokenSymbol}
+          {/* Amount Input Section */}
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium">Withdrawal Amount</label>
+              <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Calculator className="w-3 h-3" />
+                Max: {available.toFixed(6)} {tokenSymbol}
+              </div>
             </div>
+            
+            <div className="relative">
+              <Input
+                type="number"
+                placeholder="0.00"
+                value={withdrawAmount === "0" ? "" : withdrawAmount}
+                onChange={(e) => handleAmountChange(e.target.value || "0")}
+                className="h-14 text-2xl font-mono bg-black/40 border-crypto-cyan/30 focus:border-crypto-cyan pr-20"
+                step="0.000001"
+                max={available}
+                min="0"
+              />
+              <div className="absolute right-4 top-1/2 transform -translate-y-1/2 text-muted-foreground font-mono">
+                {tokenSymbol}
+              </div>
+            </div>
+
+            {/* Percentage Display */}
+            {percentage > 0 && (
+              <div className="flex items-center justify-center gap-2 text-sm">
+                <span className="font-mono text-crypto-cyan flex flex-row items-center gap-1">
+                  {percentage.toFixed(2)} <Percent className="w-4 h-4 text-crypto-cyan" /> of available balance
+                </span>
+              </div>
+            )}
           </div>
-          
-          <div className="relative">
-            <Input
-              type="number"
-              placeholder="0.00"
-              value={withdrawAmount}
-              onChange={(e) => handleAmountChange(e.target.value)}
-              className="h-14 text-2xl font-mono bg-black/40 border-crypto-cyan/30 focus:border-crypto-cyan pr-20"
-              step="0.01"
-              max={available}
+
+          {/* Quick Amount Buttons */}
+          <div className="grid grid-cols-4 gap-2">
+            {quickAmounts.map((percent) => (
+              <Button
+                key={percent}
+                variant="outline"
+                size="sm"
+                onClick={() => handleQuickAmount(percent)}
+                className="h-12 bg-muted/10 border-crypto-cyan/30 hover:bg-crypto-cyan/20 hover:border-crypto-cyan transition-all duration-200"
+              >
+                <div className="text-center">
+                  <div className="font-bold">{percent}%</div>
+                </div>
+              </Button>
+            ))}
+          </div>
+
+          {/* Amount Slider */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Amount Selector</span>
+              <span className="font-mono text-crypto-cyan">{sliderValue[0].toFixed(0)}%</span>
+            </div>
+            <Slider
+              value={sliderValue}
+              onValueChange={handleSliderChange}
+              max={100}
+              step={1}
+              className="w-full"
             />
-             {/* <BigNumberInput           
-                value={withdrawAmount}
-                onChange={(e) => setWithdrawAmount(e)}
-                decimals={tokenDecimals as number}
-                renderInput={(props: HTMLProps<HTMLInputElement>) => (
-                <Input
-                    value={String(props.value)} 
-                    placeholder={"Enter withdrawal Amount"} 
-                    onChange={props.onChange as ChangeEventHandler<HTMLInputElement>} 
-                    className="bg-muted/20 border-border/50 focus:border-primary"
-                />
-                )}
-              /> */}
-            <div className="absolute right-4 top-1/2 transform -translate-y-1/2 text-muted-foreground font-mono">
-              {tokenSymbol}
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>0 {tokenSymbol}</span>
+              <span>{available.toFixed(6)} {tokenSymbol}</span>
             </div>
           </div>
 
-          {/* Percentage Display */}
-          {percentage > 0 && (
-            <div className="flex items-center justify-center gap-2 text-sm">
-              <span className="font-mono text-crypto-cyan flex flex-row items-center gap-1">
-                {percentage.toFixed(2)}  <Percent className="w-4 h-4 text-crypto-cyan" /> of available balance
-              </span>
+          {/* Transaction Preview */}
+          {withdrawAmount && parseFloat(withdrawAmount) > 0 && (
+            <div className="p-4 rounded-lg bg-crypto-cyan/5 border border-crypto-cyan/20 space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium text-crypto-cyan">
+                <TrendingDown className="w-4 h-4" />
+                Transaction Preview
+              </div>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                  <span className="text-muted-foreground">Amount to withdraw:</span>
+                  <div className="font-mono font-bold">{parseFloat(withdrawAmount).toFixed(6)} {tokenSymbol}</div>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Remaining Available:</span>
+                  <div className="font-mono font-bold">
+                    {(available - parseFloat(withdrawAmount)).toFixed(6)} {tokenSymbol}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Network:</span>
+                  <div className="flex flex-row justify-start items-center gap-2">
+                    <Image src={chain?.logoUri as string} alt="chainLogo" width={25} height={25} className="rounded-full h-5 w-5" />
+                    <span className="font-mono">{chain?.name as string}</span>
+                  </div>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Stream ID:</span>
+                  <div className="font-mono font-bold">#{streamId}</div>
+                </div>
+              </div>
             </div>
           )}
-        </div>
 
-        {/* Quick Amount Buttons */}
-        <div className="grid grid-cols-4 gap-2">
-          {quickAmounts.map((percent) => (
-            <Button
-              key={percent}
-              variant="outline"
-              size="sm"
-              onClick={() => handleQuickAmount(percent)}
-              className="h-12 bg-muted/10 border-crypto-cyan/30 hover:bg-crypto-cyan/20 hover:border-crypto-cyan"
-            >
-              <div className="text-center">
-                <div className="font-bold">{percent}%</div>
-              </div>
-            </Button>
-          ))}
-        </div>
-
-        {/* Amount Slider */}
-        <div className="space-y-3">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Amount Selector</span>
-            <span className="font-mono text-crypto-cyan">{sliderValue[0].toFixed(0)}%</span>
-          </div>
-          <Slider
-            value={sliderValue}
-            onValueChange={handleSliderChange}
-            max={100}
-            step={1}
-            className="w-full"
-          />
-          <div className="flex justify-between text-xs text-muted-foreground">
-            <span>0 {tokenSymbol}</span>
-            <span>{available.toString()} {tokenSymbol}</span>
-          </div>
-        </div>
-
-        {/* Transaction Preview */}
-        {withdrawAmount && parseFloat(withdrawAmount) > 0 && (
-          <div className="p-4 rounded-lg bg-crypto-cyan/5 border border-crypto-cyan/20 space-y-2">
-            <div className="flex items-center gap-2 text-sm font-medium text-crypto-cyan">
-              <TrendingDown className="w-4 h-4" />
-              Transaction Preview
+          {/* Stream Details */}
+          <div className="p-4 rounded-lg bg-muted/5 border border-border/20 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <Zap className="w-4 h-4 text-crypto-orange" />
+              Stream Information
             </div>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-muted-foreground">Amount to withdraw:</span>
-                <div className="font-mono font-bold">{withdrawAmount.toString()} {tokenSymbol}</div>
+                <span className="text-muted-foreground">Total Stream:</span>
+                <div className="font-mono font-bold">{parseFloat(totalAmount).toFixed(6)} {tokenSymbol}</div>
               </div>
               <div>
-                <span className="text-muted-foreground">Remaining Available:</span>
-                <div className="font-mono font-bold">
-                  {available - parseFloat(withdrawAmount)} {tokenSymbol}
-                </div>
+                <span className="text-muted-foreground">Available Now:</span>
+                <div className="font-mono font-bold text-crypto-cyan">{available.toFixed(6)} {tokenSymbol}</div>
               </div>
-              {/* <div>
-                <span className="text-muted-foreground">Est. Gas Fee:</span>
-                <div className="font-mono text-crypto-orange">~0.002 ETH</div>
-              </div> */}
               <div>
-                <span className="text-muted-foreground">Network:</span>
-                <div className="flex flex-row justify-start items-center gap-2">
-                  <Image src={chain?.logoUri as string} alt="chainLogo" width={25} height={25} className="rounded-full h-5 w-5" />
-                  <span className="font-mono">{chain?.name as string}</span>
-                </div>
-                
+                <span className="text-muted-foreground">Sender:</span>
+                <div className="font-mono text-xs">{sender ? `${sender.slice(0, 6)}...${sender.slice(-4)}` : 'N/A'}</div>
+              </div>
+              <div>
+                <span className="text-muted-foreground">Recipient:</span>
+                <div className="font-mono text-xs">{recipient ? `${recipient.slice(0, 6)}...${recipient.slice(-4)}` : 'N/A'}</div>
               </div>
             </div>
           </div>
-        )}
 
-        {/* Execute Button */}
-        <Button
-          onClick={connectedChainId != chainId as number ? openChainModal: withdrawFromStream}
-          disabled={!withdrawAmount || parseFloat(withdrawAmount) <= 0 || parseFloat(withdrawAmount) > available || isProcessing}
-          className="w-full h-14 text-lg font-bold bg-gradient-primary hover:opacity-90 transition-all"
-        >
-          {isProcessing ? (
-            <div className="flex items-center gap-2">
-              <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-              Processing Withdrawal...
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              {
-                connectedChainId != chainId as number ? `Switch to ${chain?.name as string}` : (
-                  <>
-                    <ArrowDownToLine className="w-5 h-5" />
-                    Execute Withdrawal
-                  </>
-                )
-              }
-             
-            </div>
-          )}
-        </Button>
+          {/* Execute Button */}
+          <Button
+            onClick={connectedChainId != chainId as number ? openChainModal : withdrawFromStream}
+            disabled={!withdrawAmount || parseFloat(withdrawAmount) <= 0 || parseFloat(withdrawAmount) > available || isProcessing || streamWithdrawalTxPending || streamWithdrawalWaitIsLoading}
+            className="w-full h-14 text-lg font-bold bg-gradient-primary hover:opacity-90 transition-all disabled:opacity-50"
+          >
+            {isProcessing || streamWithdrawalTxPending || streamWithdrawalWaitIsLoading ? (
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                Processing Withdrawal...
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                {
+                  connectedChainId != chainId as number ? `Switch to ${chain?.name as string}` : (
+                    <>
+                      <ArrowDownToLine className="w-5 h-5" />
+                      Execute Withdrawal
+                    </>
+                  )
+                }
+              </div>
+            )}
+          </Button>
 
-        {/* Disclaimer */}
-        <div className="text-xs text-muted-foreground text-center p-3 bg-muted/10 rounded-lg border border-border/50">
-          <p>
-            ⚠️ Withdrawals are irreversible. Make sure you're withdrawing to the correct address.
-            Gas fees will be deducted from your wallet balance.
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+          {/* Additional Actions */}
+          <div className="grid grid-cols-2 gap-3">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setWithdrawAmount("0");
+                setSliderValue([0]);
+              }}
+              className="bg-muted/10 border-border/30 hover:bg-muted/20 transition-all"
+            >
+              Reset Form
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => handleQuickAmount(100)}
+              className="bg-muted/10 border-border/30 hover:bg-muted/20 transition-all"
+            >
+              Withdraw All
+            </Button>
+          </div>
+
+          {/* Disclaimer */}
+          <div className="text-xs text-muted-foreground text-center p-3 bg-muted/10 rounded-lg border border-border/50">
+            <p className="mb-1">
+              ⚠️ <strong>Important:</strong> Withdrawals are irreversible transactions on the blockchain.
+            </p>
+            <p>
+              Make sure you're withdrawing the correct amount. Gas fees will be deducted from your wallet balance.
+            </p>
+          </div>
+
+          {/* Security Notice */}
+          <div className="flex items-start gap-3 p-3 bg-blue-500/5 border border-blue-500/20 rounded-lg">
+            <Shield className="w-5 h-5 text-blue-400 mt-0.5 flex-shrink-0" />
+            <div className="text-xs text-blue-300">
+              <p className="font-medium mb-1">Security Notice</p>
+              <p>This withdrawal will be processed directly through the smart contract. Always verify the transaction details in your wallet before confirming.</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Status Overlay */}
+      <StatusOverlay />
+    </>
   );
 }
