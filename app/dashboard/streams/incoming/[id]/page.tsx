@@ -844,7 +844,7 @@ export default function StreamDetails() {
                   <p className="font-mono text-sm break-all">{formatAddress(streamData.tokenAddress)}</p>
                   <Button variant="ghost" size="sm"    className="mt-2 p-2 h-auto text-crypto-cyan">
                     <Link 
-                        href={`${chain?.blockExplorerUrl}/address/${streamData.tokenAddress}`} 
+                        href={`${chain?.blockExplorerUrl}/token/${streamData.tokenAddress}`} 
                         target="_blank" 
                         className="flex flex-row items-center justify-start gap-2"
                       >
