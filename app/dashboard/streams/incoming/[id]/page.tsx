@@ -346,7 +346,7 @@ export default function StreamDetails() {
             </Badge>
           </div>
           <p className="text-muted-foreground mt-1">
-            Stream ID: {streamId} • Chain: <Image src={chain?.logoUri as string} alt="chainlogo" width={25} height={25} className="rounded-full" />
+            <span className="flex flex-row justify-start items-center gap-2">Chain: <Image src={chain?.logoUri as string} alt="chainlogo" width={20} height={20} className="rounded-full" /> {chain?.name}</span>
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -817,11 +817,11 @@ export default function StreamDetails() {
                     </Button>
                   </div>
                   <p className="font-mono text-sm break-all">{formatAddress(activeStreamContract || "")}</p>
-                  <Button variant="ghost" size="sm"    className="mt-2 p-0 h-auto text-crypto-cyan">
+                  <Button variant="ghost" size="sm" className="mt-2 p-2 h-auto text-crypto-cyan">
                     <Link 
                         href={`${chain?.blockExplorerUrl}/address/${activeStreamContract}`} 
                         target="_blank" 
-                        className="flex flex-row items-center justify-start gap-2 hover:p-2"
+                        className="flex flex-row items-center justify-start gap-2 "
                       >
                       <ExternalLink className="w-3 h-3 mr-1" />
                       View Contract
@@ -842,11 +842,11 @@ export default function StreamDetails() {
                     </Button>
                   </div>
                   <p className="font-mono text-sm break-all">{formatAddress(streamData.tokenAddress)}</p>
-                  <Button variant="ghost" size="sm"    className="mt-2 p-0 h-auto text-crypto-cyan">
+                  <Button variant="ghost" size="sm"    className="mt-2 p-2 h-auto text-crypto-cyan">
                     <Link 
                         href={`${chain?.blockExplorerUrl}/address/${streamData.tokenAddress}`} 
                         target="_blank" 
-                        className="flex flex-row items-center justify-start gap-2 hover:p-2"
+                        className="flex flex-row items-center justify-start gap-2"
                       >
                       <ExternalLink className="w-3 h-3 mr-1" />
                       View Contract
@@ -880,7 +880,7 @@ export default function StreamDetails() {
                     <p className="font-mono font-bold">{streamInfoFromSubgraph.token.decimals}</p>
                   </div>
                   <div className="p-3 bg-muted/10 rounded-lg">
-                    <p className="text-muted-foreground">Status</p> 
+                    <p className="text-muted-foreground">Stream Status</p> 
                     <p className="font-bold">{formatStreamStatus(streamStatus)}</p>
                   </div>
                 </div>
