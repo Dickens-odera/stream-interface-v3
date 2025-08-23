@@ -760,6 +760,11 @@ export default function NewStream() {
           chainId: selectedChainId,
           args: [finalRecipientAddress, streamDeposit.toString(), token?.value as `0x${string}`, streamStartTime.toString(), streamStopTime.toString()],
         }).then(async(response: any) =>{
+          setAmount("0")
+          setRecipient("")
+          setStartDate("")
+          setEndDate("")
+          
           if(streamCreated){
             toast({
               title: "Success",

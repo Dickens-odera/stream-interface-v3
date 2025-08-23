@@ -154,7 +154,7 @@ export default function WithdrawTerminal({
     }, 2000);
   };
 
-  const withdrawableAmount = parseUnits(withdrawAmount, tokenDecimals) //BigNumber.from(withdrawAmount).mul(BigNumber.from(10).pow(tokenDecimals as number));
+  const withdrawableAmount = parseUnits(withdrawAmount, tokenDecimals)
 
   const { 
       data: streamWithdrawalTxHash,
