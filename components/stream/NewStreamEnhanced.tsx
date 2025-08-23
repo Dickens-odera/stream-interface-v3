@@ -40,7 +40,6 @@ import { normalize } from 'viem/ens'
 import { StreamDraft } from "@/helpers/stream";
 import { ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
 import { formatTokenAmount } from "@/utils/formatters";
-
 interface CustomDateInputProps {
   label: string;
   value: string;
@@ -1731,7 +1730,7 @@ export default function NewStreamEnhanced() {
                     <div className="font-bold text-lg text-crypto-orange">
                         {isTokenSelected && parseFloat(amount) > 0 ? (
                         <div className="flex items-baseline gap-1">
-                            <span>{formatTokenAmount(amount, token?.decimals).toLocaleString()}</span>
+                            <span>{formatTokenAmount(amount, token?.decimals)}</span>
                             <span className="text-sm font-medium text-muted-foreground">{token?.text}</span>
                         </div>
                         ) : (
