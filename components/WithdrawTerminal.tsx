@@ -194,9 +194,8 @@ export default function WithdrawTerminal({
           {/* Percentage Display */}
           {percentage > 0 && (
             <div className="flex items-center justify-center gap-2 text-sm">
-              <Percent className="w-4 h-4 text-crypto-cyan" />
-              <span className="font-mono text-crypto-cyan">
-                {percentage.toFixed(2)} of available balance
+              <span className="font-mono text-crypto-cyan flex flex-row items-center gap-1">
+                {percentage.toFixed(2)}  <Percent className="w-4 h-4 text-crypto-cyan" /> of available balance
               </span>
             </div>
           )}

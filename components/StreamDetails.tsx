@@ -499,7 +499,7 @@ export function StreamDetails() {
                   <span>Progress</span>
                   <span>{formattedData.percentage}</span>
                 </div>
-                <div className="w-full bg-muted/20 rounded-full h-3">
+                <div className="w-full bg-muted/20 rounded-full h-3 mb-3">
                   <div 
                     className="bg-gradient-to-r from-crypto-cyan to-crypto-orange h-3 rounded-full transition-all duration-500"
                     style={{ width: `${Math.min(percentageStreamed, 100)}%` }}
