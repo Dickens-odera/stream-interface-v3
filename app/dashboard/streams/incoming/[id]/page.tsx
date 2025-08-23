@@ -240,18 +240,18 @@ export default function StreamDetails() {
       return Math.min(percentage, 100); // Cap at 100%
   }
 
-  const copyToClipboard = async (text: string) => {
+  const copyToClipboard = async (text: string, type: string) => {
     try {
       await navigator.clipboard.writeText(text);
       toast({
         title: "Copied",
-        description: "Address copied successfully!",
+        description: `${type} copied successfully!`,
         variant: "default"
       })
     } catch (err) {
       toast({
         title: "Error",
-        description: "Failed to copy address!",
+        description: `Failed to copy ${type}!`,
         variant: "destructive"
       })
     }
@@ -591,7 +591,7 @@ export default function StreamDetails() {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={() => copyToClipboard(streamData.sender)}
+                      onClick={() => copyToClipboard(streamData.sender, "sender address")}
                       className="p-1 h-auto"
                     >
                       <Copy className="w-3 h-3" />
@@ -616,7 +616,7 @@ export default function StreamDetails() {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={() => copyToClipboard(streamData.recipient)}
+                      onClick={() => copyToClipboard(streamData.recipient, "recipient address")}
                       className="p-1 h-auto"
                     >
                       <Copy className="w-3 h-3" />
@@ -642,7 +642,7 @@ export default function StreamDetails() {
           <Card className="bg-gradient-cosmic border-border/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <DollarSign className="w-5 h-5 text-crypto-cyan" />
+                {/* <DollarSign className="w-5 h-5 text-crypto-cyan" /> */}
                 Financial Summary
               </CardTitle>
             </CardHeader>
@@ -762,35 +762,80 @@ export default function StreamDetails() {
           <Card className="bg-gradient-cosmic border-border/50">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
-                <Activity className="w-5 h-5 text-crypto-orange" />
+                {/* <Activity className="w-5 h-5 text-crypto-orange" /> */}
                 Recent Activity
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {activityData.map((activity, index) => (
+                {streamInfoFromSubgraph?.txs?.map((activity, index) => (
                   <div key={index} className="flex items-center gap-4 p-4 rounded-lg bg-muted/10 border border-border/50">
                     <div className="w-2 h-2 bg-crypto-cyan rounded-full"></div>
                     <div className="flex-1">
                       <div className="flex items-center justify-between">
                         <h4 className="font-medium">{activity.event}</h4>
-                        <span className="text-sm text-muted-foreground">{activity.time}</span>
+                        {/* <span className="text-sm text-muted-foreground">{activity.timestamp}</span> */}
+                    <div className="flex items-center justify-between">
+                        <Button 
+                          variant="ghost" 
+                          size="sm" 
+                          onClick={() => copyToClipboard(activity.txhash || "", "transaction hash")}
+                          className="p-1 h-auto"
+                        >
+                          <Copy className="w-3 h-3" />
+                        </Button>
+                    </div>
                       </div>
                       <div className="flex items-center gap-4 mt-1">
-                        {activity.amount !== "0" && (
-                          <span className="text-sm">
-                            Amount: <span className="font-mono text-crypto-cyan">
-                              {activity.amount} {streamInfoFromSubgraph.token.symbol}
-                            </span>
-                          </span>
-                        )}
-                        <span className="text-sm text-muted-foreground font-mono">{activity.txHash}</span>
+                        <span className="text-sm text-muted-foreground font-mono">{formatAddress(activity.txhash || "")}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                       
+                        <span className="text-sm text-muted-foreground">{formatDateTime(activity.timestamp, { format: 'full' })}</span>
+                         <Button variant="ghost" size="sm" className="mt-2  p-2 h-auto text-crypto-cyan">
+                          <Link 
+                              href={`${chain?.blockExplorerUrl}/tx/${activity.txhash}`} 
+                              target="_blank" 
+                              className="flex flex-row items-center justify-start gap-2 "
+                            >
+                            <ExternalLink className="w-3 h-3 mr-1" />
+                              View
+                          </Link>
+                    
+                        </Button>
                       </div>
                     </div>
-                    <Button variant="ghost" size="sm">
-                      <ExternalLink className="w-4 h-4" />
+
+                  </div>
+                  
+             /**
+            <div key={index | activity.timestamp } className="p-3 bg-muted/10 rounded-lg">
+                  <div className="w-2 h-2 bg-crypto-cyan rounded-full"></div>
+                  <div className="flex items-center justify-between">
+                    <p className="text-muted-foreground text-sm">{activity.event}</p>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      onClick={() => copyToClipboard(activity.txhash || "")}
+                      className="p-1 h-auto"
+                    >
+                      <Copy className="w-3 h-3" />
                     </Button>
                   </div>
+                  <p className="font-mono text-sm break-all">{formatAddress(activity.txhash || "")}</p>
+                  <Button variant="ghost" size="sm" className="mt-2 p-2 h-auto text-crypto-cyan">
+                    <Link 
+                        href={`${chain?.blockExplorerUrl}/tx/${activity.txhash}`} 
+                        target="_blank" 
+                        className="flex flex-row items-center justify-start gap-2 "
+                      >
+                      <ExternalLink className="w-3 h-3 mr-1" />
+                        View Transaction Onchain
+                    </Link>
+                    
+                  </Button>
+                </div>
+              */
                 ))}
               </div>
             </CardContent>
@@ -810,7 +855,7 @@ export default function StreamDetails() {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={() => copyToClipboard(activeStreamContract || "")}
+                      onClick={() => copyToClipboard(activeStreamContract || "", "stream contract address")}
                       className="p-1 h-auto"
                     >
                       <Copy className="w-3 h-3" />
@@ -835,7 +880,7 @@ export default function StreamDetails() {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={() => copyToClipboard(streamData.tokenAddress)}
+                      onClick={() => copyToClipboard(streamData.tokenAddress, "token address")}
                       className="p-1 h-auto"
                     >
                       <Copy className="w-3 h-3" />
