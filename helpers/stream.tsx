@@ -37,6 +37,14 @@ export type Cancellation = {
     token: Token;
   };
 
+  export type StreamTransaction = {
+    block: BigNumber;
+    event: string;
+    id: string;
+    timestamp: number;
+    txhash: string;
+  }
+
   export type Stream = {
     id: number;
     cancellation: Cancellation | null;
@@ -50,6 +58,7 @@ export type Cancellation = {
     withdrawals: {
       amount: BigNumberish;
     }[];
+    txs?: StreamTransaction[]
   };
   
   export type Token = {
