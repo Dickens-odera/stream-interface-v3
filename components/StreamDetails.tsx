@@ -208,7 +208,6 @@ export function StreamDetails() {
               
       try{
         const streamInfo: OnchainStreamInfoData = await streamContractReadInterface.getStream(parseInt(streamId));
-        console.log(streamInfo)
         if (controller.signal.aborted) return;
         setStreamData(streamInfo);
 

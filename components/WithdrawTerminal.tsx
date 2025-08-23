@@ -31,6 +31,27 @@ import {
 import { ChainProps } from "@/lib/constants/chains";
 import { useGetStreamChain } from "@/hooks/useGetStreamChain";
 import Image from "next/image"
+import { Zero, MaxUint256 } from "@ethersproject/constants";
+import { Contract, ContractInterface } from "@ethersproject/contracts";
+import erc20ABI from "@/lib/constants/abis/erc20";
+import { bigNumberToHumanFormat, bigNumberToRoundedHumanFormat } from "@/lib/utils";
+import { BigNumberInput } from 'big-number-input';
+import { format } from "date-fns";
+import { 
+  useChainId, 
+  useReadContract, 
+  useWriteContract, 
+  useWaitForTransactionReceipt,
+  useAccount,
+  useEnsAddress,
+  useEnsName,
+  type BaseError
+} from "wagmi";
+import {BaseError as WagmiError} from "wagmi";
+import { isAddress } from "ethers";
+import { BigNumber } from "@ethersproject/bignumber";
+import { getTokens, TokenItem } from "@/helpers/tokens";
+
 interface WithdrawTerminalProps {
   tokenSymbol: string;
   availableAmount: string;
@@ -38,6 +59,8 @@ interface WithdrawTerminalProps {
   totalAmount: string;
   tokenDecimals?: number
   chainId?: number;
+  streamContractAddress?: string;
+  streamContractAbi?: any;
 }
 
 export default function WithdrawTerminal({
