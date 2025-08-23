@@ -214,9 +214,6 @@ export default function WithdrawTerminal({
             >
               <div className="text-center">
                 <div className="font-bold">{percent}%</div>
-                <div className="text-xs text-muted-foreground">
-                  {(available * percent / 100).toFixed(2)}
-                </div>
               </div>
             </Button>
           ))}
