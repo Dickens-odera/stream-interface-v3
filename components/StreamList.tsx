@@ -264,7 +264,7 @@ export function StreamList({
           </p>
           {isPartiallyLoading?.outgoing || isPartiallyLoading?.incoming && (
             <div className="mt-4 flex justify-center">
-              <div className="animate-spin w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full"></div>
+              <div className="animate-spin w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full"></div>
             </div>
           )}
         </div>

@@ -20,7 +20,8 @@ import {
   Users,
   BarChart3,
   Copy,
-  Info
+  Info,
+  Filter
 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import WithdrawTerminal from "@/components/WithdrawTerminal";
@@ -305,8 +306,14 @@ export function StreamDetails() {
 
   if (!formattedData || !streamInfoFromSubgraph || !streamData) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <div className="text-muted-foreground">Loading stream details...</div>
+       <div className="items-center justify-center text-center content-center py-12">
+          <Filter className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground mb-2">
+            Loading stream details...
+          </h3>
+          <div className="mt-4 flex justify-center">
+            <div className="animate-spin w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full"></div>
+          </div>
       </div>
     );
   }
@@ -320,7 +327,7 @@ export function StreamDetails() {
   const isUserRecipient = streamData?.recipient.toLowerCase() === userAddress?.toLowerCase();
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 mb-10">
       {/* Header */}
       <div className="flex items-center gap-4">
         <Button 
