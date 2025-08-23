@@ -310,6 +310,7 @@ export function StreamDetails() {
           <h3 className="text-lg font-semibold text-foreground mb-2">
             Loading stream details...
           </h3>
+          <p className="text-muted-foreground">Please wait while we fetch stream details</p>
           <div className="mt-4 flex justify-center">
             <div className="animate-spin w-6 h-6 border-2 border-purple-500 border-t-transparent rounded-full"></div>
           </div>

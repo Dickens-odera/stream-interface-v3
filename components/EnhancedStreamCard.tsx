@@ -224,7 +224,7 @@ export function EnhancedStreamCard({
   // Navigation handler with proper App Router usage
   const handleStreamClick = useCallback(() => {
     if (id) {
-      router.push(`/dashboard/streams/${direction}/${id}?chainId=${chainId}`);
+      router.push(`/dashboard/streams/${id}?chainId=${chainId}`);
     }
   }, [router, direction, id]);
 
