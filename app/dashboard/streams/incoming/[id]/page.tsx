@@ -35,7 +35,7 @@ import {StreamInfoData, OnchainStreamInfoData, getStreamStatus} from "@/helpers/
 import type { Stream } from "@/helpers/stream";
 import { StreamStatus } from "@/helpers/stream"
 import Image from "next/image"
-// Import your formatting utilities
+import Link from "next/link"
 import {
   formatTokenAmount,
   formatStreamRate,
@@ -60,8 +60,6 @@ export default function StreamDetails() {
   const streamId = params.id as string;
   const chainId = searchParams.get('chainId');
 
-  const chain = useGetStreamChain(parseInt(chainId as string))
-
   const [activeStreamContract, activeStreamContractAbi ]  = useActiveStreamContractByChainId(parseInt(chainId as string))
   const streamContractReadInterface : Contract = useGetContractByChainId(false, activeStreamContractAbi, parseInt(chainId as string), activeStreamContract);
   const streamInfoFromSubgraph: Stream = useGetSingleStreamDataFromSubgraph(parseInt(streamId?.toString()), parseInt(chainId as string))
@@ -76,6 +74,7 @@ export default function StreamDetails() {
   const [overralRecipientBalance, setOveralRecipientBalance] = useState<BigNumber>(Zero)
 
   const { toast } = useToast()
+  const chain = useGetStreamChain(parseInt(chainId as string))
 
   const controller: AbortController = new AbortController();
 
@@ -347,7 +346,7 @@ export default function StreamDetails() {
             </Badge>
           </div>
           <p className="text-muted-foreground mt-1">
-            Stream ID: {streamId} • Chain: {chainId}
+            Stream ID: {streamId} • Chain: <Image src={chain?.logoUri as string} alt="chainlogo" width={25} height={25} className="rounded-full" />
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -441,8 +440,8 @@ export default function StreamDetails() {
         <TabsList className="grid w-full grid-cols-4 bg-muted/20">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="activity">Activity</TabsTrigger>
           <TabsTrigger value="details">Details</TabsTrigger>
+          <TabsTrigger value="activity">Activity</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
@@ -799,10 +798,10 @@ export default function StreamDetails() {
                     </Button>
                   </div>
                   <p className="font-mono text-sm break-all">{formatAddress(activeStreamContract || "")}</p>
-                  <Button variant="ghost" size="sm" className="mt-2 p-0 h-auto text-crypto-cyan">
+                  <Link href={`${chain?.blockExplorerUrl}/address/${activeStreamContract}`}   className="mt-2 p-0 h-auto text-crypto-cyan">
                     <ExternalLink className="w-3 h-3 mr-1" />
                     View Contract
-                  </Button>
+                  </Link>
                 </div>
                 <div className="p-3 bg-muted/10 rounded-lg">
                   <div className="flex items-center justify-between">
