@@ -22,7 +22,9 @@ import {
   Shield,
   Coins,
   X,
-  AlertCircle
+  AlertCircle,
+  Copy,
+  ExternalLink
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -61,7 +63,7 @@ import { BigNumber } from "@ethersproject/bignumber";
 import { getTokens, TokenItem } from "@/helpers/tokens";
 import { useChainModal } from "@rainbow-me/rainbowkit";
 import { StreamStatus } from "@/helpers/stream";
-
+import Link from "next/link"
 interface WithdrawTerminalProps {
   tokenSymbol: string;
   availableAmount: string;
@@ -74,7 +76,8 @@ interface WithdrawTerminalProps {
   streamId?: number;
   sender?: string;
   recipient?: string;
-  streamStatus: StreamStatus
+  streamStatus: StreamStatus,
+  chain?: ChainProps
 }
 
 type OverlayType = 'withdraw-pending' | 'withdraw-success' | 'withdraw-error' | null;
@@ -211,6 +214,23 @@ export default function WithdrawTerminal({
       setOverlayTxHash('');
     }
   };
+
+  const copyToClipboard = useCallback(async (text: string, type: string) => {
+    try {
+        await navigator.clipboard.writeText(text);
+        toast({
+            title: "Copied",
+            description: `${type} copied successfully!`,
+            variant: "default"
+        });
+        } catch (err) {
+        toast({
+            title: "Error",
+            description: `Failed to copy ${type}!`,
+            variant: "destructive"
+        });
+        }
+    }, [toast]);
 
   // Enhanced Status Overlay Component
   const StatusOverlay: React.FC = () => {
@@ -368,20 +388,49 @@ export default function WithdrawTerminal({
 
           {/* Transaction Hash Display */}
           {overlayTxHash && (
-            <div className="relative z-10">
-              <div className="p-6 bg-gradient-to-br from-muted/20 via-muted/10 to-transparent rounded-2xl border border-border/20 backdrop-blur-sm">
-                <div className="flex items-center justify-center gap-3 mb-4">
-                  <div className={`w-3 h-3 rounded-full animate-pulse bg-${pulseColor}`} />
-                  <p className="text-sm text-muted-foreground font-medium">Transaction Hash</p>
+                <div className="relative z-10">
+                    <div className="p-6 bg-gradient-to-br from-muted/20 via-muted/10 to-transparent rounded-2xl border border-border/20 backdrop-blur-sm">
+                        <div className="flex items-center justify-center gap-3 mb-4">
+                            <div className={`w-3 h-3 rounded-full animate-pulse bg-emerald-400`} />
+                            <p className="text-sm text-muted-foreground font-medium">Transaction Hash</p>
+                        </div>
+                        
+                        {/* Transaction Hash with Copy Button */}
+                        <div className="relative group mb-4">
+                            <div className="flex items-center gap-2 p-3 bg-muted/20 rounded-lg border border-border/10">
+                                <p className="text-xs font-mono flex-1 break-all text-center">
+                                    {overlayTxHash}
+                                </p>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => copyToClipboard(overlayTxHash, "transaction hash")}
+                                    className="p-2 h-auto hover:bg-muted/30"
+                                >
+                                    <Copy className="w-3 h-3" />
+                                </Button>
+                            </div>
+                        </div>
+                        
+                        {/* View on Block Explorer Button */}
+                        {chain?.blockExplorerUrl && (
+                            <Button 
+                                variant="outline" 
+                                className="w-full bg-muted/10 border-border/30 hover:bg-muted/20"
+                            >
+                                <Link 
+                                    href={`${chain.blockExplorerUrl}/tx/${overlayTxHash}`} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="flex items-center justify-center gap-2 w-full"
+                                >
+                                    <ExternalLink className="w-4 h-4" />
+                                        View on {chain?.name} Explorer
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
-                <div className="relative group">
-                  <p className="text-xs font-mono text-center break-all bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 p-4 rounded-lg border border-border/10">
-                    <span className={`text-${pulseColor}`}>{overlayTxHash}</span>
-                  </p>
-                  <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-                </div>
-              </div>
-            </div>
           )}
 
           {/* Enhanced Progress Animation for Pending States */}

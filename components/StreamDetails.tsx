@@ -528,6 +528,7 @@ export function StreamDetails() {
                     streamContractAddress={activeStreamContract as string}
                     streamId={parseInt(streamId)}
                     streamStatus={streamStatus}
+                    chain={chain}
                   />
                 </div>
               </CardContent>

@@ -7,7 +7,23 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowRight, Calendar, DollarSign, Settings, Zap, CheckCircle, AlertCircle, Loader2, AlertTriangle, RefreshCw, Shield, Coins, FileText } from "lucide-react";
+import { 
+  ArrowRight, 
+  Calendar, 
+  DollarSign, 
+  Settings, 
+  Zap, 
+  CheckCircle, 
+  AlertCircle, 
+  Loader2, 
+  AlertTriangle, 
+  RefreshCw, 
+  Shield, 
+  Coins, 
+  FileText,
+  Copy,
+  ExternalLink 
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { 
   useChainId, 
@@ -40,6 +56,9 @@ import { normalize } from 'viem/ens'
 import { StreamDraft } from "@/helpers/stream";
 import { ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
 import { formatTokenAmount } from "@/utils/formatters";
+import Link from "next/link"
+import { useGetStreamChain } from "@/hooks/useGetStreamChain";
+
 interface CustomDateInputProps {
   label: string;
   value: string;
@@ -168,7 +187,7 @@ export default function NewStreamEnhanced() {
 
   const calendarRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
-
+  
   const months = [
     'January', 'February', 'March', 'April', 'May', 'June',
     'July', 'August', 'September', 'October', 'November', 'December'
@@ -198,6 +217,23 @@ export default function NewStreamEnhanced() {
     
     return days;
   };
+
+    const copyToClipboard = useCallback(async (text: string, type: string) => {
+      try {
+          await navigator.clipboard.writeText(text);
+          toast({
+              title: "Copied",
+              description: `${type} copied successfully!`,
+              variant: "default"
+          });
+          } catch (err) {
+          toast({
+              title: "Error",
+              description: `Failed to copy ${type}!`,
+              variant: "destructive"
+          });
+          }
+    }, [toast]);
 
   const formatDisplayDate = (dateTimeString: string): string => {
     if (!dateTimeString) return '';
@@ -666,23 +702,51 @@ export default function NewStreamEnhanced() {
 
           {/* Transaction Hash Display */}
           {overlayTxHash && (
-            <div className="relative z-10">
-              <div className="p-6 bg-gradient-to-br from-muted/20 via-muted/10 to-transparent rounded-2xl border border-border/20 backdrop-blur-sm">
-                <div className="flex items-center justify-center gap-3 mb-4">
-                  <div className={`w-3 h-3 rounded-full animate-pulse bg-${pulseColor}`} />
-                  <p className="text-sm text-muted-foreground font-medium">Transaction Hash</p>
+                <div className="relative z-10">
+                    <div className="p-6 bg-gradient-to-br from-muted/20 via-muted/10 to-transparent rounded-2xl border border-border/20 backdrop-blur-sm">
+                        <div className="flex items-center justify-center gap-3 mb-4">
+                            <div className={`w-3 h-3 rounded-full animate-pulse bg-emerald-400`} />
+                            <p className="text-sm text-muted-foreground font-medium">Transaction Hash</p>
+                        </div>
+                        
+                        {/* Transaction Hash with Copy Button */}
+                        <div className="relative group mb-4">
+                            <div className="flex items-center gap-2 p-3 bg-muted/20 rounded-lg border border-border/10">
+                                <p className="text-xs font-mono flex-1 break-all text-center">
+                                    {overlayTxHash}
+                                </p>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => copyToClipboard(overlayTxHash, "transaction hash")}
+                                    className="p-2 h-auto hover:bg-muted/30"
+                                >
+                                    <Copy className="w-3 h-3" />
+                                </Button>
+                            </div>
+                        </div>
+                        
+                        {/* View on Block Explorer Button */}
+                        {selectedChain?.blockExplorerUrl && (
+                            <Button 
+                                variant="outline" 
+                                className="w-full bg-muted/10 border-border/30 hover:bg-muted/20"
+                            >
+                                <Link 
+                                    href={`${selectedChain.blockExplorerUrl}/tx/${overlayTxHash}`} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="flex items-center justify-center gap-2 w-full"
+                                >
+                                    <ExternalLink className="w-4 h-4" />
+                                        View on {selectedChain?.name} Explorer
+                                </Link>
+                            </Button>
+                        )}
+                    </div>
                 </div>
-                <div className="relative group">
-                  <p className="text-xs font-mono text-center break-all bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 p-4 rounded-lg border border-border/10">
-                    <span className={`text-${pulseColor}`}>{overlayTxHash}</span>
-                  </p>
-                  {/* Copy button could be added here */}
-                  <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-                </div>
-              </div>
-            </div>
           )}
-
+          
           {/* Enhanced Progress Animation for Pending States */}
           {showAnimation && (
             <div className="space-y-6 relative z-10">
