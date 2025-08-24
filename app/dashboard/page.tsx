@@ -23,6 +23,7 @@ import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
 import { useCombinedStreamsWithPrices } from "@/hooks/useCombinedStreamsWithPrices";
 import { useEffect, useState } from "react";
 import {formatUsdValue} from "@/lib/utils"
+import { DashboardShimmerLoader } from "@/components/stream/DashboardShimmerLoader";
 
 export default function DashboardHome() {
   const {address: userAddress} = useAccount()
@@ -113,13 +114,14 @@ export default function DashboardHome() {
 
   // Show main loader only when no data is available
   if (shouldShowMainLoader) {
-    return (
-      <StreamsShimmerLoader 
-        isDashboardShimmer={true} 
-        title={"Welcome to Your Dashboard"} 
-        description={"Monitor your token streams, portfolio, and create new streams across multiple chains."} 
-      />
-    );
+      return(
+        <DashboardShimmerLoader 
+          isDashboardShimmer={true} 
+          title={"Welcome to Your Dashboard"} 
+          description={"Monitor your token streams, portfolio, and create new streams across multiple chains."} 
+        />
+      )
+
   }
 
   // Show error only when no data is available and both queries failed
