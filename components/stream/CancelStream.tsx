@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback, useRef } from "react"
 import { Button } from "@/components/ui/button";
-import { Square, ArrowDownToLine, CheckCircle, AlertTriangle, Loader2, RefreshCw, X  } from "lucide-react"
+import { Square, ArrowDownToLine, CheckCircle, AlertTriangle, Loader2, RefreshCw, X, ExternalLink  } from "lucide-react"
 import { 
   useChainId, 
   useReadContract, 
@@ -16,6 +16,7 @@ import {
 import {BaseError as WagmiError} from "wagmi";
 import { useToast } from "@/hooks/use-toast";
 import { ChainProps } from "@/lib/constants/chains"
+import Link from "next/link"
 
 type OverlayType = 'cancellation-pending' | 'cancellation-success' | 'cancellation-error' | null;
 interface CancelStreamProps{
@@ -115,57 +116,57 @@ export function CancelStream({
       const StatusOverlay: React.FC = () => {
         if (!overlayType) return null;
     
-    const getOverlayConfig = () => {
-        switch (overlayType) {
-            case 'cancellation-pending':
-              return {
-                icon: ArrowDownToLine,
-                iconClass: "w-12 h-12 text-crypto-cyan drop-shadow-lg",
-                iconBg: "bg-gradient-to-br from-crypto-cyan/30 via-crypto-cyan/20 to-crypto-cyan/10 border-crypto-cyan/40",
-                title: "Processing Stream Cancellation",
-                subtitle: `Cancelling Stream #${streamId}`,
-                description: "Your stream cancellation request is being processed on the blockchain. This may take a few moments depending on network conditions.",
-                showClose: false,
-                showRetry: false,
-                primaryColor: "crypto-cyan",
-                bgGradient: "from-crypto-cyan/20 via-crypto-cyan/10 to-transparent",
-                pulseColor: "crypto-cyan",
-                showAnimation: true
-              };
-            case 'cancellation-success':
-              return {
-                icon: CheckCircle,
-                iconClass: "w-12 h-12 text-emerald-400 drop-shadow-lg",
-                iconBg: "bg-gradient-to-br from-emerald-400/30 via-emerald-400/20 to-emerald-400/10 border-emerald-400/40",
-                title: "Cancellation Successful!",
-                subtitle: `Stream #${streamId} Cancelled`,
-                description: "Your cancellation has been completed successfully.",
-                showClose: true,
-                showRetry: false,
-                primaryColor: "emerald-400",
-                bgGradient: "from-emerald-400/20 via-emerald-400/10 to-transparent",
-                pulseColor: "emerald-400",
-                showAnimation: false
-              };
-            case 'cancellation-error':
-              return {
-                icon: AlertTriangle,
-                iconClass: "w-12 h-12 text-red-400 drop-shadow-lg",
-                iconBg: "bg-gradient-to-br from-red-400/30 via-red-400/20 to-red-400/10 border-red-400/40",
-                title: "Cancellation Failed",
-                subtitle: "Unable to Process Cancellation",
-                description: overlayMessage || 'The cancellation transaction failed. Please check back later and try again.',
-                showClose: true,
-                showRetry: true,
-                primaryColor: "red-400",
-                bgGradient: "from-red-400/20 via-red-400/10 to-transparent",
-                pulseColor: "red-400",
-                showAnimation: false
-              };
-            default:
-              return null;
-          }
-        };
+        const getOverlayConfig = () => {
+            switch (overlayType) {
+                case 'cancellation-pending':
+                return {
+                    icon: ArrowDownToLine,
+                    iconClass: "w-12 h-12 text-crypto-cyan drop-shadow-lg",
+                    iconBg: "bg-gradient-to-br from-crypto-cyan/30 via-crypto-cyan/20 to-crypto-cyan/10 border-crypto-cyan/40",
+                    title: "Processing Stream Cancellation",
+                    subtitle: `Cancelling Stream #${streamId}`,
+                    description: "Your stream cancellation request is being processed on the blockchain. This may take a few moments depending on network conditions.",
+                    showClose: false,
+                    showRetry: false,
+                    primaryColor: "crypto-cyan",
+                    bgGradient: "from-crypto-cyan/20 via-crypto-cyan/10 to-transparent",
+                    pulseColor: "crypto-cyan",
+                    showAnimation: true
+                };
+                case 'cancellation-success':
+                return {
+                    icon: CheckCircle,
+                    iconClass: "w-12 h-12 text-emerald-400 drop-shadow-lg",
+                    iconBg: "bg-gradient-to-br from-emerald-400/30 via-emerald-400/20 to-emerald-400/10 border-emerald-400/40",
+                    title: "Cancellation Successful!",
+                    subtitle: `Stream #${streamId} Cancelled`,
+                    description: "Your cancellation has been completed successfully.",
+                    showClose: true,
+                    showRetry: false,
+                    primaryColor: "emerald-400",
+                    bgGradient: "from-emerald-400/20 via-emerald-400/10 to-transparent",
+                    pulseColor: "emerald-400",
+                    showAnimation: false
+                };
+                case 'cancellation-error':
+                return {
+                    icon: AlertTriangle,
+                    iconClass: "w-12 h-12 text-red-400 drop-shadow-lg",
+                    iconBg: "bg-gradient-to-br from-red-400/30 via-red-400/20 to-red-400/10 border-red-400/40",
+                    title: "Cancellation Failed",
+                    subtitle: "Unable to Process Cancellation",
+                    description: overlayMessage || 'The cancellation transaction failed. Please check back later and try again.',
+                    showClose: true,
+                    showRetry: true,
+                    primaryColor: "red-400",
+                    bgGradient: "from-red-400/20 via-red-400/10 to-transparent",
+                    pulseColor: "red-400",
+                    showAnimation: false
+                };
+                default:
+                return null;
+            }
+            };
     
         const config = getOverlayConfig();
         if (!config) return null;
@@ -275,8 +276,16 @@ export function CancelStream({
                     </div>
                     <div className="relative group">
                       <p className="text-xs font-mono text-center break-all bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 p-4 rounded-lg border border-border/10">
-                        <span className={`text-${pulseColor}`}>{overlayTxHash}</span>
+                        <span className={`text-${pulseColor}`}></span>
                       </p>
+                      <Button className="">
+                        <Link href={`${chain?.blockExplorerUrl}/tx/${overlayTxHash}`} target="_blank" className="flex flex-row items-center justify-center gap-2">
+                           <p className="text-xs font-mono text-center break-all bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 p-4 rounded-lg border border-border/10">
+                                <span className={`text-${pulseColor}`}>View Transaction</span>
+                            </p>
+                            <ExternalLink />
+                        </Link>
+                      </Button>
                       <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
                     </div>
                   </div>
@@ -454,27 +463,28 @@ export function CancelStream({
         try{
             setIsProcessing(true);
 
-        await submitCancelStreamTxAsync({
-            address: streamContractAddress as `0x${string}`,
-            abi: streamContractAbi,
-            functionName: "cancelStream",
-            chainId: chain?.id as number,
-            args: [streamId as number],
-        }).then(async(response: any) => {
-            setOverlayTxHash(response);
-                        
-            // Wait for transaction confirmation
-            const receipt = await response;
-            if (receipt) {
-            setOverlayType('cancellation-success');
-            }
-        }).catch((error: any) => {
-            const userFriendlyError = parseWagmiError(error);
-            setOverlayMessage(userFriendlyError);
+            await submitCancelStreamTxAsync({
+                address: streamContractAddress as `0x${string}`,
+                abi: streamContractAbi,
+                functionName: "cancelStream",
+                chainId: chain?.id as number,
+                args: [streamId as number],
+            }).then(async(response: any) => {
+                setOverlayTxHash(response);
+                            
+                // Wait for transaction confirmation
+                const receipt = await response;
+                if (receipt) {
+                setOverlayType('cancellation-success');
+                }
+            }).catch((error: any) => {
+                const userFriendlyError = parseWagmiError(error);
+                setOverlayMessage(userFriendlyError);
+                setOverlayType('cancellation-error');
+            });
+        }catch(error: any){
+            setOverlayMessage(parseWagmiError(error));
             setOverlayType('cancellation-error');
-        });
-        }catch(error){
-            console.error(error)
         }finally{
             setIsProcessing(false);
         }
@@ -490,6 +500,8 @@ export function CancelStream({
                 <Square className="w-4 h-4 mr-2" />
                     Cancel Stream
             </Button>
+
+            <StatusOverlay />
         </>
     )
 }
