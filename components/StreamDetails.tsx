@@ -50,6 +50,8 @@ import {
 } from "@/utils/formatters";
 import { useGetStreamChain } from "@/hooks/useGetStreamChain";
 import { useToast } from "@/hooks/use-toast";
+import { isFuture, isPast } from 'date-fns';
+import { formatRelativeTime } from "@/utils/formatters"
 
 const LoadingSpinner = () => (
   <div className="items-center justify-center text-center content-center py-12">
@@ -611,14 +613,14 @@ export function StreamDetails() {
                     <p className="text-muted-foreground">Start Date</p>
                     <p className="font-mono text-lg">{formattedData.startTime}</p>
                     <p className="text-xs text-muted-foreground">
-                      {formatDateTime(streamData.startTime, { format: 'relative' })}
+                      {formatRelativeTime(streamData.startTime, true, true)}
                     </p>
                   </div>
                   <div className="p-3 bg-muted/10 rounded-lg">
                     <p className="text-muted-foreground">End Date</p>
                     <p className="font-mono text-lg">{formattedData.endTime}</p>
                     <p className="text-xs text-muted-foreground">
-                      {formatDateTime(streamData.stopTime, { format: 'relative' })}
+                      {formatRelativeTime(streamData.stopTime, false, false)}
                     </p>
                   </div>
                   <div className="p-3 bg-muted/10 rounded-lg">

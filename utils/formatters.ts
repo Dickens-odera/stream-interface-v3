@@ -378,3 +378,53 @@ export function formatCurrency(
     notation: compact ? 'compact' : 'standard'
   }).format(amount);
 }
+
+export const formatRelativeTime = (timestamp: BigNumber, isPastAction: boolean, futureAction: boolean) => {
+  const now = new Date();
+  const targetDate = new Date(timestamp.toNumber() * 1000);
+  const diffInMs = Math.abs(targetDate.getTime() - now.getTime());
+  
+  // If within 1 minute, show "Just now"
+  if (diffInMs < 60 * 1000) {
+    return "Just now";
+  }
+  
+  // Calculate time units
+  const seconds = Math.floor(diffInMs / 1000);
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  const days = Math.floor(hours / 24);
+  const weeks = Math.floor(days / 7);
+  const months = Math.floor(days / 30.44); // Average days in a month
+  const years = Math.floor(days / 365.25); // Account for leap years
+  
+  let timeText = "";
+  
+  // Choose the most appropriate unit
+  if (years > 0) {
+    timeText = `${years} ${years === 1 ? 'year' : 'years'}`;
+  } else if (months > 0) {
+    timeText = `${months} ${months === 1 ? 'month' : 'months'}`;
+  } else if (weeks > 0) {
+    timeText = `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
+  } else if (days > 0) {
+    timeText = `${days} ${days === 1 ? 'day' : 'days'}`;
+  } else if (hours > 0) {
+    timeText = `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+  } else if (minutes > 0) {
+    timeText = `${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+  } else {
+    timeText = `${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
+  }
+  
+  // Determine if it's past or future
+  const isFutureTime = targetDate.getTime() > now.getTime();
+  
+  if (isFutureTime) {
+    const action = futureAction ? "starts" : "ends";
+    return `${action.charAt(0).toUpperCase() + action.slice(1)} in ${timeText}`;
+  } else {
+    const action = isPastAction ? "started" : "ended";
+    return `${action.charAt(0).toUpperCase() + action.slice(1)} ${timeText} ago`;
+  }
+};
