@@ -550,8 +550,8 @@ export function StreamDetails() {
                   ></div>
                 </div>
                 <div className="flex justify-between text-xs text-muted-foreground mt-1">
-                  <span>Started {formatDateTime(streamData.startTime, { format: 'relative' })}</span>
-                  <span>Ends {formatDateTime(streamData.stopTime, { format: 'relative' })}</span>
+                  <span>{formatRelativeTime(streamData.startTime, true, true)}</span>
+                  <span>{formatRelativeTime(streamData.stopTime, false, false)}</span>
                 </div>
               </div>
 
