@@ -21,7 +21,9 @@ import {
   BarChart3,
   Copy,
   Info,
-  Filter
+  Filter,
+  Download,
+  ArrowDownToLine
 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import WithdrawTerminal from "@/components/WithdrawTerminal";
@@ -569,8 +571,8 @@ export function StreamDetails() {
             <Card className="bg-gradient-cosmic border-border/50">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <DollarSign className="w-5 h-5 text-crypto-cyan" />
-                  Available to Withdraw
+                  <ArrowDownToLine className="w-5 h-5 text-crypto-cyan" />
+                  Withdraw
                 </CardTitle>
               </CardHeader>
               <CardContent>

@@ -679,9 +679,6 @@ export default function WithdrawTerminal({
             <span className="bg-gradient-primary bg-clip-text text-transparent">
               Withdraw
             </span>
-            <Badge className="bg-green-500/20 text-green-400 border-green-500/50 ml-auto">
-              LIVE
-            </Badge>
           </CardTitle>
         </CardHeader>
         
