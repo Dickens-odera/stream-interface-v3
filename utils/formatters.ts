@@ -338,12 +338,19 @@ export function formatAddress(
   return `${address.slice(0, startChars)}...${address.slice(-endChars)}`;
 }
 
-/**
- * Format stream status with proper capitalization
- */
 export function formatStreamStatus(status: StreamStatus): string {
-  //return status.charAt(0).toUpperCase() + status.slice(1).toLowerCase();
-  return status.toFixed(1);
+  switch (status) {
+    case StreamStatus.Created:
+      return "Pending Start";
+    case StreamStatus.Streaming:
+      return "Streaming";
+    case StreamStatus.Cancelled:
+      return "Cancelled";
+    case StreamStatus.Ended:
+      return "Completed";
+    default:
+      return "Unknown";
+  }
 }
 
 // Currency formatting utilities

@@ -81,6 +81,8 @@ const SINGLE_STREAM_QUERY: string = `
   recipient
   ratePerSecond
   timestamp
+  startTime
+  stopTime
   txs {
     id
     txhash
@@ -93,6 +95,13 @@ const SINGLE_STREAM_QUERY: string = `
     decimals
     name
     symbol
+  }
+  cancellation{
+    id
+    recipientBalance
+    senderBalance
+    timestamp
+    txhash
   }
 `
 

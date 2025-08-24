@@ -242,6 +242,7 @@ export function StreamDetails() {
       startTime: formatDateTime(streamData.startTime, { format: 'full' }),
       endTime: formatDateTime(streamData.stopTime, { format: 'full' }),
       timeRemaining: formatTimeRemaining(streamData.stopTime),
+      timeUntilStart: formatTimeRemaining(streamData.startTime),
       duration: formatDuration(streamData.startTime.toNumber(), streamData.stopTime.toNumber()),
       percentage: formatPercentage(balances.percentageStreamed),
       senderAddress: formatAddress(streamData.sender, { startChars: 8, endChars: 6 }),
@@ -315,9 +316,11 @@ export function StreamDetails() {
   }, [streamData, streamInfoFromSubgraph]);
 
   const streamStatus = useMemo(() => {
-    return streamInfoFromSubgraph ? getStreamStatus(streamInfoFromSubgraph) : StreamStatus.Created;
+    if (!streamInfoFromSubgraph) return StreamStatus.Created;
+    return getStreamStatus(streamInfoFromSubgraph)
   }, [streamInfoFromSubgraph]);
 
+  const isStreamCreated = streamStatus === StreamStatus.Created;
   const isStreamActive = streamStatus === StreamStatus.Streaming;
   const isStreamCompleted = streamStatus === StreamStatus.Ended;
   const isStreamCancelled = streamStatus === StreamStatus.Cancelled;
@@ -350,6 +353,7 @@ export function StreamDetails() {
               {streamInfoFromSubgraph.token.symbol} Stream
             </h1>
             <Badge className={`${
+              isStreamCreated ? "bg-yellow-500/20 text-yellow-400 border-yellow-500/50" :
               isStreamActive ? "bg-green-500/20 text-green-400 border-green-500/50" :
               isStreamCompleted ? "bg-blue-500/20 text-blue-400 border-blue-500/50" :
               isStreamCancelled ? "bg-red-500/20 text-red-400 border-red-500/50" :
@@ -374,11 +378,15 @@ export function StreamDetails() {
             </span>
           </p>
         </div>
+
         <div className="flex items-center gap-2">
           {isUserSender && (
-            <Button variant="destructive" disabled={!isStreamActive}>
+            <Button 
+              variant="destructive" 
+              disabled={isStreamCompleted || isStreamCancelled}
+            >
               <Square className="w-4 h-4 mr-2" />
-              Cancel Stream
+                Cancel Stream
             </Button>
           )}
         </div>
@@ -444,18 +452,29 @@ export function StreamDetails() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">
-                  {isStreamCompleted ? "Completed" : isStreamCancelled ? "Cancelled" : "Time Remaining"}
+                  {isStreamCompleted ? "Completed" : 
+                  isStreamCancelled ? "Cancelled" : 
+                  isStreamCreated ? "Starts In" : 
+                  "Time Remaining"}
                 </p>
                 <p className="text-2xl font-bold">
-                  {isStreamCompleted ? "✅ Done" : isStreamCancelled ? "❌ Cancelled" : formattedData.timeRemaining}
+                  {isStreamCompleted ? "✅ Done" : 
+                  isStreamCancelled ? "❌ Cancelled" : 
+                  isStreamCreated ? formattedData.timeUntilStart : 
+                  formattedData.timeRemaining}
                 </p>
-                {isStreamActive && (
+                {(isStreamActive || isStreamCreated) && (
                   <p className="text-sm text-muted-foreground">
                     Duration: {formattedData.duration}
                   </p>
                 )}
               </div>
-              <Clock className="w-8 h-8 text-green-400" />
+              <Clock className={`w-8 h-8 ${
+                isStreamCompleted ? "text-blue-400" :
+                isStreamCancelled ? "text-red-400" :
+                isStreamCreated ? "text-yellow-400" :
+                "text-green-400"
+              }`} />
             </div>
           </CardContent>
         </Card>

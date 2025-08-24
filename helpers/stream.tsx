@@ -225,7 +225,7 @@ export type OnchainStreamInfoData = {
 
 export function getStreamStatus(stream: Stream): StreamStatus {
   const { cancellation, startTime, stopTime } = stream;
-  if (cancellation !== null) {
+  if (cancellation && cancellation.timestamp) {
     return StreamStatus.Cancelled;
   }
   if (isFuture(new Date(startTime * 1000))) {
@@ -235,5 +235,5 @@ export function getStreamStatus(stream: Stream): StreamStatus {
     return StreamStatus.Ended;
   }
   return StreamStatus.Streaming;
-  }
+}
   
