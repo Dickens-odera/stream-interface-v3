@@ -378,82 +378,40 @@ export function StreamDetails() {
         >
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        {/* <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-              {streamInfoFromSubgraph.token.symbol} Stream
-            </h1>
-            <Badge className={`${
-              isStreamCreated ? "bg-yellow-500/20 text-yellow-400 border-yellow-500/50" :
-              isStreamActive ? "bg-green-500/20 text-green-400 border-green-500/50" :
-              isStreamCompleted ? "bg-blue-500/20 text-blue-400 border-blue-500/50" :
-              isStreamCancelled ? "bg-red-500/20 text-red-400 border-red-500/50" :
-              "bg-yellow-500/20 text-yellow-400 border-yellow-500/50"
-            }`}>
-              {formatStreamStatus(streamStatus)}
-            </Badge>
-          </div>
-          <p className="text-muted-foreground mt-1">
-            <span className="flex flex-row justify-start items-center gap-2">
-              Chain: 
-              {chain?.logoUri && (
-                <Image 
-                  src={chain.logoUri} 
-                  alt="chainlogo" 
-                  width={20} 
-                  height={20} 
-                  className="rounded-full" 
-                />
-              )}
-              {chain?.name}
-            </span>
-          </p>
-        </div> */}
 
         <div className="flex-1">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-3">
                 <div className="flex flex-row items-center gap-2 justify-center">
-                  {/* <div className="w-8 h-8 rounded-full bg-gradient-to-r from-crypto-cyan to-crypto-orange flex items-center justify-center text-white font-bold text-sm">
-                    {streamInfoFromSubgraph.token.symbol.charAt(0)}
-                  </div> */}
-                  {/* {chain?.logoUri && (
-                    <Image 
-                      src={chain.logoUri} 
-                      alt={`${chain.name} logo`}
-                      width={25} 
-                      height={25} 
-                      className="rounded-full" 
-                    />
-                  )} */}
+
                   <div className="relative">
-                                <Image 
-                                  src={tokenImageSrc}
-                                  width={36} 
-                                  height={36} 
-                                  alt={`${streamInfoFromSubgraph?.token?.symbol} logo`} 
-                                  className="w-9 h-9 rounded-full ring-2 ring-white shadow-sm"
-                                  onError={(e) => {
-                                    const target = e.target as HTMLImageElement;
-                                    target.src = '/default-token.png';
-                                  }}
-                                />
-                                {/* Chain indicator */}
-                                <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full p-0.5 shadow-sm">
-                                  <Image 
-                                    src={chainImageSrc}
-                                    width={16} 
-                                    height={16} 
-                                    alt={getChainName()} 
-                                    className="w-full h-full rounded-full"
-                                    onError={(e) => {
-                                      const target = e.target as HTMLImageElement;
-                                      target.src = '/default-chain.png';
-                                    }}
-                                  />
-                                </div>
-                              </div>
+                      <Image 
+                          src={tokenImageSrc}
+                          width={36} 
+                          height={36} 
+                          alt={`${streamInfoFromSubgraph?.token?.symbol} logo`} 
+                          className="w-9 h-9 rounded-full ring-2 ring-white shadow-sm"
+                          onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                              target.src = '/default-token.png';
+                        }}
+                      />
+                      {/* Chain indicator */}
+                      <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full p-0.5 shadow-sm">
+                          <Image 
+                            src={chainImageSrc}
+                            width={16} 
+                            height={16} 
+                            alt={getChainName()} 
+                            className="w-full h-full rounded-full"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.src = '/default-chain.png';
+                            }}
+                        />
+                        </div>
+                    </div>
                   <div>
                     <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
                       Stream
