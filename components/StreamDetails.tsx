@@ -388,7 +388,13 @@ export function StreamDetails() {
 
         <div className="flex items-center gap-2">
           {isUserSender && (
-            <CancelStream disabled={isStreamCompleted || isStreamCancelled} />
+            <CancelStream 
+              disabled={isStreamCompleted || isStreamCancelled} 
+              chain={chain}
+              streamId={parseInt(streamId)}
+              streamContractAbi={activeStreamContractAbi}
+              streamContractAddress={activeStreamContract}
+            />
           )}
         </div>
       </div>

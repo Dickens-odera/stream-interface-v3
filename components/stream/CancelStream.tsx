@@ -47,7 +47,6 @@ export function CancelStream({
     
     const overlayRef = useRef<HTMLDivElement>(null);
     
-
     const parseWagmiError = (error: any): string => {
         if (!error) return 'An unexpected error occurred';
 
@@ -498,7 +497,7 @@ export function CancelStream({
         <>
             <Button 
                 variant="destructive" 
-                disabled={disabled}
+                disabled={disabled || isProcessing || cancelStreamTxPending || cancelStreamWaitIsLoading }
                 onClick={connectedChainId != chain?.id  as number ? openChainModal : handleCancelStreamTx}
             >
                 {isProcessing || cancelStreamTxPending || cancelStreamWaitIsLoading ? (
