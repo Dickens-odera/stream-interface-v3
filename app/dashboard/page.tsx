@@ -6,7 +6,10 @@ import {
   DollarSign, 
   Activity, 
   TrendingUp, 
-  ArrowUpToLine
+  ArrowUpToLine,
+  AlertTriangle,
+  RefreshCw,
+  Wifi
  } from "lucide-react";
 import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
@@ -24,6 +27,8 @@ import { useCombinedStreamsWithPrices } from "@/hooks/useCombinedStreamsWithPric
 import { useEffect, useState } from "react";
 import {formatUsdValue} from "@/lib/utils"
 import { DashboardShimmerLoader } from "@/components/stream/DashboardShimmerLoader";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 
 export default function DashboardHome() {
   const {address: userAddress} = useAccount()
@@ -86,7 +91,6 @@ export default function DashboardHome() {
   const shouldShowMainLoader = !hasAnyData && (isLoading || incomingStreamLoading);
   const shouldShowError = !hasAnyData && (isError && incomingStreamError);
 
-  // Enhanced hook with USD values
   const { 
     combinedStreams, 
     stats, 
@@ -103,7 +107,6 @@ export default function DashboardHome() {
     userAddress as string
   );
 
-  // Track loading notifications
   useEffect(() => {
     const notifications = [];
     if (isLoading) notifications.push("Loading outgoing streams...");
@@ -112,7 +115,6 @@ export default function DashboardHome() {
     setLoadingNotifications(notifications);
   }, [isLoading, incomingStreamLoading, isPricesLoading]);
 
-  // Show main loader only when no data is available
   if (shouldShowMainLoader) {
       return(
         <DashboardShimmerLoader 
@@ -124,33 +126,70 @@ export default function DashboardHome() {
 
   }
 
-  // Show error only when no data is available and both queries failed
   if (shouldShowError) {
-    return (
-      <div className="space-y-8">
-        <div className="space-y-2">
-          <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-            Welcome to Your Dashboard
-          </h1>
-          <p className="text-muted-foreground">
-            Monitor your token streams, portfolio, and create new streams across multiple chains.
-          </p>
+      return (
+        <div className="space-y-8">
+          <div className="space-y-2">
+            <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+              Welcome to Your Dashboard
+            </h1>
+            <p className="text-muted-foreground">
+              Monitor your token streams, portfolio, and create new streams across multiple chains.
+            </p>
+          </div>
+
+          {/* Modern Error UI */}
+          <div className="flex items-center justify-center py-12">
+            <Card className="max-w-lg w-full bg-gradient-cosmic border bg-red-500/10 border-red-500/20">
+              <CardContent className="p-8 text-center space-y-6">
+                {/* Error Icon */}
+                <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-500/10 border-red-500/20 border-2">
+                  <AlertTriangle className="w-8 h-8 text-red-400" />
+                </div>
+
+                {/* Error Message */}
+                <div className="space-y-2">
+                  <h2 className="text-xl font-semibold text-red-400">
+                    Failed to Load Stream Data
+                  </h2>
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    We encountered an error while loading your streams. Please try again or refresh the page.
+                  </p>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex flex-col sm:flex-row gap-3 pt-4">
+                  <Button 
+                    onClick={() => {
+                      queryClient.invalidateQueries({ queryKey: ['outgoingStreams'] });
+                      queryClient.invalidateQueries({ queryKey: ['incomingStreamsData'] });
+                    }}
+                    className="flex-1 bg-gradient-primary hover:opacity-90 text-white font-medium transition-all duration-300 hover:shadow-glow"
+                  >
+                    <RefreshCw className="w-4 h-4 mr-2" />
+                    Try Again
+                  </Button>
+                  <Button 
+                    variant="outline"
+                    onClick={() => window.location.reload()}
+                    className="flex-1 bg-muted/20 hover:bg-muted/30 backdrop-blur-sm border-border/50 transition-all duration-300"
+                  >
+                    <Wifi className="w-4 h-4 mr-2" />
+                    Refresh Page
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Subtle Background Effect */}
+          <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+            <div className="absolute top-1/4 left-1/4 w-32 h-32 bg-red-500/5 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute bottom-1/4 right-1/4 w-40 h-40 bg-red-500/3 rounded-full blur-3xl animate-pulse delay-1000"></div>
+          </div>
         </div>
-        <div className="text-center py-12">
-          <p className="text-red-500 text-lg">Failed to load stream data</p>
-          <button 
-            onClick={() => {
-              queryClient.invalidateQueries({ queryKey: ['outgoingStreams'] });
-              queryClient.invalidateQueries({ queryKey: ['incomingStreamsData'] });
-            }}
-            className="mt-4 px-4 py-2 bg-gradient-primary text-white rounded-lg hover:opacity-90 transition-all"
-          >
-            Retry
-          </button>
-        </div>
-      </div>
-    );
-  }
+      );
+    }
 
   return (
     <div className="space-y-8">
@@ -241,7 +280,6 @@ export default function DashboardHome() {
             </div>
           </div>
           
-          {/* Show StreamList with enhanced data including USD values */}
           <StreamList 
             streams={combinedStreams} 
             title="All Streams"
