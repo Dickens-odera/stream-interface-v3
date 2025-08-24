@@ -28,8 +28,8 @@ export const config = getDefaultConfig({
   projectId: projectId as string,
   chains: [
     linea,
-    base,
-    arbitrum,
+    //base,
+    //arbitrum,
     bsc,
     celo,
     polygon,
