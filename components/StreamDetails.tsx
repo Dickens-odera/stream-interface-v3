@@ -450,52 +450,7 @@ export function StreamDetails() {
                   {formatStreamStatus(streamStatus)}
                 </Badge>
               </div>
-              
-              <div className="flex items-center gap-4 text-sm">
-                {/* <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/20 rounded-full border border-border/50">
-                  {chain?.logoUri && (
-                    <Image 
-                      src={chain.logoUri} 
-                      alt={`${chain.name} logo`}
-                      width={16} 
-                      height={16} 
-                      className="rounded-full" 
-                    />
-                  )}
-                  <span className="text-muted-foreground font-medium">
-                    {chain?.name}
-                  </span>
-                </div> */}
-                
-                {/* <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/20 rounded-full border border-border/50">
-                  <Activity className="w-3 h-3 text-crypto-cyan" />
-                  <span className="text-muted-foreground font-medium">
-                    {formattedData.streamRate}
-                  </span>
-                </div> */}
-              </div>
             </div>
-
-            {/* Quick stats - visible on larger screens */}
-            {/* <div className="hidden lg:flex items-center gap-4">
-              <div className="text-right">
-                <p className="text-xs text-muted-foreground uppercase tracking-wide">
-                  Total Value
-                </p>
-                <p className="text-lg font-bold text-foreground">
-                  {formattedData.totalAmount}
-                </p>
-              </div>
-              <div className="w-px h-12 bg-border/50" />
-              <div className="text-right">
-                <p className="text-xs text-muted-foreground uppercase tracking-wide">
-                  Progress
-                </p>
-                <p className="text-lg font-bold text-crypto-cyan">
-                  {formattedData.percentage}
-                </p>
-              </div>
-            </div> */}
           </div>
         </div>
 
