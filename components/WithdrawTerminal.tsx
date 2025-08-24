@@ -259,7 +259,7 @@ export default function WithdrawTerminal({
             iconClass: "w-12 h-12 text-emerald-400 drop-shadow-lg",
             iconBg: "bg-gradient-to-br from-emerald-400/30 via-emerald-400/20 to-emerald-400/10 border-emerald-400/40",
             title: "Withdrawal Successful!",
-            subtitle: `${withdrawAmount} ${tokenSymbol} Withdrawn`,
+            subtitle: `${tokenSymbol} Withdrawal from Stream #${streamId} complete`,
             description: "Your withdrawal has been completed successfully. The tokens have been transferred to your wallet and should appear shortly.",
             showClose: true,
             showRetry: false,
