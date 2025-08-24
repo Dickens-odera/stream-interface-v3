@@ -53,15 +53,10 @@ import { isFuture, isPast } from 'date-fns';
 import { formatRelativeTime } from "@/utils/formatters"
 import { 
   useChainId, 
-  useReadContract, 
-  useWriteContract, 
-  useWaitForTransactionReceipt,
   useAccount,
-  useEnsAddress,
-  useEnsName,
-  type BaseError
 } from "wagmi";
 import {BaseError as WagmiError} from "wagmi";
+import { CancelStream } from "./stream/CancelStream";
 
 const LoadingSpinner = () => (
   <div className="items-center justify-center text-center content-center py-12">
@@ -393,13 +388,7 @@ export function StreamDetails() {
 
         <div className="flex items-center gap-2">
           {isUserSender && (
-            <Button 
-              variant="destructive" 
-              disabled={isStreamCompleted || isStreamCancelled}
-            >
-              <Square className="w-4 h-4 mr-2" />
-                Cancel Stream
-            </Button>
+            <CancelStream disabled={isStreamCompleted || isStreamCancelled} />
           )}
         </div>
       </div>
