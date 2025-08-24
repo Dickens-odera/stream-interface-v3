@@ -60,6 +60,7 @@ import { isAddress, parseUnits } from "ethers";
 import { BigNumber } from "@ethersproject/bignumber";
 import { getTokens, TokenItem } from "@/helpers/tokens";
 import { useChainModal } from "@rainbow-me/rainbowkit";
+import { StreamStatus } from "@/helpers/stream";
 
 interface WithdrawTerminalProps {
   tokenSymbol: string;
@@ -73,6 +74,7 @@ interface WithdrawTerminalProps {
   streamId?: number;
   sender?: string;
   recipient?: string;
+  streamStatus: StreamStatus
 }
 
 type OverlayType = 'withdraw-pending' | 'withdraw-success' | 'withdraw-error' | null;
@@ -150,7 +152,8 @@ export default function WithdrawTerminal({
   streamContractAbi,
   streamId,
   sender,
-  recipient
+  recipient,
+  streamStatus
 }: WithdrawTerminalProps) {
   const [withdrawAmount, setWithdrawAmount] = useState("0");
   const [sliderValue, setSliderValue] = useState([0]);
@@ -662,8 +665,15 @@ export default function WithdrawTerminal({
                 Status
               </div>
               <div className="flex items-center justify-center gap-1">
-                <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-                <span className="font-mono text-sm text-green-400">ACTIVE</span>
+                  <Badge className={`${
+                    streamStatus == StreamStatus.Created ? "bg-yellow-500/20 text-yellow-400 border-yellow-500/50" :
+                    streamStatus == StreamStatus.Streaming ? "bg-green-500/20 text-green-400 border-green-500/50" :
+                    streamStatus == StreamStatus.Ended ? "bg-blue-500/20 text-blue-400 border-blue-500/50" :
+                    streamStatus == StreamStatus.Cancelled ? "bg-red-500/20 text-red-400 border-red-500/50" :
+                              "bg-yellow-500/20 text-yellow-400 border-yellow-500/50"
+                    }`}>
+                    {formatStreamStatus(streamStatus)}
+                  </Badge>         
               </div>
             </div>
           </div>

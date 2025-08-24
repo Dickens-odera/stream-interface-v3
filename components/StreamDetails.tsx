@@ -31,7 +31,6 @@ import { Contract, ContractInterface } from "@ethersproject/contracts";
 import { Zero } from "@ethersproject/constants";
 import useGetSingleStreamDataFromSubgraph from "@/hooks/stream/useGetSingleStreamData"
 import { BigNumber } from "@ethersproject/bignumber";
-import { useAccount, useChainId } from "wagmi";
 import {StreamInfoData, OnchainStreamInfoData, getStreamStatus} from "@/helpers/stream"
 import type { Stream } from "@/helpers/stream";
 import { StreamStatus } from "@/helpers/stream"
@@ -52,6 +51,17 @@ import { useGetStreamChain } from "@/hooks/useGetStreamChain";
 import { useToast } from "@/hooks/use-toast";
 import { isFuture, isPast } from 'date-fns';
 import { formatRelativeTime } from "@/utils/formatters"
+import { 
+  useChainId, 
+  useReadContract, 
+  useWriteContract, 
+  useWaitForTransactionReceipt,
+  useAccount,
+  useEnsAddress,
+  useEnsName,
+  type BaseError
+} from "wagmi";
+import {BaseError as WagmiError} from "wagmi";
 
 const LoadingSpinner = () => (
   <div className="items-center justify-center text-center content-center py-12">
@@ -522,6 +532,7 @@ export function StreamDetails() {
                     streamContractAbi={activeStreamContractAbi as string}
                     streamContractAddress={activeStreamContract as string}
                     streamId={parseInt(streamId)}
+                    streamStatus={streamStatus}
                   />
                 </div>
               </CardContent>
