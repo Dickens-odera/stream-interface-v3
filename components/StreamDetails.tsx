@@ -57,6 +57,7 @@ import {
 } from "wagmi";
 import {BaseError as WagmiError} from "wagmi";
 import { CancelStream } from "./stream/CancelStream";
+import { StreamDetailsShimmer } from "@/components/stream/StreamDetailsShimmer"
 
 const LoadingSpinner = () => (
   <div className="items-center justify-center text-center content-center py-12">
@@ -339,7 +340,7 @@ export function StreamDetails() {
   }
 
   if (isLoading || !formattedData || !streamInfoFromSubgraph || !streamData) {
-    return <LoadingSpinner />;
+    return <StreamDetailsShimmer />
   }
 
   return (
