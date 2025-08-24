@@ -17,6 +17,7 @@ import {BaseError as WagmiError} from "wagmi";
 import { useToast } from "@/hooks/use-toast";
 import { ChainProps } from "@/lib/constants/chains"
 import Link from "next/link"
+import { useChainModal } from "@rainbow-me/rainbowkit";
 
 type OverlayType = 'cancellation-pending' | 'cancellation-success' | 'cancellation-error' | null;
 interface CancelStreamProps{
@@ -41,6 +42,9 @@ export function CancelStream({
     const [overlayMessage, setOverlayMessage] = useState<string>('');
 
     const { toast } = useToast();
+    const {openChainModal, chainModalOpen} = useChainModal()
+    const connectedChainId = useChainId()
+    
     const overlayRef = useRef<HTMLDivElement>(null);
     
 
@@ -113,7 +117,7 @@ export function CancelStream({
         }
     };
 
-      const StatusOverlay: React.FC = () => {
+    const StatusOverlay: React.FC = () => {
         if (!overlayType) return null;
     
         const getOverlayConfig = () => {
@@ -166,12 +170,12 @@ export function CancelStream({
                 default:
                 return null;
             }
-            };
+    };
     
-        const config = getOverlayConfig();
-        if (!config) return null;
+    const config = getOverlayConfig();
+    if (!config) return null;
     
-        const { 
+    const { 
           icon: Icon, 
           iconClass, 
           iconBg, 
@@ -184,9 +188,9 @@ export function CancelStream({
           bgGradient,
           pulseColor,
           showAnimation
-        } = config;
+    } = config;
     
-        return (
+    return (
           <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-md z-50 p-4">
             <div 
               ref={overlayRef}
@@ -495,10 +499,26 @@ export function CancelStream({
             <Button 
                 variant="destructive" 
                 disabled={disabled}
-                onClick={handleCancelStreamTx}
+                onClick={connectedChainId != chain?.id  as number ? openChainModal : handleCancelStreamTx}
             >
-                <Square className="w-4 h-4 mr-2" />
-                    Cancel Stream
+                {isProcessing || cancelStreamTxPending || cancelStreamWaitIsLoading ? (
+                    <div className="flex items-center gap-2">
+                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
+                        Processing cancellation...
+                    </div>
+                    ):(
+                        <>
+                            {
+                                connectedChainId != chain?.id as number ? `Switch to ${chain?.name as string}` : (
+                                <>
+                                    <Square className="w-4 h-4 mr-2" />
+                                    Cancel Stream
+                                </>
+                                )
+                            }
+                        </>
+                    )
+                }
             </Button>
 
             <StatusOverlay />
