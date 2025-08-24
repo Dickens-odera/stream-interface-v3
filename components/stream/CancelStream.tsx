@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useMemo, useCallback, useRef } from "react"
+import { useEffect, useState, useMemo, useCallback, useRef } from "react"
 import { Button } from "@/components/ui/button";
-import { Square, ArrowDownToLine, CheckCircle, AlertTriangle, Loader2, RefreshCw, X, ExternalLink  } from "lucide-react"
+import { Square, ArrowDownToLine, CheckCircle, AlertTriangle, Loader2, RefreshCw, X, ExternalLink, Copy, ArrowLeft  } from "lucide-react"
 import { 
   useChainId, 
   useReadContract, 
@@ -18,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ChainProps } from "@/lib/constants/chains"
 import Link from "next/link"
 import { useChainModal } from "@rainbow-me/rainbowkit";
+import { useRouter } from "next/navigation"
 
 type OverlayType = 'cancellation-pending' | 'cancellation-success' | 'cancellation-error' | null;
 interface CancelStreamProps{
@@ -41,12 +42,32 @@ export function CancelStream({
     const [overlayTxHash, setOverlayTxHash] = useState<string>('');
     const [overlayMessage, setOverlayMessage] = useState<string>('');
 
+    const router = useRouter();
     const { toast } = useToast();
     const {openChainModal, chainModalOpen} = useChainModal()
     const connectedChainId = useChainId()
     
     const overlayRef = useRef<HTMLDivElement>(null);
-    
+    const [redirectCountdown, setRedirectCountdown] = useState(0);
+    const countdownRef = useRef<NodeJS.Timeout | null>(null);
+
+    const copyToClipboard = useCallback(async (text: string, type: string) => {
+        try {
+        await navigator.clipboard.writeText(text);
+        toast({
+            title: "Copied",
+            description: `${type} copied successfully!`,
+            variant: "default"
+        });
+        } catch (err) {
+        toast({
+            title: "Error",
+            description: `Failed to copy ${type}!`,
+            variant: "destructive"
+        });
+        }
+    }, [toast]);
+
     const parseWagmiError = (error: any): string => {
         if (!error) return 'An unexpected error occurred';
 
@@ -144,7 +165,7 @@ export function CancelStream({
                     title: "Cancellation Successful!",
                     subtitle: `Stream #${streamId} Cancelled`,
                     description: "Your cancellation has been completed successfully.",
-                    showClose: true,
+                    showClose: false,
                     showRetry: false,
                     primaryColor: "emerald-400",
                     bgGradient: "from-emerald-400/20 via-emerald-400/10 to-transparent",
@@ -157,7 +178,7 @@ export function CancelStream({
                     iconClass: "w-12 h-12 text-red-400 drop-shadow-lg",
                     iconBg: "bg-gradient-to-br from-red-400/30 via-red-400/20 to-red-400/10 border-red-400/40",
                     title: "Cancellation Failed",
-                    subtitle: "Unable to Process Cancellation",
+                    subtitle: "Unable to Process Stream Cancellation",
                     description: overlayMessage || 'The cancellation transaction failed. Please check back later and try again.',
                     showClose: true,
                     showRetry: true,
@@ -271,27 +292,70 @@ export function CancelStream({
     
               {/* Transaction Hash Display */}
               {overlayTxHash && (
+                // <div className="relative z-10">
+                //   <div className="p-6 bg-gradient-to-br from-muted/20 via-muted/10 to-transparent rounded-2xl border border-border/20 backdrop-blur-sm">
+                //     <div className="flex items-center justify-center gap-3 mb-4">
+                //       <div className={`w-3 h-3 rounded-full animate-pulse bg-${pulseColor}`} />
+                //       <p className="text-sm text-muted-foreground font-medium">Transaction Hash</p>
+                //     </div>
+                //     <div className="relative group">
+                //       <p className="text-xs font-mono text-center break-all bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 p-4 rounded-lg border border-border/10">
+                //         <span className={`text-${pulseColor}`}></span>
+                //       </p>
+                //       <Button className="">
+                //         <Link href={`${chain?.blockExplorerUrl}/tx/${overlayTxHash}`} target="_blank" className="flex flex-row items-center justify-center gap-2">
+                //            <p className="text-xs font-mono text-center break-all bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 p-4 rounded-lg border border-border/10">
+                //                 <span className={`text-${pulseColor}`}>View Transaction</span>
+                //             </p>
+                //             <ExternalLink />
+                //         </Link>
+                //       </Button>
+                //       <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+                //     </div>
+                //   </div>
+                // </div>
                 <div className="relative z-10">
-                  <div className="p-6 bg-gradient-to-br from-muted/20 via-muted/10 to-transparent rounded-2xl border border-border/20 backdrop-blur-sm">
-                    <div className="flex items-center justify-center gap-3 mb-4">
-                      <div className={`w-3 h-3 rounded-full animate-pulse bg-${pulseColor}`} />
-                      <p className="text-sm text-muted-foreground font-medium">Transaction Hash</p>
+                    <div className="p-6 bg-gradient-to-br from-muted/20 via-muted/10 to-transparent rounded-2xl border border-border/20 backdrop-blur-sm">
+                        <div className="flex items-center justify-center gap-3 mb-4">
+                            <div className={`w-3 h-3 rounded-full animate-pulse bg-emerald-400`} />
+                            <p className="text-sm text-muted-foreground font-medium">Transaction Hash</p>
+                        </div>
+                        
+                        {/* Transaction Hash with Copy Button */}
+                        <div className="relative group mb-4">
+                            <div className="flex items-center gap-2 p-3 bg-muted/20 rounded-lg border border-border/10">
+                                <p className="text-xs font-mono flex-1 break-all text-center">
+                                    {overlayTxHash}
+                                </p>
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => copyToClipboard(overlayTxHash, "transaction hash")}
+                                    className="p-2 h-auto hover:bg-muted/30"
+                                >
+                                    <Copy className="w-3 h-3" />
+                                </Button>
+                            </div>
+                        </div>
+                        
+                        {/* View on Block Explorer Button */}
+                        {chain?.blockExplorerUrl && (
+                            <Button 
+                                variant="outline" 
+                                className="w-full bg-muted/10 border-border/30 hover:bg-muted/20"
+                            >
+                                <Link 
+                                    href={`${chain.blockExplorerUrl}/tx/${overlayTxHash}`} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    className="flex items-center justify-center gap-2 w-full"
+                                >
+                                    <ExternalLink className="w-4 h-4" />
+                                        View on {chain?.name} Explorer
+                                </Link>
+                            </Button>
+                        )}
                     </div>
-                    <div className="relative group">
-                      <p className="text-xs font-mono text-center break-all bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 p-4 rounded-lg border border-border/10">
-                        <span className={`text-${pulseColor}`}></span>
-                      </p>
-                      <Button className="">
-                        <Link href={`${chain?.blockExplorerUrl}/tx/${overlayTxHash}`} target="_blank" className="flex flex-row items-center justify-center gap-2">
-                           <p className="text-xs font-mono text-center break-all bg-gradient-to-r from-muted/30 via-muted/20 to-muted/30 p-4 rounded-lg border border-border/10">
-                                <span className={`text-${pulseColor}`}>View Transaction</span>
-                            </p>
-                            <ExternalLink />
-                        </Link>
-                      </Button>
-                      <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-                    </div>
-                  </div>
                 </div>
               )}
     
@@ -360,7 +424,7 @@ export function CancelStream({
               )}
     
               {/* Action Buttons with Enhanced Styling */}
-              {(showClose || showRetry) && (
+              {/* {(showClose || showRetry) && (
                 <div className="flex gap-4 pt-2 relative z-10">
                   {showRetry && (
                     <Button
@@ -385,7 +449,76 @@ export function CancelStream({
                     </Button>
                   )}
                 </div>
-              )}
+              )} */}
+
+              {overlayType === 'cancellation-success' && (
+                    <div className="space-y-4 relative z-10">
+                        {/* Countdown Display */}
+                        <div className="text-center p-4 bg-gradient-to-r from-muted/10 via-muted/5 to-muted/10 rounded-xl border border-border/20">
+                            <p className="text-sm text-muted-foreground mb-2">
+                                Auto-redirecting to dashboard in
+                            </p>
+                            <div className="flex items-center justify-center gap-2">
+                                <div className="w-8 h-8 rounded-full bg-gradient-primary flex items-center justify-center">
+                                    <span className="text-white font-bold">{redirectCountdown}</span>
+                                </div>
+                                <span className="text-muted-foreground">seconds</span>
+                            </div>
+                        </div>
+                        
+                        {/* Action Buttons */}
+                        <div className="flex gap-4">
+                            <Button
+                                onClick={() => {
+                                    if (countdownRef.current) {
+                                        clearInterval(countdownRef.current);
+                                    }
+                                    router.push('/dashboard');
+                                }}
+                                className="flex-1 bg-gradient-primary hover:opacity-90 text-white shadow-xl hover:shadow-2xl transition-all duration-300"
+                            >
+                                <ArrowLeft className="w-4 h-4 mr-2" />
+                                Go to Dashboard Now
+                            </Button>
+                            
+                            <Button
+                                onClick={() => {
+                                    if (countdownRef.current) {
+                                        clearInterval(countdownRef.current);
+                                        setRedirectCountdown(0);
+                                    }
+                                }}
+                                variant="outline"
+                                className="px-6 bg-muted/10 border-border/30 hover:bg-muted/20"
+                            >
+                                Cancel Auto-redirect
+                            </Button>
+                        </div>
+                    </div>
+                )}
+
+                {overlayType === 'cancellation-error' && (
+                    <div className="flex gap-4 pt-2 relative z-10">
+                        <Button
+                            onClick={() => {
+                                closeOverlay();
+                                handleCancelStreamTx();
+                            }}
+                            className="flex-1 bg-gradient-primary hover:opacity-90 text-white shadow-xl hover:shadow-2xl transition-all duration-300 py-6 rounded-xl border border-primary/20"
+                        >
+                            <RefreshCw className="w-5 h-5 mr-3" />
+                            Try Again
+                        </Button>
+                        
+                        <Button
+                            onClick={closeOverlay}
+                            variant="outline"
+                            className="flex-1 bg-muted/10 border-border/30 hover:bg-muted/20 transition-all duration-300 py-6 rounded-xl backdrop-blur-sm hover:border-primary/30"
+                        >
+                            Close
+                        </Button>
+                    </div>
+                )}
     
               {/* Floating Particles for Success States */}
               {overlayType?.includes('success') && (
@@ -465,6 +598,7 @@ export function CancelStream({
     const handleCancelStreamTx = async() =>{
         try{
             setIsProcessing(true);
+            setOverlayType('cancellation-pending');
 
             await submitCancelStreamTxAsync({
                 address: streamContractAddress as `0x${string}`,
@@ -478,8 +612,23 @@ export function CancelStream({
                 // Wait for transaction confirmation
                 const receipt = await response;
                 if (receipt) {
-                setOverlayType('cancellation-success');
-                }
+                    setOverlayType('cancellation-success');
+
+                    let countdown = 10;
+                    setRedirectCountdown(countdown);
+
+                    countdownRef.current = setInterval(() => {
+                        countdown -= 1;
+                        setRedirectCountdown(countdown);
+                        
+                        if (countdown <= 0) {
+                            if (countdownRef.current) {
+                                clearInterval(countdownRef.current);
+                            }
+                            router.push('/dashboard');
+                        }
+                    }, 1000);
+            }
             }).catch((error: any) => {
                 const userFriendlyError = parseWagmiError(error);
                 setOverlayMessage(userFriendlyError);
@@ -492,6 +641,15 @@ export function CancelStream({
             setIsProcessing(false);
         }
     }
+    
+    // Cleanup countdown on unmount:
+    useEffect(() => {
+        return () => {
+            if (countdownRef.current) {
+                clearInterval(countdownRef.current);
+            }
+        };
+    }, []);
 
     return (
         <>
