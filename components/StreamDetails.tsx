@@ -58,6 +58,8 @@ import {
 import {BaseError as WagmiError} from "wagmi";
 import { CancelStream } from "./stream/CancelStream";
 import { StreamDetailsShimmer } from "@/components/stream/StreamDetailsShimmer"
+import { getTokenInfo } from "@/helpers/tokens";
+import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
 
 const LoadingSpinner = () => (
   <div className="items-center justify-center text-center content-center py-12">
@@ -136,6 +138,27 @@ export function StreamDetails() {
   );
   
   const chain = useGetStreamChain(chainId ? parseInt(chainId) : 0);
+
+  const getChainName = useCallback((): string => {
+      return SUPPORTED_CHAINS.find((chain) => chain.id === parseInt(chainId as string))?.name ?? 'Unknown Chain';
+  }, [chainId]);
+
+  const getChainLogo = useCallback((): string => {
+    return SUPPORTED_CHAINS.find((chain) => chain.id === parseInt(chainId as string))?.logoUri ?? '';
+  }, [chainId]);
+
+  const tokenImageSrc = useMemo(() => {
+      try {
+        return getTokenInfo(streamData?.tokenAddress, parseInt(chainId as string)) as string;
+    } catch {
+        return '/default-token.png'; 
+    }
+  }, [streamData, chainId]);
+
+  const chainImageSrc = useMemo(() => {
+    const src = getChainLogo();
+    return src || '/default-chain.png'; 
+  }, [getChainLogo]);
 
   const calculateStreamedPercentage = useCallback((
     recipientTotal: BigNumber,
@@ -355,7 +378,7 @@ export function StreamDetails() {
         >
           <ArrowLeft className="w-4 h-4" />
         </Button>
-        <div className="flex-1">
+        {/* <div className="flex-1">
           <div className="flex items-center gap-3">
             <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
               {streamInfoFromSubgraph.token.symbol} Stream
@@ -385,6 +408,137 @@ export function StreamDetails() {
               {chain?.name}
             </span>
           </p>
+        </div> */}
+
+        <div className="flex-1">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex flex-col gap-2">
+              <div className="flex items-center gap-3">
+                <div className="flex flex-row items-center gap-2 justify-center">
+                  {/* <div className="w-8 h-8 rounded-full bg-gradient-to-r from-crypto-cyan to-crypto-orange flex items-center justify-center text-white font-bold text-sm">
+                    {streamInfoFromSubgraph.token.symbol.charAt(0)}
+                  </div> */}
+                  {/* {chain?.logoUri && (
+                    <Image 
+                      src={chain.logoUri} 
+                      alt={`${chain.name} logo`}
+                      width={25} 
+                      height={25} 
+                      className="rounded-full" 
+                    />
+                  )} */}
+                  <div className="relative">
+                                <Image 
+                                  src={tokenImageSrc}
+                                  width={36} 
+                                  height={36} 
+                                  alt={`${streamInfoFromSubgraph?.token?.symbol} logo`} 
+                                  className="w-9 h-9 rounded-full ring-2 ring-white shadow-sm"
+                                  onError={(e) => {
+                                    const target = e.target as HTMLImageElement;
+                                    target.src = '/default-token.png';
+                                  }}
+                                />
+                                {/* Chain indicator */}
+                                <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full p-0.5 shadow-sm">
+                                  <Image 
+                                    src={chainImageSrc}
+                                    width={16} 
+                                    height={16} 
+                                    alt={getChainName()} 
+                                    className="w-full h-full rounded-full"
+                                    onError={(e) => {
+                                      const target = e.target as HTMLImageElement;
+                                      target.src = '/default-chain.png';
+                                    }}
+                                  />
+                                </div>
+                              </div>
+                  <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
+                      Stream
+                    </h1>
+                    <p className="text-sm text-muted-foreground font-mono">
+                      ID: #{streamId}
+                    </p>
+                  </div>
+                </div>
+                
+                <Badge 
+                  variant="outline"
+                  className={`px-3 py-1 font-medium border-2 ${
+                    isStreamCreated 
+                      ? "bg-amber-500/10 text-amber-400 border-amber-500/30 shadow-amber-500/20" 
+                      : isStreamActive 
+                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shadow-emerald-500/20" 
+                      : isStreamCompleted 
+                      ? "bg-blue-500/10 text-blue-400 border-blue-500/30 shadow-blue-500/20" 
+                      : isStreamCancelled 
+                      ? "bg-red-500/10 text-red-400 border-red-500/30 shadow-red-500/20" 
+                      : "bg-amber-500/10 text-amber-400 border-amber-500/30 shadow-amber-500/20"
+                  } shadow-lg`}
+                >
+                  <div className={`w-2 h-2 rounded-full mr-2 ${
+                    isStreamCreated 
+                      ? "bg-amber-400 animate-pulse" 
+                      : isStreamActive 
+                      ? "bg-emerald-400 animate-pulse" 
+                      : isStreamCompleted 
+                      ? "bg-blue-400" 
+                      : isStreamCancelled 
+                      ? "bg-red-400" 
+                      : "bg-amber-400"
+                  }`} />
+                  {formatStreamStatus(streamStatus)}
+                </Badge>
+              </div>
+              
+              <div className="flex items-center gap-4 text-sm">
+                {/* <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/20 rounded-full border border-border/50">
+                  {chain?.logoUri && (
+                    <Image 
+                      src={chain.logoUri} 
+                      alt={`${chain.name} logo`}
+                      width={16} 
+                      height={16} 
+                      className="rounded-full" 
+                    />
+                  )}
+                  <span className="text-muted-foreground font-medium">
+                    {chain?.name}
+                  </span>
+                </div> */}
+                
+                {/* <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/20 rounded-full border border-border/50">
+                  <Activity className="w-3 h-3 text-crypto-cyan" />
+                  <span className="text-muted-foreground font-medium">
+                    {formattedData.streamRate}
+                  </span>
+                </div> */}
+              </div>
+            </div>
+
+            {/* Quick stats - visible on larger screens */}
+            {/* <div className="hidden lg:flex items-center gap-4">
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                  Total Value
+                </p>
+                <p className="text-lg font-bold text-foreground">
+                  {formattedData.totalAmount}
+                </p>
+              </div>
+              <div className="w-px h-12 bg-border/50" />
+              <div className="text-right">
+                <p className="text-xs text-muted-foreground uppercase tracking-wide">
+                  Progress
+                </p>
+                <p className="text-lg font-bold text-crypto-cyan">
+                  {formattedData.percentage}
+                </p>
+              </div>
+            </div> */}
+          </div>
         </div>
 
         <div className="flex items-center gap-2">
