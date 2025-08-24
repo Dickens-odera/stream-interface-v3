@@ -280,6 +280,10 @@ export function formatPercentage(
   options: { precision?: number; showSign?: boolean } = {}
 ): string {
   const { precision = 2, showSign = false } = options;
+
+  if(value === 100){
+    return `${value.toString()}%`;
+  }
   
   const sign = showSign && value > 0 ? '+' : '';
   return `${sign}${value.toFixed(precision)}%`;

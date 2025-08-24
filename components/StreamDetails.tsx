@@ -455,7 +455,7 @@ export function StreamDetails() {
         </div>
 
         <div className="flex items-center gap-2">
-          {isUserSender && (
+          {isUserSender && !isStreamCompleted && (
             <CancelStream 
               disabled={isStreamCompleted || isStreamCancelled} 
               chain={chain}
