@@ -1643,218 +1643,136 @@ export default function NewStreamEnhanced() {
                 </div>
               </div>
             )}
-
-            {/* Stream Preview */}
-            {/* <div className="p-4 bg-gradient-cosmic rounded-lg border border-border/50">
-              <h4 className="font-medium text-foreground mb-3">Stream Preview</h4>
-              <div className="space-y-2 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Recipient:</span>
-                  <span className="text-crypto-cyan font-mono text-xs max-w-[200px] truncate">
-                    {isENSName && ensResolvedAddress ? (
-                      <div className="text-right">
-                        <div>{recipient}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {ensResolvedAddress.slice(0, 6)}...{ensResolvedAddress.slice(-4)}
-                        </div>
-                      </div>
-                    ) : isValidAddress ? (
-                      <div className="text-right">
-                        <div>{recipient.slice(0, 6)}...{recipient.slice(-4)}</div>
-                      </div>
-                    ) : (
-                      "Not Set"
-                    )}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Amount:</span>
-                    {
-                      isTokenSelected && (
-                        <span 
-                          className="text-crypto-cyan font-mono">
-                            {parseFloat(amount) > 0 ? (parseFloat(amount)  / Math.pow(10, token?.decimals as number)).toFixed(2): 0} {token?.text}
-                        </span>
-                      )
-                    }
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Rate per second:</span>
-                  <span className="text-crypto-cyan font-mono">
-                    {
-                      isTokenSelected && (
-                          <>
-                            {streamRates.perSecond} {token?.text}
-                          </>
-                      )
-                    }
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Start Date:</span>
-                  <span className="text-crypto-cyan font-mono">{startDate ? format(new Date(startDate), "PPpp"): "Not Set"}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">End Date:</span>
-                  <span className="text-crypto-cyan font-mono">{endDate ? format(new Date(endDate), "PPpp"): "Not Set"}</span>
-                </div>
-              </div>
-            </div> */}
-
+      {/**Stream Preview */}
         <div className="relative overflow-hidden">
-        {/* Background Elements */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5 rounded-2xl" />
-        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-crypto-cyan/10 to-transparent rounded-2xl blur-xl" />
-        <div className="absolute bottom-0 left-0 w-24 h-24 bg-gradient-to-tr from-crypto-orange/10 to-transparent rounded-2xl blur-xl" />
+        {/* Subtle background gradient */}
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/[0.02] via-transparent to-accent/[0.02] rounded-xl" />
         
-        <div className="relative p-6 bg-card/40 backdrop-blur-xl rounded-2xl border border-border/30 shadow-xl">
+        <div className="relative p-6 bg-card/60 backdrop-blur-sm rounded-xl border border-border/50 shadow-lg">
             {/* Header with Stream Status */}
             <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-crypto-cyan/20 to-crypto-cyan/10 rounded-xl border border-crypto-cyan/20">
-                <Zap className="w-5 h-5 text-crypto-cyan" />
+                <div className="p-2.5 bg-primary/10 rounded-lg border border-primary/20">
+                <Zap className="w-5 h-5 text-primary" />
                 </div>
                 <div>
-                <h4 className="font-bold text-lg bg-gradient-primary bg-clip-text text-transparent">
-                    Stream Preview
-                </h4>
-                <p className="text-xs text-muted-foreground">Real-time token streaming</p>
+                <h4 className="font-semibold text-lg text-foreground">Stream Preview</h4>
+                <p className="text-sm text-muted-foreground">Review your stream configuration</p>
                 </div>
             </div>
             
             {/* Stream Status Indicator */}
-            <div className="flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-emerald-500/10 to-emerald-400/10 rounded-full border border-emerald-400/20">
-                <div className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse" />
-                <span className="text-xs font-medium text-emerald-300">Ready to Stream</span>
+            <div className="flex items-center gap-2 px-3 py-1.5 bg-emerald-500/10 rounded-full border border-emerald-500/20">
+                <div className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse" />
+                <span className="text-xs font-medium text-emerald-400">Ready</span>
             </div>
             </div>
 
             {/* Main Stream Info Grid */}
-            <div className="grid grid-cols-1 gap-4 mb-6">
+            <div className="space-y-4 mb-6">
             
             {/* Recipient Section */}
-            <div className="group relative p-4 bg-gradient-to-r from-muted/20 via-muted/10 to-transparent rounded-xl border border-border/20 hover:border-primary/30 transition-all duration-300">
-                <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                    <div className="p-2 bg-gradient-to-br from-blue-500/20 to-blue-400/10 rounded-lg border border-blue-400/20">
-                    <div className="w-4 h-4 bg-gradient-to-br from-blue-400 to-blue-300 rounded-full" />
-                    </div>
-                    <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-1">RECIPIENT</p>
-                    <div className="font-mono text-sm text-foreground">
-                        {isENSName && ensResolvedAddress ? (
-                        <div>
-                            <div className="text-crypto-cyan font-semibold">{recipient}</div>
-                            <div className="text-xs text-muted-foreground mt-0.5">
-                            {ensResolvedAddress.slice(0, 8)}...{ensResolvedAddress.slice(-6)}
-                            </div>
-                        </div>
-                        ) : isValidAddress ? (
-                        <div className="text-crypto-cyan">
-                            {recipient.slice(0, 8)}...{recipient.slice(-6)}
-                        </div>
-                        ) : (
-                        <span className="text-muted-foreground italic">Not Set</span>
-                        )}
-                    </div>
-                    </div>
+            <div className="flex items-start justify-between p-4 bg-muted/30 rounded-lg border border-border/30">
+                <div className="flex-1">
+                <div className="flex items-center gap-2 mb-1">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Recipient</span>
+                    {(isValidAddress || (isENSName && ensResolvedAddress)) && (
+                    <CheckCircle className="w-3.5 h-3.5 text-emerald-500" />
+                    )}
                 </div>
                 
-                {(isValidAddress || (isENSName && ensResolvedAddress)) && (
-                    <div className="p-1.5 bg-green-500/10 rounded-lg border border-green-400/20">
-                    <CheckCircle className="w-4 h-4 text-green-400" />
+                {isENSName && ensResolvedAddress ? (
+                    <div className="space-y-1">
+                    <div className="font-semibold text-foreground">{recipient}</div>
+                    <div className="text-sm font-mono text-muted-foreground">
+                        {ensResolvedAddress.slice(0, 10)}...{ensResolvedAddress.slice(-8)}
                     </div>
+                    </div>
+                ) : isValidAddress ? (
+                    <div className="font-mono text-foreground">
+                    {recipient.slice(0, 10)}...{recipient.slice(-8)}
+                    </div>
+                ) : (
+                    <span className="text-muted-foreground italic">Not set</span>
                 )}
                 </div>
             </div>
 
             {/* Token & Chain Info */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-4">
                 {/* Token Amount */}
-                <div className="p-4 bg-gradient-to-br from-crypto-orange/10 via-crypto-orange/5 to-transparent rounded-xl border border-crypto-orange/20">
-                <div className="flex items-center gap-3 mb-2">
+                <div className="p-4 bg-muted/30 rounded-lg border border-border/30">
+                <div className="flex items-center gap-2 mb-2">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Total Amount</span>
+                </div>
+                
+                <div className="flex items-center gap-3">
                     {token?.image && (
-                    <div className="relative">
+                    <div className="relative flex-shrink-0">
                         <img 
                         src={token.image} 
                         alt={token.text}
-                        className="w-8 h-8 rounded-full border-2 border-crypto-orange/20"
+                        className="w-8 h-8 rounded-full border border-border/50"
                         />
                         {selectedChain?.logoUri && (
                         <img 
                             src={selectedChain.logoUri} 
                             alt={selectedChain.name}
-                            className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full border border-background"
+                            className="absolute -bottom-1 -right-1 w-3.5 h-3.5 rounded-full border border-background"
                         />
                         )}
                     </div>
                     )}
+                    
                     <div>
-                    <p className="text-xs font-medium text-muted-foreground">TOTAL AMOUNT</p>
-                    <div className="font-bold text-lg text-crypto-orange">
+                    <div className="font-bold text-xl text-foreground">
                         {isTokenSelected && parseFloat(amount) > 0 ? (
-                        <div className="flex items-baseline gap-1">
-                            <span>{formatTokenAmount(amount, token?.decimals)}</span>
-                            <span className="text-sm font-medium text-muted-foreground">{token?.text}</span>
-                        </div>
+                        formatTokenAmount(amount, token?.decimals)
                         ) : (
-                        <span className="text-muted-foreground">0</span>
+                        "0"
                         )}
                     </div>
+                    <div className="text-sm text-muted-foreground">{token?.text || "Token"}</div>
                     </div>
                 </div>
                 </div>
 
                 {/* Chain Info */}
-                <div className="p-4 bg-gradient-to-br from-purple-500/10 via-purple-400/5 to-transparent rounded-xl border border-purple-400/20">
+                <div className="p-4 bg-muted/30 rounded-lg border border-border/30">
+                <div className="flex items-center gap-2 mb-2">
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Network</span>
+                </div>
+                
                 <div className="flex items-center gap-3">
                     {selectedChain?.logoUri && (
                     <img 
                         src={selectedChain.logoUri} 
                         alt={selectedChain.name}
-                        className="w-8 h-8 rounded-full border-2 border-purple-400/20"
+                        className="w-8 h-8 rounded-full border border-border/50"
                     />
                     )}
                     <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-1">NETWORK</p>
-                    <p className="font-semibold text-purple-300">{selectedChain?.name || 'Not Selected'}</p>
+                    <div className="font-semibold text-foreground">{selectedChain?.name || 'Not Selected'}</div>
+                    <div className="text-sm text-muted-foreground">Mainnet</div>
                     </div>
                 </div>
                 </div>
             </div>
 
             {/* Stream Rate */}
-            <div className="p-4 bg-gradient-to-r from-crypto-pink/10 via-crypto-pink/5 to-transparent rounded-xl border border-crypto-pink/20">
-                <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                    <div className="p-2 bg-gradient-to-br from-crypto-pink/20 to-crypto-pink/10 rounded-lg border border-crypto-pink/20">
-                    <Coins className="w-5 h-5 text-crypto-pink" />
-                    </div>
-                    <div>
-                    <p className="text-xs font-medium text-muted-foreground mb-1">STREAMING RATE</p>
-                    <div className="flex items-center gap-4">
-                        <div className="text-crypto-pink font-bold">
-                        {isTokenSelected ? (
-                            <>
-                            {streamRates.perSecond} <span className="text-sm font-medium">{token?.text}/sec</span>
-                            </>
-                        ) : (
-                            <span className="text-muted-foreground">0</span>
-                        )}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                        ≈ {isTokenSelected ? streamRates.perDay : "0"} {token?.text}/day
-                        </div>
-                    </div>
-                    </div>
+            <div className="p-4 bg-muted/30 rounded-lg border border-border/30">
+                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center gap-2">
+                    <Coins className="w-4 h-4 text-primary" />
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Streaming Rate</span>
                 </div>
                 
-                {/* Animated Stream Indicator */}
+                {/* Flow indicator */}
                 <div className="flex items-center gap-1">
                     {[...Array(3)].map((_, i) => (
                     <div
                         key={i}
-                        className="w-1.5 h-1.5 bg-crypto-pink rounded-full animate-pulse"
+                        className="w-1 h-1 bg-primary rounded-full animate-pulse"
                         style={{
                         animationDelay: `${i * 0.2}s`,
                         animationDuration: '1.5s'
@@ -1863,104 +1781,107 @@ export default function NewStreamEnhanced() {
                     ))}
                 </div>
                 </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                <div>
+                    <div className="text-lg font-bold text-foreground">
+                    {isTokenSelected ? streamRates.perSecond : "0"}
+                    </div>
+                    <div className="text-sm text-muted-foreground">{token?.text}/second</div>
+                </div>
+                <div>
+                    <div className="text-lg font-bold text-foreground">
+                    {isTokenSelected ? streamRates.perDay : "0"}
+                    </div>
+                    <div className="text-sm text-muted-foreground">{token?.text}/day</div>
+                </div>
+                </div>
             </div>
 
             {/* Duration Timeline */}
-            <div className="p-4 bg-gradient-to-r from-muted/20 via-muted/10 to-transparent rounded-xl border border-border/20">
-                <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 bg-gradient-to-br from-blue-500/20 to-blue-400/10 rounded-lg border border-blue-400/20">
-                    <Calendar className="w-4 h-4 text-blue-400" />
+            <div className="p-4 bg-muted/30 rounded-lg border border-border/30">
+                <div className="flex items-center gap-2 mb-3">
+                <Calendar className="w-4 h-4 text-primary" />
+                <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Duration</span>
                 </div>
-                <div className="flex-1">
-                    <p className="text-xs font-medium text-muted-foreground mb-1">STREAM DURATION</p>
-                    {/* Total Duration Display */}
-                    {startDate && endDate ? (
-                    <div className="flex flex-wrap items-center gap-1 text-xs">
-                        {(() => {
-                        const start = new Date(startDate);
-                        const end = new Date(endDate);
-                        const diffMs = end.getTime() - start.getTime();
-                        
-                        if (diffMs <= 0) return <span className="text-red-400">Invalid duration</span>;
-                        
-                        const years = Math.floor(diffMs / (1000 * 60 * 60 * 24 * 365));
-                        const months = Math.floor((diffMs % (1000 * 60 * 60 * 24 * 365)) / (1000 * 60 * 60 * 24 * 30));
-                        const days = Math.floor((diffMs % (1000 * 60 * 60 * 24 * 30)) / (1000 * 60 * 60 * 24));
-                        const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-                        const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-                        const seconds = Math.floor((diffMs % (1000 * 60)) / 1000);
-                        
-                        const parts = [];
-                        if (years > 0) parts.push(
-                            <span key="years" className="px-2 py-0.5 bg-blue-500/20 text-blue-300 rounded-md font-medium">
-                            {years}y
-                            </span>
-                        );
-                        if (months > 0) parts.push(
-                            <span key="months" className="px-2 py-0.5 bg-purple-500/20 text-purple-300 rounded-md font-medium">
-                            {months}mo
-                            </span>
-                        );
-                        if (days > 0) parts.push(
-                            <span key="days" className="px-2 py-0.5 bg-green-500/20 text-green-300 rounded-md font-medium">
-                            {days}d
-                            </span>
-                        );
-                        if (hours > 0) parts.push(
-                            <span key="hours" className="px-2 py-0.5 bg-orange-500/20 text-orange-300 rounded-md font-medium">
-                            {hours}h
-                            </span>
-                        );
-                        if (minutes > 0) parts.push(
-                            <span key="minutes" className="px-2 py-0.5 bg-cyan-500/20 text-cyan-300 rounded-md font-medium">
-                            {minutes}m
-                            </span>
-                        );
-                        if (seconds > 0 || parts.length === 0) parts.push(
-                            <span key="seconds" className="px-2 py-0.5 bg-pink-500/20 text-pink-300 rounded-md font-medium">
-                            {seconds}s
-                            </span>
-                        );
-                        
-                        return parts;
-                        })()}
-                    </div>
-                    ) : (
-                    <span className="text-xs text-muted-foreground italic">Duration will appear when dates are set</span>
-                    )}
+                
+                {/* Duration badges */}
+                {startDate && endDate ? (
+                <div className="flex items-center gap-2 mb-4">
+                    {(() => {
+                    const start = new Date(startDate);
+                    const end = new Date(endDate);
+                    const diffMs = end.getTime() - start.getTime();
+                    
+                    if (diffMs <= 0) return <span className="text-sm text-red-400">Invalid duration</span>;
+                    
+                    const days = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+                    const hours = Math.floor((diffMs % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+                    
+                    const parts = [];
+                    if (days > 0) parts.push(
+                        <span key="days" className="px-2 py-1 bg-primary/10 text-primary rounded-md text-sm font-medium border border-primary/20">
+                        {days}d
+                        </span>
+                    );
+                    if (hours > 0) parts.push(
+                        <span key="hours" className="px-2 py-1 bg-primary/10 text-primary rounded-md text-sm font-medium border border-primary/20">
+                        {hours}h
+                        </span>
+                    );
+                    if (minutes > 0) parts.push(
+                        <span key="minutes" className="px-2 py-1 bg-primary/10 text-primary rounded-md text-sm font-medium border border-primary/20">
+                        {minutes}m
+                        </span>
+                    );
+                    
+                    return parts.length > 0 ? parts : (
+                        <span className="px-2 py-1 bg-primary/10 text-primary rounded-md text-sm font-medium border border-primary/20">
+                        &lt;1m
+                        </span>
+                    );
+                    })()}
                 </div>
+                ) : (
+                <div className="mb-4">
+                    <span className="text-sm text-muted-foreground italic">Duration will appear when dates are set</span>
                 </div>
+                )}
                 
                 {/* Timeline Visual */}
-                <div className="relative">
-                <div className="flex items-center justify-between text-xs mb-2">
-                    <span className="text-emerald-400 font-medium">START</span>
-                    <span className="text-red-400 font-medium">END</span>
+                <div className="space-y-3">
+                {/* Progress bar */}
+                <div className="relative h-1.5 bg-muted/50 rounded-full overflow-hidden">
+                    <div className="absolute inset-y-0 left-0 w-full bg-gradient-to-r from-primary/50 to-primary rounded-full" />
                 </div>
                 
-                <div className="relative h-2 bg-muted/30 rounded-full overflow-hidden mb-4">
-                    <div className="absolute inset-y-0 left-0 w-full bg-gradient-to-r from-emerald-400 via-crypto-cyan to-red-400 rounded-full" />
-                    <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shimmer" />
-                </div>
-                
-                <div className="grid grid-cols-2 gap-4 text-xs">
+                {/* Date range */}
+                <div className="flex items-center justify-between text-sm">
                     <div>
-                    <p className="text-muted-foreground mb-1">Start Date:</p>
-                    <p className="font-mono text-emerald-300">
-                        {startDate ? format(new Date(startDate), "MMM dd, yyyy") : "Not Set"}
-                    </p>
-                    <p className="font-mono text-emerald-300/70">
-                        {startDate ? format(new Date(startDate), "HH:mm") : ""}
-                    </p>
+                    <div className="font-medium text-foreground">
+                        {startDate ? new Date(startDate).toLocaleDateString('en-US', { 
+                        month: 'short', day: 'numeric', year: 'numeric' 
+                        }) : "Start date"}
                     </div>
+                    <div className="text-xs text-muted-foreground">
+                        {startDate ? new Date(startDate).toLocaleTimeString('en-US', { 
+                        hour: '2-digit', minute: '2-digit', hour12: false 
+                        }) : "--:--"}
+                    </div>
+                    </div>
+                    
                     <div className="text-right">
-                    <p className="text-muted-foreground mb-1">End Date:</p>
-                    <p className="font-mono text-red-300">
-                        {endDate ? format(new Date(endDate), "MMM dd, yyyy") : "Not Set"}
-                    </p>
-                    <p className="font-mono text-red-300/70">
-                        {endDate ? format(new Date(endDate), "HH:mm") : ""}
-                    </p>
+                    <div className="font-medium text-foreground">
+                        {endDate ? new Date(endDate).toLocaleDateString('en-US', { 
+                        month: 'short', day: 'numeric', year: 'numeric' 
+                        }) : "End date"}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                        {endDate ? new Date(endDate).toLocaleTimeString('en-US', { 
+                        hour: '2-digit', minute: '2-digit', hour12: false 
+                        }) : "--:--"}
+                    </div>
                     </div>
                 </div>
                 </div>
@@ -1968,50 +1889,34 @@ export default function NewStreamEnhanced() {
 
             {/* Description (if provided) */}
             {description && (
-                <div className="p-4 bg-gradient-to-r from-muted/10 via-transparent to-muted/10 rounded-xl border border-border/20">
-                <div className="flex items-start gap-3">
-                    <div className="p-2 bg-gradient-to-br from-amber-500/20 to-amber-400/10 rounded-lg border border-amber-400/20 mt-0.5">
-                    <FileText className="w-4 h-4 text-amber-400" />
-                    </div>
-                    <div className="flex-1">
-                    <p className="text-xs font-medium text-muted-foreground mb-2">DESCRIPTION</p>
-                    <p className="text-sm text-foreground/80 leading-relaxed">{description}</p>
-                    </div>
+                <div className="p-4 bg-muted/30 rounded-lg border border-border/30">
+                <div className="flex items-center gap-2 mb-2">
+                    <FileText className="w-4 h-4 text-primary" />
+                    <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Description</span>
                 </div>
+                <p className="text-sm text-foreground leading-relaxed">{description}</p>
                 </div>
             )}
             </div>
 
             {/* Footer Stats */}
-            <div className="pt-4 border-t border-border/20">
+            <div className="pt-4 border-t border-border/30">
             <div className="grid grid-cols-3 gap-4 text-center">
                 <div>
-                <p className="text-xs text-muted-foreground mb-1">Stream Type</p>
-                <p className="font-semibold text-crypto-cyan capitalize">{streamType}</p>
+                <div className="text-xs text-muted-foreground mb-1">Type</div>
+                <div className="font-semibold text-sm text-foreground capitalize">{streamType}</div>
                 </div>
                 <div>
-                <p className="text-xs text-muted-foreground mb-1">Status</p>
-                <p className="font-semibold text-emerald-400">Ready</p>
+                <div className="text-xs text-muted-foreground mb-1">Status</div>
+                <div className="font-semibold text-sm text-emerald-400">Ready</div>
                 </div>
                 <div>
-                <p className="text-xs text-muted-foreground mb-1">Network</p>
-                <p className="font-semibold text-purple-300">{selectedChain?.name || 'N/A'}</p>
+                <div className="text-xs text-muted-foreground mb-1">Blockchain</div>
+                <div className="font-semibold text-sm text-foreground">{selectedChain?.name || 'N/A'}</div>
                 </div>
             </div>
             </div>
         </div>
-
-        {/* Custom Shimmer Animation */}
-        <style jsx>{`
-            @keyframes shimmer {
-            0% { transform: translateX(-100%); }
-            100% { transform: translateX(100%); }
-            }
-            
-            .animate-shimmer {
-            animation: shimmer 3s ease-in-out infinite;
-            }
-        `}</style>
         </div>
           </CardContent>
         </Card>
