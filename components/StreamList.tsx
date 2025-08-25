@@ -69,7 +69,7 @@ export function StreamList({
       (stream.recipient && stream.recipient.toLowerCase().includes(searchTerm.toLowerCase()));
     
     const matchesStatus = filterStatus === "all" || stream.status.toLowerCase() === filterStatus.toLowerCase();
-    const matchesChain = filterChain === "all" || chain?.name.toLowerCase() as string === filterChain;
+    const matchesChain = filterChain === "all" || chain?.alias?.toLowerCase() as string === filterChain;
     
     // Stream type filtering logic
     let matchesStreamType = true;
