@@ -19,6 +19,7 @@ import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import { useIncomingStreamsWithPrices } from "@/hooks/useIncomingStreamsWithPrices";
 import { formatUsdValue } from "@/lib/utils";
+import { DashboardShimmerLoader } from "@/components/stream/DashboardShimmerLoader";
 
 export default function IncomingStreams() {
   const router = useRouter();
@@ -98,7 +99,7 @@ export default function IncomingStreams() {
 
   if (isLoading && !incomingStreams?.length) {
     return (
-      <StreamsShimmerLoader 
+      <DashboardShimmerLoader 
         isDashboardShimmer={false} 
         title={"Incoming Streams"} 
         description={"Monitor tokens flowing to your wallet from various senders."} 

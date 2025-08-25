@@ -20,6 +20,7 @@ import StreamsShimmerLoader from "@/components/StreamsShimmerLoader";
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import { useOutgoingStreamsWithPrices } from "@/hooks/useOutgoingStreamsWithPrices";
 import { formatUsdValue } from "@/lib/utils";
+import { DashboardShimmerLoader } from "@/components/stream/DashboardShimmerLoader";
 
 export default function OutgoingStreams() {
   const router = useRouter();
@@ -85,11 +86,11 @@ export default function OutgoingStreams() {
 
   if (isLoading && !outgoingStreams?.length) {
     return (
-      <StreamsShimmerLoader 
-        isDashboardShimmer={false} 
-        title={"Outgoing Streams"} 
-        description={"Manage and monitor tokens you're streaming to recipients."} 
-      />
+        <DashboardShimmerLoader 
+          isDashboardShimmer={false} 
+          title={"Outgoing Streams"} 
+          description={"Manage and monitor tokens you're streaming to recipients."} 
+        />
     );
   }
 
