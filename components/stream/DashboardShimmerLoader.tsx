@@ -202,12 +202,14 @@ interface DashboardShimmerLoaderProps {
   title?: string;
   description?: string;
   isDashboardShimmer?: boolean;
+  loadingText?: string;
 }
 
 const DashboardShimmerLoader = ({ 
   title = "Welcome to Your Dashboard",
   description = "Monitor your token streams, portfolio, and create new streams across multiple chains.",
-  isDashboardShimmer = true
+  isDashboardShimmer = true,
+  loadingText
 }: DashboardShimmerLoaderProps) => {
   return (
     <div className="space-y-8">
@@ -226,7 +228,7 @@ const DashboardShimmerLoader = ({
         <div className="flex items-center gap-2">
           <div className="animate-spin w-4 h-4 border-2 border-blue-500 border-t-transparent rounded-full"></div>
           <span className="text-sm text-blue-400">
-            Loading dashboard data...
+            {loadingText}
           </span>
         </div>
       </div>

@@ -121,6 +121,7 @@ export default function DashboardHome() {
           isDashboardShimmer={true} 
           title={"Welcome to Your Dashboard"} 
           description={"Monitor your token streams, portfolio, and create new streams across multiple chains."} 
+          loadingText="Loading dashboard data..."
         />
       )
 

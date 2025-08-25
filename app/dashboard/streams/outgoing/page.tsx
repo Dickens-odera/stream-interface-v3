@@ -91,6 +91,7 @@ export default function OutgoingStreams() {
           isDashboardShimmer={false} 
           title={"Outgoing Streams"} 
           description={"Manage and monitor tokens you're streaming to recipients."} 
+          loadingText="Loading outgoing streams..."
         />
     );
   }

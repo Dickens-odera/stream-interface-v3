@@ -105,6 +105,7 @@ export default function IncomingStreams() {
         isDashboardShimmer={false} 
         title={"Incoming Streams"} 
         description={"Monitor tokens flowing to your wallet from various senders."} 
+        loadingText="Loading incoming streams..."
       />
     );
   }
