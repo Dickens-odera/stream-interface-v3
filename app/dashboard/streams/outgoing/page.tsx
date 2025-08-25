@@ -3,9 +3,8 @@
 import { useEffect, useState, useMemo } from "react";
 import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
-import { ArrowUpFromLine, DollarSign, Plus, Users, Filter, Loader } from "lucide-react";
+import { ArrowUpFromLine, DollarSign, Plus, Users, Filter, Loader, AlertTriangle, RefreshCw, Wifi } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { getOutgoingStreams, IncomingStreamData } from "@/graphql/stream";
 import { useChainId, useAccount } from "wagmi";
 import {
@@ -21,6 +20,8 @@ import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import { useOutgoingStreamsWithPrices } from "@/hooks/useOutgoingStreamsWithPrices";
 import { formatUsdValue } from "@/lib/utils";
 import { DashboardShimmerLoader } from "@/components/stream/DashboardShimmerLoader";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
 
 export default function OutgoingStreams() {
   const router = useRouter();
@@ -97,26 +98,62 @@ export default function OutgoingStreams() {
   if (isError && !outgoingStreams?.length) {
     return (
       <div className="space-y-8">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-              Outgoing Streams
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              Manage and monitor tokens you're streaming to recipients.
-            </p>
+          <div className="space-y-2">
+              <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+                Outgoing Streams
+              </h1>
+              <p className="text-muted-foreground">
+                  Manage and monitor tokens you're streaming to recipients.
+              </p>
           </div>
-        </div>
-        <div className="text-center py-12">
-          <p className="text-red-500 text-lg">Failed to load outgoing streams</p>
-          <button 
-            onClick={() => {
-              queryClient.invalidateQueries({ queryKey: ['outgoingStreams'] });
-            }}
-            className="mt-4 px-4 py-2 bg-gradient-primary text-white rounded-lg hover:opacity-90 transition-all"
-          >
-            Retry
-          </button>
+            
+          {/* Modern Error UI */}
+          <div className="flex items-center justify-center py-12">
+              <Card className="max-w-lg w-full bg-gradient-cosmic border bg-red-500/10 border-red-500/20">
+                  <CardContent className="p-8 text-center space-y-6">
+                            {/* Error Icon */}
+                            <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-500/10 border-red-500/20 border-2">
+                              <AlertTriangle className="w-8 h-8 text-red-400" />
+                            </div>
+            
+                            {/* Error Message */}
+                            <div className="space-y-2">
+                              <h2 className="text-xl font-semibold text-red-400">
+                                Failed to Load Stream Data
+                              </h2>
+                              <p className="text-muted-foreground text-sm leading-relaxed">
+                                We encountered an error while loading your streams. Please try again or refresh the page.
+                              </p>
+                            </div>
+            
+                            {/* Action Buttons */}
+                            <div className="flex flex-col sm:flex-row gap-3 pt-4">
+                              <Button 
+                                onClick={() => {
+                                  queryClient.invalidateQueries({ queryKey: ['outgoingStreams'] });
+                                }}
+                                className="flex-1 bg-gradient-primary hover:opacity-90 text-white font-medium transition-all duration-300 hover:shadow-glow"
+                              >
+                                <RefreshCw className="w-4 h-4 mr-2" />
+                                Try Again
+                              </Button>
+                              <Button 
+                                variant="outline"
+                                onClick={() => window.location.reload()}
+                                className="flex-1 bg-muted/20 hover:bg-muted/30 backdrop-blur-sm border-border/50 transition-all duration-300"
+                              >
+                                <Wifi className="w-4 h-4 mr-2" />
+                                Refresh Page
+                              </Button>
+                            </div>
+                          </CardContent>
+                        </Card>
+                </div>
+            
+              {/* Subtle Background Effect */}
+              <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+              <div className="absolute top-1/4 left-1/4 w-32 h-32 bg-red-500/5 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute bottom-1/4 right-1/4 w-40 h-40 bg-red-500/3 rounded-full blur-3xl animate-pulse delay-1000"></div>
         </div>
       </div>
     );
