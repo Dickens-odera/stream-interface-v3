@@ -103,9 +103,9 @@ export default function IncomingStreams() {
     return (
       <DashboardShimmerLoader 
         isDashboardShimmer={false} 
-        title={"Incoming Streams"} 
-        description={"Monitor tokens flowing to your wallet from various senders."} 
-        loadingText="Loading incoming streams..."
+        title={"Incoming Payments"} 
+        description={"Monitor tokens continously streaming to your wallet from various senders."} 
+        loadingText="Loading incoming streamed payments..."
       />
     );
   }
@@ -115,10 +115,10 @@ export default function IncomingStreams() {
               <div className="space-y-8">
                 <div className="space-y-2">
                   <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-                    Incoming Streams
+                    Incoming Payments
                   </h1>
                   <p className="text-muted-foreground">
-                   Monitor tokens flowing to your wallet from various senders.
+                    Monitor tokens continously streaming to your wallet from various senders.
                   </p>
                 </div>
       

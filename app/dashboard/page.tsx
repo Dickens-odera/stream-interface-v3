@@ -120,7 +120,7 @@ export default function DashboardHome() {
         <DashboardShimmerLoader 
           isDashboardShimmer={true} 
           title={"Welcome to Your Dashboard"} 
-          description={"Monitor your token streams, portfolio, and create new streams across multiple chains."} 
+          description={"Monitor your token streams, portfolio, and stream new payments across multiple chains."} 
           loadingText="Loading dashboard data..."
         />
       )
@@ -135,7 +135,7 @@ export default function DashboardHome() {
               Welcome to Your Dashboard
             </h1>
             <p className="text-muted-foreground">
-              Monitor your token streams, portfolio, and create new streams across multiple chains.
+              Monitor your token streams, portfolio, and stream new payments across multiple chains.
             </p>
           </div>
 
@@ -154,7 +154,7 @@ export default function DashboardHome() {
                     Failed to Load Stream Data
                   </h2>
                   <p className="text-muted-foreground text-sm leading-relaxed">
-                    We encountered an error while loading your streams. Please try again or refresh the page.
+                    We encountered an error while loading your streamed payments. Please try again or refresh the page.
                   </p>
                 </div>
 
@@ -199,7 +199,7 @@ export default function DashboardHome() {
           Welcome to Your Dashboard
         </h1>
         <p className="text-muted-foreground">
-          Monitor your token streams, portfolio, and create new streams across multiple chains.
+          Monitor your token streams, portfolio, and stream new payments across multiple chains.
         </p>
       </div>
 
@@ -261,10 +261,10 @@ export default function DashboardHome() {
         <h3 className="text-xl font-semibold text-foreground mb-4">Quick Actions</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Link href={"/dashboard/streams/create"} className="bg-gradient-primary hover:opacity-90 text-white font-medium py-3 px-6 rounded-lg transition-all duration-300 hover:shadow-glow">
-            Create New Stream
+            Create New Payment
           </Link>
           <Link href={"/dashboard/streams/outgoing"} className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
-            My Streams
+            My Payments
           </Link>
           <Link href={"/dashboard/referrals"} className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
             Refer and Earn

@@ -89,9 +89,9 @@ export default function OutgoingStreams() {
     return (
         <DashboardShimmerLoader 
           isDashboardShimmer={false} 
-          title={"Outgoing Streams"} 
+          title={"Outgoing Payments"} 
           description={"Manage and monitor tokens you're streaming to recipients."} 
-          loadingText="Loading outgoing streams..."
+          loadingText="Loading outgoing streamed payments..."
         />
     );
   }
@@ -166,7 +166,7 @@ export default function OutgoingStreams() {
       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
           <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-            Outgoing Streams
+            Outgoing Payments
           </h1>
           <p className="text-muted-foreground mt-1">
             Manage and monitor tokens you're streaming to recipients.
@@ -178,7 +178,7 @@ export default function OutgoingStreams() {
             className="bg-crypto-orange hover:opacity-90 text-white font-medium py-3 px-6 rounded-lg transition-all duration-300 hover:shadow-glow"
           >
             <Plus className="w-4 h-4 mr-2" />
-            Create New Stream
+            Create New Payment
           </Button>
         </div>
       </div>
