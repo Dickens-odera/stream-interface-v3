@@ -179,7 +179,7 @@ export default function IncomingStreams() {
       {/* Header */}
       <div className="space-y-2">
         <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-          Incoming Streams
+          Incoming Payments
         </h1>
         <p className="text-muted-foreground">
           Monitor tokens flowing to your wallet from various senders.

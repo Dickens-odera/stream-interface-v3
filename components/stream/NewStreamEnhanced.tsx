@@ -1390,7 +1390,7 @@ export default function NewStreamEnhanced() {
       {/* Header */}
       <div className="space-y-2">
         <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-          Create New Stream
+          Create New Payment
         </h1>
         <p className="text-muted-foreground">
           Set up real-time token streaming for payments, vesting, or salary distribution.
