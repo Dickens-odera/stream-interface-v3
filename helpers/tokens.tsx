@@ -46,6 +46,7 @@ import STG_TOKEN_LOGO from '@/assets/images/Stargate_Token.png'
 import LYNEX_TOKEN_LOGO from '@/assets/images/lynx_token_logo.png'
 import BRN_METAVERSE_LOGO from '@/assets/images/logo/brn-logo.png'
 import CELO_KENYAN_SHILLING_LOGO from '@/assets/images/cKES-logo.svg'
+import REX_LOGO from "@/assets/images/REX.png"
 
 import type { IncomingStreamData, TokenInfoData } from '@/graphql/stream'
 import type { StreamApiData } from '@/helpers/stream'
@@ -131,6 +132,7 @@ const TOKENS: TokenMap = {
   ],
   [LINEA_MAINNET_ID]: [
     //TODO Fetch additional Linea tokens here -> https://raw.githubusercontent.com/RamsesExchange/ramses-assets/refs/heads/main/blockchains/linea/tokenlist.json
+    { value: "0xEfD81eeC32B9A8222D1842ec3d99c7532C31e348", decimals: 18, image: "", id: "REX", text: "REX"},
     { value: "0xA219439258ca9da29E9Cc4cE5596924745e12B93", decimals: 6, image: "", id: "USDT", text: "USDT"},
     { value: "0x176211869cA2b568f2A7D4EE941E073a821EE1ff", decimals: 6, image: "", id: "USDC", text: "USDC"},
     { value: "0x5B16228B94b68C7cE33AF2ACc5663eBdE4dCFA2d", decimals: 18, image: "", id: "LINK", text: "LINK"},
@@ -869,6 +871,9 @@ export function getTokens(chainId: AjiraPayChainId): TokenItem[] {
     }
     if(tokenWithIcon.text == "cKES" && tokenWithIcon.value == "0x456a3D042C0DbD3db53D5489e98dFb038553B0d0"){
       tokenWithIcon.image = CELO_KENYAN_SHILLING_LOGO.src
+    }
+    if(tokenWithIcon.text == "REX" && tokenWithIcon.value == "0xEfD81eeC32B9A8222D1842ec3d99c7532C31e348"){
+      tokenWithIcon.image = REX_LOGO.src;
     }
     return tokenWithIcon;
   });
