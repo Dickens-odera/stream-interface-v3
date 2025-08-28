@@ -60,6 +60,7 @@ import Astera_USD_TOKEN_LOGO from "@/assets/images/asUSD_LOGO.png"
 import wstETH_LOGO from "@/assets/images/wstETH_LOGO.png"
 import frxETH_LOGO from "@/assets/images/frxETH_Token_Logo.png"
 import frxUSD_LOGO from "@/assets/images/frxUSD_Token_Logo.png"
+import weETH_LOGO from "@/assets/images/weETH_Token_Logo.png"
 
 import type { IncomingStreamData, TokenInfoData } from '@/graphql/stream'
 import type { StreamApiData } from '@/helpers/stream'
@@ -175,7 +176,7 @@ const TOKENS: TokenMap = {
     { value: "0xb1afd04774c02ae84692619448b08ba79f19b1ff", decimals: 18, image: "", id: "frxETH", text: "frxETH"},
     { value: "0xb5bedd42000b71fdde22d3ee8a79bd49a568fc8f", decimals: 18, image: "", id: "wstETH", text: "wstETH"},
     { value: "0xc7346783f5e645aa998b106ef9e7f499528673d8", decimals: 18, image: "", id: "frxUSD", text: "frxUSD"},
-    // { value: "0x9201f3b9DfAB7C13Cd659ac5695D12D605B5F1e6", decimals: 18, image: "", id: "ECP", text: "ECP"},
+    { value: "0x1bf74c010e6320bab11e2e5a532b5ac15e0b8aa6", decimals: 18, image: "", id: "weETH", text: "weETH"},
     // { value: "0x0B1A02A7309dFbfAD1Cd4adC096582C87e8A3Ac1", decimals: 18, image: "", id: "HZN", text: "HZN"},
   ],
   [AVALANCHE_MAINNET_ID]: [
@@ -934,6 +935,9 @@ export function getTokens(chainId: AjiraPayChainId): TokenItem[] {
     }
     if(tokenWithIcon.text == "xREX" && tokenWithIcon.value == "0xc93b315971a4f260875103f5da84cb1e30f366cc"){
       tokenWithIcon.image = xREX_LOGO.src;
+    }
+    if(tokenWithIcon.text == "weETH" && tokenWithIcon.value == "0x1bf74c010e6320bab11e2e5a532b5ac15e0b8aa6"){
+      tokenWithIcon.image = weETH_LOGO.src;
     }
     
 
