@@ -56,6 +56,7 @@ import LPUSS_LOGO from "@/assets/images/LPUSS_LOGO.png"
 import ROQUE_LOGO from "@/assets/images/ROGUE_TOKEN_LOGO.png"
 import BEAVER_TOKEN_LOGO from "@/assets/images/BEAVER_TOKEN_LOGO.png"
 import Astera_USD_TOKEN_LOGO from "@/assets/images/asUSD_LOGO.png"
+import wstETH_LOGO from "@/assets/images/wstETH_LOGO.png"
 
 import type { IncomingStreamData, TokenInfoData } from '@/graphql/stream'
 import type { StreamApiData } from '@/helpers/stream'
@@ -169,7 +170,7 @@ const TOKENS: TokenMap = {
     { value: "0x38a67021bbe639cab6120c553719b5cfa60f3f18", decimals: 18, image: "", id: "ROGUE", text: "ROGUE"},
     { value: "0xe4eEB461Ad1e4ef8b8EF71a33694CCD84Af051C4", decimals: 18, image: "", id: "REX33", text: "REX33"},
     //{ value: "0xb1afd04774c02ae84692619448b08ba79f19b1ff", decimals: 18, image: "", id: "frxETH", text: "frxETH"},
-    //{ value: "0xb5bedd42000b71fdde22d3ee8a79bd49a568fc8f", decimals: 18, image: "", id: "wstETH", text: "wstETH"}
+    { value: "0xb5bedd42000b71fdde22d3ee8a79bd49a568fc8f", decimals: 18, image: "", id: "wstETH", text: "wstETH"},
     // { value: "0x9201f3b9DfAB7C13Cd659ac5695D12D605B5F1e6", decimals: 18, image: "", id: "ECP", text: "ECP"},
     // { value: "0x0B1A02A7309dFbfAD1Cd4adC096582C87e8A3Ac1", decimals: 18, image: "", id: "HZN", text: "HZN"},
   ],
@@ -917,6 +918,9 @@ export function getTokens(chainId: AjiraPayChainId): TokenItem[] {
     }
     if(tokenWithIcon.text == "asUSD" && tokenWithIcon.value == "0xa500000000e482752f032ea387390b6025a2377b"){
       tokenWithIcon.image = Astera_USD_TOKEN_LOGO.src;
+    }
+    if(tokenWithIcon.text == "wstETH" && tokenWithIcon.value == "0xb5bedd42000b71fdde22d3ee8a79bd49a568fc8f"){
+      tokenWithIcon.image = wstETH_LOGO.src;
     }
 
     return tokenWithIcon;
