@@ -66,6 +66,7 @@ import renzoStakedETH_LOGO from "@/assets/images/Renzo_Staked_ETH_Logo.png"
 import IBEX_Token_Logo from "@/assets/images/IBEX_Token_Logo.png"
 import ELITE_Token_Logo from "@/assets/images/ELITE_Token_Logo.png"
 import LINDA_Token_Logo from "@/assets/images/LINDA_Linea_Token_Logo.png"
+import CatWifCap_Meme_Token_Logo from "@/assets/images/CatWifCap_Meme_Token_Logo.png"
 
 import type { IncomingStreamData, TokenInfoData } from '@/graphql/stream'
 import type { StreamApiData } from '@/helpers/stream'
@@ -187,6 +188,7 @@ const TOKENS: TokenMap = {
     { value: "0xcf0f95e34f25d1bb3d9cad3cbb2eb40dab7c3841", decimals: 18, image: "", id: "IBEX", text: "IBEX"},
     { value: "0x30c8cf6b46aa4df3f9fbc2857aca92f10a6cad7f", decimals: 18, image: "", id: "ELITE", text: "ELITE"},
     { value: "0x82cc61354d78b846016b559e3ccd766fa7e793d5", decimals: 18, image: "", id: "LINDA", text: "LINDA"},
+    { value: "0x092b9e25a7d143c83d44c27194f5cee7c1150f22", decimals: 18, image: "", id: "CatWifCap", text: "CWC"},
   ],
   [AVALANCHE_MAINNET_ID]: [
     { value: "0x9366d30FeBA284E62900f6295BC28c9906f33172", decimals: 6, image: "", id: "BioFi", text: "BioFi" },
@@ -963,7 +965,9 @@ export function getTokens(chainId: AjiraPayChainId): TokenItem[] {
     if(tokenWithIcon.text == "LINDA" && tokenWithIcon.value == "0x82cc61354d78b846016b559e3ccd766fa7e793d5"){
       tokenWithIcon.image = LINDA_Token_Logo.src;
     }
-    
+    if(tokenWithIcon.text == "CWC" && tokenWithIcon.value == "0x092b9e25a7d143c83d44c27194f5cee7c1150f22"){
+      tokenWithIcon.image = CatWifCap_Meme_Token_Logo.src;
+    }
 
     return tokenWithIcon;
   });
