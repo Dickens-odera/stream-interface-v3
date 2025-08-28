@@ -48,7 +48,7 @@ import BRN_METAVERSE_LOGO from '@/assets/images/logo/brn-logo.png'
 import CELO_KENYAN_SHILLING_LOGO from '@/assets/images/cKES-logo.svg'
 import REX_LOGO from "@/assets/images/REX.png"
 import Foxy_Token_Logo from "@/assets/images/FOXY_MAIN_LOGO.jpg"
-import Croak_Token_Logo from "@/assets/images/croak_32.png"
+import Croak_Token_Logo from "@/assets/images/CROAK_MAIN_LOGO.png"
 
 import type { IncomingStreamData, TokenInfoData } from '@/graphql/stream'
 import type { StreamApiData } from '@/helpers/stream'
