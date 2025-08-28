@@ -48,6 +48,7 @@ import BRN_METAVERSE_LOGO from '@/assets/images/logo/brn-logo.png'
 import CELO_KENYAN_SHILLING_LOGO from '@/assets/images/cKES-logo.svg'
 import REX_LOGO from "@/assets/images/REX.png"
 import REX_33_LOGO from "@/assets/images/REX33_TOKEN_LOGO.png"
+import xREX_LOGO from "@/assets/images/xREX_Token_Logo.png"
 import Foxy_Token_Logo from "@/assets/images/FOXY_MAIN_LOGO.jpg"
 import Croak_Token_Logo from "@/assets/images/CROAK_MAIN_LOGO.png"
 import Zerolend_Token_Logo from "@/assets/images/Zerolend_Logo.png"
@@ -145,7 +146,9 @@ const TOKENS: TokenMap = {
   [LINEA_MAINNET_ID]: [
     //Etherex Linea token repository -> https://etherex-api-production.up.railway.app/tokens
     //TODO Fetch additional Linea tokens here -> https://raw.githubusercontent.com/RamsesExchange/ramses-assets/refs/heads/main/blockchains/linea/tokenlist.json
+    { value: "0xe4eEB461Ad1e4ef8b8EF71a33694CCD84Af051C4", decimals: 18, image: "", id: "REX33", text: "REX33"},
     { value: "0xEfD81eeC32B9A8222D1842ec3d99c7532C31e348", decimals: 18, image: "", id: "REX", text: "REX"},
+    { value: "0xc93b315971a4f260875103f5da84cb1e30f366cc", decimals: 18, image: "", id: "xREX", text: "xREX"},
     { value: "0xA219439258ca9da29E9Cc4cE5596924745e12B93", decimals: 6, image: "", id: "USDT", text: "USDT"},
     { value: "0x176211869cA2b568f2A7D4EE941E073a821EE1ff", decimals: 6, image: "", id: "USDC", text: "USDC"},
     { value: "0x5B16228B94b68C7cE33AF2ACc5663eBdE4dCFA2d", decimals: 18, image: "", id: "LINK", text: "LINK"},
@@ -163,14 +166,12 @@ const TOKENS: TokenMap = {
     { value: "0x808d7c71ad2ba3FA531b068a2417C63106BC0949", decimals: 18, image: "", id: "STG", text: "STG"},
     { value: "0x1a51b19CE03dbE0Cb44C1528E34a7EDD7771E9Af", decimals: 18, image: "", id: "LYNX", text: "LYNX"},
     { value: "0x5fbdf89403270a1846f5ae7d113a989f850d1566", decimals: 18, image: "", id: "FOXY", text: "FOXY"},
-    //{ value: "0x82cc61354d78b846016b559e3ccd766fa7e793d5", decimals: 18, image: "", id: "LINDA", text: "LINDA"},
     { value: "0xaCb54d07cA167934F57F829BeE2cC665e1A5ebEF", decimals: 18, image: "", id: "CROAK", text: "CROAK"},
     { value: "0x78354f8DcCB269a615A7e0a24f9B0718FDC3C7A7", decimals: 18, image: "", id: "ZERO", text: "ZERO"},
     { value: "0xb171EF5cD8d320D52F257924A0E0d41E6f5c40D9", decimals: 18, image: "", id: "BOL", text: "BOL"},
     { value: "0x880A3Ae90f989030708A529ABd841589053c1dC2", decimals: 18, image: "", id: "BEAVER", text: "BEAVER"},
     { value: "0x81BE2aCB2e9291dB6400f9f6a4D0f35f24de2E77", decimals: 18, image: "", id: "LPUSS", text: "LPUSS"},
     { value: "0x38a67021bbe639cab6120c553719b5cfa60f3f18", decimals: 18, image: "", id: "ROGUE", text: "ROGUE"},
-    { value: "0xe4eEB461Ad1e4ef8b8EF71a33694CCD84Af051C4", decimals: 18, image: "", id: "REX33", text: "REX33"},
     { value: "0xb1afd04774c02ae84692619448b08ba79f19b1ff", decimals: 18, image: "", id: "frxETH", text: "frxETH"},
     { value: "0xb5bedd42000b71fdde22d3ee8a79bd49a568fc8f", decimals: 18, image: "", id: "wstETH", text: "wstETH"},
     { value: "0xc7346783f5e645aa998b106ef9e7f499528673d8", decimals: 18, image: "", id: "frxUSD", text: "frxUSD"},
@@ -930,6 +931,9 @@ export function getTokens(chainId: AjiraPayChainId): TokenItem[] {
     }
     if(tokenWithIcon.text == "frxUSD" && tokenWithIcon.value == "0xc7346783f5e645aa998b106ef9e7f499528673d8"){
       tokenWithIcon.image = frxUSD_LOGO.src;
+    }
+    if(tokenWithIcon.text == "xREX" && tokenWithIcon.value == "0xc93b315971a4f260875103f5da84cb1e30f366cc"){
+      tokenWithIcon.image = xREX_LOGO.src;
     }
     
 
