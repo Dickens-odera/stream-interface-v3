@@ -63,6 +63,7 @@ import frxUSD_LOGO from "@/assets/images/frxUSD_Token_Logo.png"
 import weETH_LOGO from "@/assets/images/weETH_Token_Logo.png"
 import wrsETH_LOGO from "@/assets/images/wrsETH_Token_Logo.png"
 import renzoStakedETH_LOGO from "@/assets/images/Renzo_Staked_ETH_Logo.png"
+import IBEX_Token_Logo from "@/assets/images/IBEX_Token_Logo.png"
 
 import type { IncomingStreamData, TokenInfoData } from '@/graphql/stream'
 import type { StreamApiData } from '@/helpers/stream'
@@ -181,8 +182,10 @@ const TOKENS: TokenMap = {
     { value: "0x1bf74c010e6320bab11e2e5a532b5ac15e0b8aa6", decimals: 18, image: "", id: "weETH", text: "weETH"},
     { value: "0xd2671165570f41bbb3b0097893300b6eb6101e6c", decimals: 18, image: "", id: "wrsETH", text: "wrsETH"},
     { value: "0x2416092f143378750bb29b79ed961ab195cceea5", decimals: 18, image: "", id: "ezETH", text: "ezETH"},
+    { value: "0xcf0f95e34f25d1bb3d9cad3cbb2eb40dab7c3841", decimals: 18, image: "", id: "IBEX", text: "IBEX"},
 
-    //
+
+
   ],
   [AVALANCHE_MAINNET_ID]: [
     { value: "0x9366d30FeBA284E62900f6295BC28c9906f33172", decimals: 6, image: "", id: "BioFi", text: "BioFi" },
@@ -950,6 +953,10 @@ export function getTokens(chainId: AjiraPayChainId): TokenItem[] {
     if(tokenWithIcon.text == "ezETH" && tokenWithIcon.value == "0x2416092f143378750bb29b79ed961ab195cceea5"){
       tokenWithIcon.image = renzoStakedETH_LOGO.src;
     }
+    if(tokenWithIcon.text == "IBEX" && tokenWithIcon.value == "0xcf0f95e34f25d1bb3d9cad3cbb2eb40dab7c3841"){
+      tokenWithIcon.image = IBEX_Token_Logo.src;
+    }
+    
     
     return tokenWithIcon;
   });
