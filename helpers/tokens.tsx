@@ -47,10 +47,14 @@ import LYNEX_TOKEN_LOGO from '@/assets/images/lynx_token_logo.png'
 import BRN_METAVERSE_LOGO from '@/assets/images/logo/brn-logo.png'
 import CELO_KENYAN_SHILLING_LOGO from '@/assets/images/cKES-logo.svg'
 import REX_LOGO from "@/assets/images/REX.png"
+import REX_33_LOGO from "@/assets/images/REX33_TOKEN_LOGO.png"
 import Foxy_Token_Logo from "@/assets/images/FOXY_MAIN_LOGO.jpg"
 import Croak_Token_Logo from "@/assets/images/CROAK_MAIN_LOGO.png"
 import Zerolend_Token_Logo from "@/assets/images/Zerolend_Logo.png"
 import BankOfLinea_Token_Logo from "@/assets/images/Bank_Of_Linea_Token_Logo.jpg"
+import LPUSS_LOGO from "@/assets/images/LPUSS_LOGO.png"
+import ROQUE_LOGO from "@/assets/images/ROGUE_TOKEN_LOGO.png"
+import BEAVER_TOKEN_LOGO from "@/assets/images/BEAVER_TOKEN_LOGO.png"
 
 import type { IncomingStreamData, TokenInfoData } from '@/graphql/stream'
 import type { StreamApiData } from '@/helpers/stream'
@@ -135,6 +139,7 @@ const TOKENS: TokenMap = {
     { value: "0x2C1b868d6596a18e32E61B901E4060C872647b6C", decimals: 18, image: "", id: "WETH", text: "WETH"}
   ],
   [LINEA_MAINNET_ID]: [
+    //Etherex Linea token repository -> https://etherex-api-production.up.railway.app/tokens
     //TODO Fetch additional Linea tokens here -> https://raw.githubusercontent.com/RamsesExchange/ramses-assets/refs/heads/main/blockchains/linea/tokenlist.json
     { value: "0xEfD81eeC32B9A8222D1842ec3d99c7532C31e348", decimals: 18, image: "", id: "REX", text: "REX"},
     { value: "0xA219439258ca9da29E9Cc4cE5596924745e12B93", decimals: 6, image: "", id: "USDT", text: "USDT"},
@@ -158,6 +163,10 @@ const TOKENS: TokenMap = {
     { value: "0xaCb54d07cA167934F57F829BeE2cC665e1A5ebEF", decimals: 18, image: "", id: "CROAK", text: "CROAK"},
     { value: "0x78354f8DcCB269a615A7e0a24f9B0718FDC3C7A7", decimals: 18, image: "", id: "ZERO", text: "ZERO"},
     { value: "0xb171EF5cD8d320D52F257924A0E0d41E6f5c40D9", decimals: 18, image: "", id: "BOL", text: "BOL"},
+    { value: "0x880A3Ae90f989030708A529ABd841589053c1dC2", decimals: 18, image: "", id: "BEAVER", text: "BEAVER"},
+    { value: "0x81BE2aCB2e9291dB6400f9f6a4D0f35f24de2E77", decimals: 18, image: "", id: "LPUSS", text: "LPUSS"},
+    { value: "0x38a67021bbe639cab6120c553719b5cfa60f3f18", decimals: 18, image: "", id: "ROGUE", text: "ROGUE"},
+    { value: "0xe4eEB461Ad1e4ef8b8EF71a33694CCD84Af051C4", decimals: 18, image: "", id: "REX33", text: "REX33"},
     //{ value: "0xb1afd04774c02ae84692619448b08ba79f19b1ff", decimals: 18, image: "", id: "frxETH", text: "frxETH"},
     //{ value: "0xb5bedd42000b71fdde22d3ee8a79bd49a568fc8f", decimals: 18, image: "", id: "wstETH", text: "wstETH"}
     // { value: "0x9201f3b9DfAB7C13Cd659ac5695D12D605B5F1e6", decimals: 18, image: "", id: "ECP", text: "ECP"},
@@ -893,6 +902,19 @@ export function getTokens(chainId: AjiraPayChainId): TokenItem[] {
     if(tokenWithIcon.text == "BOL" && tokenWithIcon.value == "0xb171EF5cD8d320D52F257924A0E0d41E6f5c40D9"){
       tokenWithIcon.image = BankOfLinea_Token_Logo.src;
     }
+    if(tokenWithIcon.text == "LPUSS" && tokenWithIcon.value == "0x81BE2aCB2e9291dB6400f9f6a4D0f35f24de2E77"){
+      tokenWithIcon.image = LPUSS_LOGO.src;
+    }
+    if(tokenWithIcon.text == "ROGUE" && tokenWithIcon.value == "0x38a67021bbe639cab6120c553719b5cfa60f3f18"){
+      tokenWithIcon.image = ROQUE_LOGO.src;
+    }
+    if(tokenWithIcon.text == "REX33" && tokenWithIcon.value == "0xe4eEB461Ad1e4ef8b8EF71a33694CCD84Af051C4"){
+      tokenWithIcon.image = REX_33_LOGO.src;
+    }
+    if(tokenWithIcon.text == "BEAVER" && tokenWithIcon.value == "0x880A3Ae90f989030708A529ABd841589053c1dC2"){
+      tokenWithIcon.image = BEAVER_TOKEN_LOGO.src;
+    }
+    
 
     return tokenWithIcon;
   });
