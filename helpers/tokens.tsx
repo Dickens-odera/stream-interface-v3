@@ -47,7 +47,8 @@ import LYNEX_TOKEN_LOGO from '@/assets/images/lynx_token_logo.png'
 import BRN_METAVERSE_LOGO from '@/assets/images/logo/brn-logo.png'
 import CELO_KENYAN_SHILLING_LOGO from '@/assets/images/cKES-logo.svg'
 import REX_LOGO from "@/assets/images/REX.png"
-import Foxy_Token_Logo from "@/assets/images/foxy_32.png"
+import Foxy_Token_Logo from "@/assets/images/FOXY_MAIN_LOGO.jpg"
+import Croak_Token_Logo from "@/assets/images/croak_32.png"
 
 import type { IncomingStreamData, TokenInfoData } from '@/graphql/stream'
 import type { StreamApiData } from '@/helpers/stream'
@@ -152,7 +153,7 @@ const TOKENS: TokenMap = {
     { value: "0x1a51b19CE03dbE0Cb44C1528E34a7EDD7771E9Af", decimals: 18, image: "", id: "LYNX", text: "LYNX"},
     { value: "0x5fbdf89403270a1846f5ae7d113a989f850d1566", decimals: 18, image: "", id: "FOXY", text: "FOXY"},
     //{ value: "0x82cc61354d78b846016b559e3ccd766fa7e793d5", decimals: 18, image: "", id: "LINDA", text: "LINDA"},
-    //{ value: "0xacb54d07ca167934f57f829bee2cc665e1a5ebef", decimals: 18, image: "", id: "CROAK", text: "CROAk"},
+    { value: "0xaCb54d07cA167934F57F829BeE2cC665e1A5ebEF", decimals: 18, image: "", id: "CROAK", text: "CROAk"},
     //{ value: "0xb1afd04774c02ae84692619448b08ba79f19b1ff", decimals: 18, image: "", id: "frxETH", text: "frxETH"},
     //{ value: "0xb5bedd42000b71fdde22d3ee8a79bd49a568fc8f", decimals: 18, image: "", id: "wstETH", text: "wstETH"}
     // { value: "0x9201f3b9DfAB7C13Cd659ac5695D12D605B5F1e6", decimals: 18, image: "", id: "ECP", text: "ECP"},
@@ -879,7 +880,10 @@ export function getTokens(chainId: AjiraPayChainId): TokenItem[] {
     if(tokenWithIcon.text == "FOXY" && tokenWithIcon.value == "0x5fbdf89403270a1846f5ae7d113a989f850d1566"){
       tokenWithIcon.image = Foxy_Token_Logo.src;
     }
-    
+    if(tokenWithIcon.text == "CROAK" && tokenWithIcon.value == "0xaCb54d07cA167934F57F829BeE2cC665e1A5ebEF"){
+      tokenWithIcon.image = Croak_Token_Logo.src;
+    }
+
     return tokenWithIcon;
   });
 
