@@ -64,6 +64,7 @@ import weETH_LOGO from "@/assets/images/weETH_Token_Logo.png"
 import wrsETH_LOGO from "@/assets/images/wrsETH_Token_Logo.png"
 import renzoStakedETH_LOGO from "@/assets/images/Renzo_Staked_ETH_Logo.png"
 import IBEX_Token_Logo from "@/assets/images/IBEX_Token_Logo.png"
+import ELITE_Token_Logo from "@/assets/images/ELITE_Token_Logo.png"
 
 import type { IncomingStreamData, TokenInfoData } from '@/graphql/stream'
 import type { StreamApiData } from '@/helpers/stream'
@@ -183,7 +184,7 @@ const TOKENS: TokenMap = {
     { value: "0xd2671165570f41bbb3b0097893300b6eb6101e6c", decimals: 18, image: "", id: "wrsETH", text: "wrsETH"},
     { value: "0x2416092f143378750bb29b79ed961ab195cceea5", decimals: 18, image: "", id: "ezETH", text: "ezETH"},
     { value: "0xcf0f95e34f25d1bb3d9cad3cbb2eb40dab7c3841", decimals: 18, image: "", id: "IBEX", text: "IBEX"},
-
+    { value: "0x30c8cf6b46aa4df3f9fbc2857aca92f10a6cad7f", decimals: 18, image: "", id: "ELITE", text: "ELITE"},
 
 
   ],
@@ -956,8 +957,11 @@ export function getTokens(chainId: AjiraPayChainId): TokenItem[] {
     if(tokenWithIcon.text == "IBEX" && tokenWithIcon.value == "0xcf0f95e34f25d1bb3d9cad3cbb2eb40dab7c3841"){
       tokenWithIcon.image = IBEX_Token_Logo.src;
     }
+    if(tokenWithIcon.text == "ELITE" && tokenWithIcon.value == "0x30c8cf6b46aa4df3f9fbc2857aca92f10a6cad7f"){
+      tokenWithIcon.image = ELITE_Token_Logo.src;
+    }
     
-    
+
     return tokenWithIcon;
   });
 
