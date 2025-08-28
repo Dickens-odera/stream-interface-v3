@@ -55,6 +55,7 @@ import BankOfLinea_Token_Logo from "@/assets/images/Bank_Of_Linea_Token_Logo.jpg
 import LPUSS_LOGO from "@/assets/images/LPUSS_LOGO.png"
 import ROQUE_LOGO from "@/assets/images/ROGUE_TOKEN_LOGO.png"
 import BEAVER_TOKEN_LOGO from "@/assets/images/BEAVER_TOKEN_LOGO.png"
+import Astera_USD_TOKEN_LOGO from "@/assets/images/asUSD_LOGO.png"
 
 import type { IncomingStreamData, TokenInfoData } from '@/graphql/stream'
 import type { StreamApiData } from '@/helpers/stream'
@@ -148,7 +149,7 @@ const TOKENS: TokenMap = {
     { value: "0x3aAB2285ddcDdaD8edf438C1bAB47e1a9D05a9b4", decimals: 8, image: "", id: "WBTC", text: "WBTC"},
     { value: "0x4AF15ec2A0BD43Db75dd04E62FAA3B8EF36b00d5", decimals: 18, image: "", id: "DAI", text: "DAI"},
     { value: "0x636B22bC471c955A8DB60f28D4795066a8201fa3", decimals: 18, image: "", id: "UNI", text: "UNI"},
-    // { value: "0x0e076AAFd86a71dCEAC65508DAF975425c9D0cB6", decimals: 18, image: "", id: "LDO", text: "LDO"},
+    { value: "0xa500000000e482752f032ea387390b6025a2377b", decimals: 18, image: "", id: "asUSD", text: "asUSD"},
     { value: "0xe5D7C2a44FfDDf6b295A15c148167daaAf5Cf34f", decimals: 18, image: "", id: "WETH", text: "WETH"},
     { value: "0x7d43AABC515C356145049227CeE54B608342c0ad", decimals: 18, image: "", id: "BUSD", text: "BUSD"},
     { value: "0xDD3B8084AF79B9BaE3D1b668c0De08CCC2C9429A", decimals: 18, image: "", id: "MIM", text: "MIM"},
@@ -914,7 +915,9 @@ export function getTokens(chainId: AjiraPayChainId): TokenItem[] {
     if(tokenWithIcon.text == "BEAVER" && tokenWithIcon.value == "0x880A3Ae90f989030708A529ABd841589053c1dC2"){
       tokenWithIcon.image = BEAVER_TOKEN_LOGO.src;
     }
-    
+    if(tokenWithIcon.text == "asUSD" && tokenWithIcon.value == "0xa500000000e482752f032ea387390b6025a2377b"){
+      tokenWithIcon.image = Astera_USD_TOKEN_LOGO.src;
+    }
 
     return tokenWithIcon;
   });
