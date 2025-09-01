@@ -85,3 +85,10 @@ model TierUpgrade {
   triggerStreamId String
   createdAt       DateTime @default(now())
 }
+
+model Tokens {
+  id             String @id @default(cuid())
+  address        String
+  symbol         String
+  decimals       String
+}
