@@ -6,10 +6,82 @@
 
 generator client {
   provider = "prisma-client-js"
-  output   = "../app/generated/prisma"
+  //output   = "../app/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
-  url      = env("SUPABASE_DATABASE_URL")
+  url      = env("DATABASE_URL")
+  //directUrl  = env("DIRECT_DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  address       String   @unique
+  referralCode  String   @unique
+  referredBy    String?  // referral code of referrer
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  // Referral relationships
+  referrer      User?    @relation("UserReferrals", fields: [referredBy], references: [referralCode])
+  referrals     User[]   @relation("UserReferrals")
+  
+  // Earnings tracking
+  totalEarned   Decimal  @default(0)
+  pendingEarned Decimal  @default(0)
+  withdrawals   Withdrawal[]
+  
+  // Activity tracking
+  totalStreamed Decimal  @default(0)
+  streamCount   Int      @default(0)
+  isActive      Boolean  @default(true)
+}
+
+model ReferralEarning {
+  id           String   @id @default(cuid())
+  referrerAddress String
+  refereeAddress  String
+  streamAmount    Decimal
+  commissionRate  Decimal
+  commissionAmount Decimal
+  status          String  @default("pending") // pending, paid, cancelled
+  createdAt       DateTime @default(now())
+  streamTxHash    String
+}
+
+model Withdrawal {
+  id          String   @id @default(cuid())
+  userAddress String
+  amount      Decimal
+  status      String   @default("pending") // pending, completed, failed
+  txHash      String?
+  createdAt   DateTime @default(now())
+  processedAt DateTime?
+  
+  user        User     @relation(fields: [userAddress], references: [address])
+}
+
+model ProcessedStream {
+  id           String   @id @default(cuid())
+  streamId     String   @unique // chainId-txHash format
+  fromAddress  String
+  toAddress    String?
+  amount       String
+  tokenAddress String
+  txHash       String
+  chainId      Int
+  timestamp    DateTime
+  startTime    DateTime
+  endTime      DateTime
+  createdAt    DateTime @default(now())
+}
+
+model TierUpgrade {
+  id              String   @id @default(cuid())
+  userAddress     String
+  oldTier         String
+  newTier         String
+  triggerStreamId String
+  createdAt       DateTime @default(now())
 }
