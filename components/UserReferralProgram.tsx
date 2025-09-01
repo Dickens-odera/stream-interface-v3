@@ -16,6 +16,7 @@ import type {
   GeneratedReferralCode,
   TierType 
 } from "@/types/referral";
+import { ReferralShimmerLoader } from "@/components/ReferralShimmerLoader"
 
 export default function UserReferralProgram() {
   const { toast } = useToast();
@@ -156,12 +157,13 @@ export default function UserReferralProgram() {
 
   if (loading && !isInitialized) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-          <p className="text-muted-foreground">Loading referral data...</p>
-        </div>
-      </div>
+      // <div className="flex items-center justify-center min-h-[400px]">
+      //   <div className="text-center">
+      //     <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+      //     <p className="text-muted-foreground">Loading referral data...</p>
+      //   </div>
+      // </div>
+      <ReferralShimmerLoader />
     );
   }
 
@@ -170,10 +172,10 @@ export default function UserReferralProgram() {
       
       <div className="space-y-2">
         <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-          Referral Program
+          Referral Hub
         </h1>
         <p className="text-muted-foreground">
-          Earn rewards by referring new users to Ajira Pay's token streaming platform.
+          Multiply your earnings: Refer friends, earn commissions, and unlock higher reward tiers.
         </p>
       </div>
             
