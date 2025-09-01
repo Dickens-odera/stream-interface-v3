@@ -1,15 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from './use-auth';
+import type { 
+  ReferralData, 
+  GeneratedReferralCode, 
+  UseReferralsReturn 
+} from '@/types/referral';
 
-export function useReferrals() {
+export function useReferrals(): UseReferralsReturn {
   const { isAuthenticated, address } = useAuth();
-  const [referralData, setReferralData] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [referralData, setReferralData] = useState<ReferralData | null>(null);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const generateReferralCode = async () => {
+  const generateReferralCode = useCallback(async (): Promise<GeneratedReferralCode | null> => {
     if (!isAuthenticated) return null;
     
     setLoading(true);
@@ -31,9 +36,9 @@ export function useReferrals() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isAuthenticated]);
 
-  const fetchReferralStats = async () => {
+  const fetchReferralStats = useCallback(async (): Promise<void> => {
     if (!isAuthenticated) return;
     
     setLoading(true);
@@ -51,9 +56,10 @@ export function useReferrals() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isAuthenticated]);
 
-  const registerReferral = async (referralCode: string) => {
+  // Memoize registerReferral function
+  const registerReferral = useCallback(async (referralCode: string): Promise<boolean> => {
     if (!isAuthenticated) return false;
     
     setLoading(true);
@@ -76,13 +82,13 @@ export function useReferrals() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (isAuthenticated) {
       fetchReferralStats();
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, fetchReferralStats]);
 
   return {
     referralData,

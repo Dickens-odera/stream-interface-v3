@@ -10,28 +10,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, DollarSign, Gift, Share2, Copy, CheckCircle, Trophy, TrendingUp, Star } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useReferrals } from "@/hooks/useReferrals";
-
-interface Referral {
-  id: string;
-  address: string;
-  joinedAt: string;
-  totalStreamed: string;
-  commission: string;
-  status: "active" | "pending";
-  tier: "bronze" | "silver" | "gold" | "platinum";
-}
+import type { 
+  ReferralStats, 
+  ReferralUser, 
+  GeneratedReferralCode,
+  TierType 
+} from "@/types/referral";
 
 export default function UserReferralProgram() {
   const { toast } = useToast();
   const { referralData, loading, generateReferralCode } = useReferrals();
-  const [referralCode, setReferralCode] = useState('');
-  const [referralLink, setReferralLink] = useState('');
+  const [referralCode, setReferralCode] = useState<string>('');
+  const [referralLink, setReferralLink] = useState<string>('');
+  const [isInitialized, setIsInitialized] = useState<boolean>(false);
 
-  const APP_URL = process.env.NEXT_PUBLIC_APP_URL!
+  const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
-  if(!APP_URL) return;
-
-  const locallyGenerateReferralCode = () => {
+  const locallyGenerateReferralCode = (): string => {
     const characters = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
     let result = 'user_';
     for (let i = 0; i < 8; i++) {
@@ -40,7 +35,9 @@ export default function UserReferralProgram() {
     return result;
   };
 
-  const getReferralCode = () => {
+  const getReferralCode = (): string => {
+    if (typeof window === 'undefined') return '';
+    
     const existingCode = localStorage.getItem('referralCode');
     
     if (existingCode) {
@@ -52,40 +49,7 @@ export default function UserReferralProgram() {
     return newCode;
   };
 
-  // const [referralCode] = useState(() => getReferralCode());
-  // const [referralLink] = useState(`${APP_URL}/dashboard?ref=${referralCode}`);
-
-  const referrals: Referral[] = [
-    {
-      id: "1",
-      address: "0x742d35cc6abf4f1a...",
-      joinedAt: "2024-01-15",
-      totalStreamed: "2,500.00",
-      commission: "25.00",
-      status: "active",
-      tier: "gold",
-    },
-    {
-      id: "2",
-      address: "0x8c23b96f2d123ac...",
-      joinedAt: "2024-01-20",
-      totalStreamed: "1,200.00",
-      commission: "12.00",
-      status: "active",
-      tier: "silver",
-    },
-    {
-      id: "3",
-      address: "0x4f5g6h7i8j9k0l1...",
-      joinedAt: "2024-01-25",
-      totalStreamed: "500.00",
-      commission: "5.00",
-      status: "pending",
-      tier: "bronze",
-    },
-  ];
-
-  const copyToClipboard = (text: string, label: string) => {
+  const copyToClipboard = (text: string, label: string): void => {
     navigator.clipboard.writeText(text);
     toast({
       title: "Copied!",
@@ -94,18 +58,48 @@ export default function UserReferralProgram() {
   };
 
   useEffect(() => {
-    const initializeReferral = async () => {
-      const result = await generateReferralCode();
-      if (result) {
-        setReferralCode(result.code);
-        setReferralLink(result.link);
-      }
-    };
-    
-    initializeReferral();
-  }, []);
+    if (!isInitialized) {
+      const initializeReferral = async () => {
+        try {
+          const result: GeneratedReferralCode | null = await generateReferralCode();
+          if (result) {
+            setReferralCode(result.code);
+            setReferralLink(result.link);
+          } else {
+            // Fallback to local generation if API fails
+            const localCode = getReferralCode();
+            const localLink = `${APP_URL}/dashboard?ref=${localCode}`;
+            setReferralCode(localCode);
+            setReferralLink(localLink);
+          }
+        } catch (error) {
+          console.error('Failed to generate referral code:', error);
+          // Fallback to local generation
+          const localCode = getReferralCode();
+          const localLink = `${APP_URL}/dashboard?ref=${localCode}`;
+          setReferralCode(localCode);
+          setReferralLink(localLink);
+        } finally {
+          setIsInitialized(true);
+        }
+      };
+      
+      initializeReferral();
+    }
+  }, [generateReferralCode, isInitialized, APP_URL]);
 
-  const getTierIcon = (tier: string) => {
+  const defaultStats: ReferralStats = {
+    totalReferrals: '0',
+    totalEarned: '$0.00',
+    thisMonth: '$0.00',
+    conversionRate: '0%',
+    tier: 'bronze'
+  };
+
+  const stats: ReferralStats = referralData?.stats || defaultStats;
+  const referrals: ReferralUser[] = referralData?.referrals || [];
+
+  const getTierIcon = (tier: TierType) => {
     switch (tier) {
       case "platinum":
         return <Trophy className="w-4 h-4 text-purple-400" />;
@@ -118,7 +112,7 @@ export default function UserReferralProgram() {
     }
   };
 
-  const getTierColor = (tier: string) => {
+  const getTierColor = (tier: TierType): string => {
     switch (tier) {
       case "platinum":
         return "bg-purple-500/20 text-purple-400 border-purple-500/50";
@@ -130,6 +124,17 @@ export default function UserReferralProgram() {
         return "bg-orange-500/20 text-orange-400 border-orange-500/50";
     }
   };
+
+  if (loading && !isInitialized) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading referral data...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-8 p-6">
@@ -146,28 +151,28 @@ export default function UserReferralProgram() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <StatsCard
           title="Total Referrals"
-          value="12"
+          value={stats.totalReferrals}
           subtitle="Active users"
           icon={Users}
           gradient="primary"
         />
         <StatsCard
           title="Total Earned"
-          value="$145.50"
+          value={stats.totalEarned}
           subtitle="Commission earned"
           icon={DollarSign}
           gradient="cyan"
         />
         <StatsCard
           title="This Month"
-          value="$42.00"
+          value={stats.thisMonth}
           subtitle="Recent earnings"
           icon={TrendingUp}
           gradient="orange"
         />
         <StatsCard
           title="Conversion Rate"
-          value="8.5%"
+          value={stats.conversionRate}
           subtitle="Signup rate"
           icon={Trophy}
           gradient="secondary"
@@ -277,41 +282,53 @@ export default function UserReferralProgram() {
 
         <TabsContent value="referrals" className="space-y-6">
           <div className="space-y-4">
-            {referrals.map((referral) => (
-              <Card key={referral.id} className="bg-gradient-cosmic border-border/50">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 bg-gradient-primary rounded-full flex items-center justify-center">
-                        <Users className="w-5 h-5 text-white" />
-                      </div>
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <p className="font-mono text-sm">{referral.address}</p>
-                          <Badge className={getTierColor(referral.tier)}>
-                            {getTierIcon(referral.tier)}
-                            {referral.tier}
-                          </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          Joined {new Date(referral.joinedAt).toLocaleDateString()}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-lg font-bold">${referral.commission}</p>
-                      <p className="text-sm text-muted-foreground">
-                        from ${referral.totalStreamed} streamed
-                      </p>
-                      <Badge variant={referral.status === "active" ? "default" : "secondary"}>
-                        {referral.status === "active" ? <CheckCircle className="w-3 h-3 mr-1" /> : null}
-                        {referral.status}
-                      </Badge>
-                    </div>
-                  </div>
+            {referrals.length === 0 ? (
+              <Card className="bg-gradient-cosmic border-border/50">
+                <CardContent className="p-8 text-center">
+                  <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">No referrals yet</h3>
+                  <p className="text-muted-foreground">
+                    Start sharing your referral link to earn commissions!
+                  </p>
                 </CardContent>
               </Card>
-            ))}
+            ) : (
+              referrals.map((referral: ReferralUser) => (
+                <Card key={referral.id} className="bg-gradient-cosmic border-border/50">
+                  <CardContent className="p-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 bg-gradient-primary rounded-full flex items-center justify-center">
+                          <Users className="w-5 h-5 text-white" />
+                        </div>
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <p className="font-mono text-sm">{referral.address}</p>
+                            <Badge className={getTierColor(referral.tier)}>
+                              {getTierIcon(referral.tier)}
+                              {referral.tier}
+                            </Badge>
+                          </div>
+                          <p className="text-sm text-muted-foreground">
+                            Joined {new Date(referral.joinedAt).toLocaleDateString()}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-lg font-bold">${referral.commission}</p>
+                        <p className="text-sm text-muted-foreground">
+                          from ${referral.totalStreamed} streamed
+                        </p>
+                        <Badge variant={referral.status === "active" ? "default" : "secondary"}>
+                          {referral.status === "active" ? <CheckCircle className="w-3 h-3 mr-1" /> : null}
+                          {referral.status}
+                        </Badge>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))
+            )}
           </div>
         </TabsContent>
 
@@ -328,20 +345,24 @@ export default function UserReferralProgram() {
                     <p className="text-sm text-muted-foreground">Available to withdraw</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-2xl font-bold text-crypto-cyan">$145.50</p>
+                    <p className="text-2xl font-bold text-crypto-cyan">
+                      {referralData?.earnings?.available || '$0.00'}
+                    </p>
                     <Button className="mt-2 bg-crypto-cyan hover:opacity-90">Withdraw</Button>
                   </div>
                 </div>
                 <div className="flex items-center justify-between p-4 rounded-lg bg-muted/10 border border-border/50">
                   <div>
-                    <h3 className="font-semibold">Bonus Rewards</h3>
-                    <p className="text-sm text-muted-foreground">Special milestone bonuses</p>
+                    <h3 className="font-semibold">Pending Rewards</h3>
+                    <p className="text-sm text-muted-foreground">Processing earnings</p>
                   </div>
                   <div className="text-right">
-                    <p className="text-2xl font-bold text-crypto-orange">$50.00</p>
+                    <p className="text-2xl font-bold text-crypto-orange">
+                      {referralData?.earnings?.pending || '$0.00'}
+                    </p>
                     <Badge className="bg-crypto-orange/20 text-crypto-orange">
                       <Gift className="w-3 h-3 mr-1" />
-                      Milestone
+                      Pending
                     </Badge>
                   </div>
                 </div>
