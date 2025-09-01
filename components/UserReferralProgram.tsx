@@ -23,6 +23,8 @@ export default function UserReferralProgram() {
   const [referralCode, setReferralCode] = useState<string>('');
   const [referralLink, setReferralLink] = useState<string>('');
   const [isInitialized, setIsInitialized] = useState<boolean>(false);
+  const [leaderboard, setLeaderboard] = useState<any[]>([]);
+  const [leaderboardLoading, setLeaderboardLoading] = useState<boolean>(false);
 
   const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 
@@ -57,6 +59,27 @@ export default function UserReferralProgram() {
     });
   };
 
+  const fetchLeaderboard = async (): Promise<void> => {
+    setLeaderboardLoading(true);
+    try {
+      const response = await fetch('/api/referrals/leaderboard');
+      const data = await response.json();
+      
+      if (response.ok && data.success) {
+        setLeaderboard(data.leaderboard || []);
+      } else {
+        console.error('Failed to fetch leaderboard:', data.error);
+        setLeaderboard([]);
+      }
+    } catch (error) {
+      console.error('Error fetching leaderboard:', error);
+      setLeaderboard([]);
+    } finally {
+      setLeaderboardLoading(false);
+    }
+  };
+
+  // Initialize referral code only once
   useEffect(() => {
     if (!isInitialized) {
       const initializeReferral = async () => {
@@ -88,6 +111,12 @@ export default function UserReferralProgram() {
     }
   }, [generateReferralCode, isInitialized, APP_URL]);
 
+  // Fetch leaderboard data on component mount
+  useEffect(() => {
+    fetchLeaderboard();
+  }, []);
+
+  // Provide default values with proper typing
   const defaultStats: ReferralStats = {
     totalReferrals: '0',
     totalEarned: '$0.00',
@@ -374,45 +403,75 @@ export default function UserReferralProgram() {
         <TabsContent value="leaderboard" className="space-y-6">
           <Card className="bg-gradient-cosmic border-border/50">
             <CardHeader>
-              <CardTitle>Top Referrers This Month</CardTitle>
+              <CardTitle className="flex items-center justify-between">
+                Top Referrers This Month
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={fetchLeaderboard}
+                  disabled={leaderboardLoading}
+                  className="bg-muted/20 border-border/50"
+                >
+                  {leaderboardLoading ? 'Loading...' : 'Refresh'}
+                </Button>
+              </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-4">
-                {[
-                  { rank: 1, address: "0x1a2b3c4d5e6f...", referrals: 45, earnings: "$892.50" },
-                  { rank: 2, address: "0x7g8h9i0j1k2l...", referrals: 38, earnings: "$756.00" },
-                  { rank: 3, address: "0xm3n4o5p6q7r8...", referrals: 31, earnings: "$620.00" },
-                  { rank: 4, address: "0x742d35cc6abf...", referrals: 12, earnings: "$145.50" },
-                ].map((leader) => (
-                  <div
-                    key={leader.rank}
-                    className="flex items-center justify-between p-4 rounded-lg bg-muted/10 border border-border/50"
-                  >
-                    <div className="flex items-center gap-4">
-                      <div
-                        className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
-                          leader.rank === 1
-                            ? "bg-yellow-500/20 text-yellow-400"
-                            : leader.rank === 2
-                            ? "bg-gray-500/20 text-gray-400"
-                            : leader.rank === 3
-                            ? "bg-orange-500/20 text-orange-400"
-                            : "bg-muted/20 text-muted-foreground"
-                        }`}
-                      >
-                        {leader.rank}
+              {leaderboardLoading ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary mr-3"></div>
+                  <span className="text-muted-foreground">Loading leaderboard...</span>
+                </div>
+              ) : leaderboard.length === 0 ? (
+                <div className="text-center py-8">
+                  <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-semibold mb-2">No data available</h3>
+                  <p className="text-muted-foreground">
+                    Leaderboard will appear once users start referring others.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {leaderboard.map((leader, index) => (
+                    <div
+                      key={leader.id || index}
+                      className="flex items-center justify-between p-4 rounded-lg bg-muted/10 border border-border/50"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div
+                          className={`w-8 h-8 rounded-full flex items-center justify-center font-bold ${
+                            leader.rank === 1
+                              ? "bg-yellow-500/20 text-yellow-400"
+                              : leader.rank === 2
+                              ? "bg-gray-500/20 text-gray-400"
+                              : leader.rank === 3
+                              ? "bg-orange-500/20 text-orange-400"
+                              : "bg-muted/20 text-muted-foreground"
+                          }`}
+                        >
+                          {leader.rank || index + 1}
+                        </div>
+                        <div>
+                          <p className="font-mono text-sm">
+                            {leader.displayAddress || leader.address || `User ${index + 1}`}
+                          </p>
+                          <p className="text-sm text-muted-foreground">
+                            {leader.monthlyReferrals || leader.totalReferrals || 0} referrals this month
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-mono text-sm">{leader.address}</p>
-                        <p className="text-sm text-muted-foreground">{leader.referrals} referrals</p>
+                      <div className="text-right">
+                        <p className="font-bold">
+                          ${leader.monthlyEarnings || leader.totalEarnings || '0.00'}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Total: ${leader.totalEarnings || '0.00'}
+                        </p>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <p className="font-bold">{leader.earnings}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
         </TabsContent>
