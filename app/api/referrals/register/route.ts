@@ -56,7 +56,8 @@ export async function POST(req: NextRequest) {
       create: {
         address: session.address,
         referredBy: referralCode,
-        referralCode: newUserCode
+        referralCode: newUserCode,
+        environment: process.env.NODE_ENV
       }
     });
 
