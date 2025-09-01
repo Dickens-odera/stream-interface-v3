@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
       where: { address: session.address }
     });
 
-    if (user?.referralCode && user.environment?.toLowerCase() == environment.toLowerCase()) {
+    if (user?.referralCode) {
       return NextResponse.json({ 
         code: user.referralCode,
         link: `${process.env.NEXT_PUBLIC_APP_URL}/dashboard?ref=${user.referralCode}`
