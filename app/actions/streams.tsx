@@ -19,6 +19,7 @@ interface ApiResponse {
 
 const baseUrl = process.env.NEXT_PUBLIC_STREAM_BACKEND_BASE_API_URL;
 const apiKey = process.env.STREAM_BACKEND_API_KEY;
+const appURL = process.env.NEXT_PUBLIC_APP_URL;
 
 const headers = {
     "Accept": "application/json",
@@ -158,7 +159,7 @@ export const getSingleStreamApiData = async(
 
 export const handleStreamCompletion = async (streamData: StreamCompletionData) => {
     try {
-        const response = await fetch('/api/streams/completed', {
+        const response = await fetch(`${appURL}/api/streams/completed`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
