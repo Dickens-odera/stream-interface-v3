@@ -86,8 +86,8 @@ interface ReferralShimmerLoaderProps {
 }
 
 const ReferralShimmerLoader = ({ 
-  title = "Referral Program",
-  description = "Earn rewards by referring new users to Ajira Pay's token streaming platform.",
+  title = "Referral Hub",
+  description = "Multiply your earnings: Refer friends, earn commissions, and unlock higher reward tiers.",
   loadingText = "Loading referral data..."
 }: ReferralShimmerLoaderProps) => {
   return (
