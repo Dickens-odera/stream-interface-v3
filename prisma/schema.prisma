@@ -11,8 +11,8 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")//env("PRISMA_ACCELLERATE_DATABASE_URL") //
-  directUrl  = env("DIRECT_DATABASE_URL")
+  url      = env("PRISMA_ACCELLERATE_DATABASE_URL") //env("DATABASE_URL")//env("PRISMA_ACCELLERATE_DATABASE_URL") //
+  //directUrl  = env("DIRECT_DATABASE_URL")
 }
 
 model User {
