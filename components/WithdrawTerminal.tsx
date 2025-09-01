@@ -64,6 +64,7 @@ import { getTokens, TokenItem } from "@/helpers/tokens";
 import { useChainModal } from "@rainbow-me/rainbowkit";
 import { StreamStatus } from "@/helpers/stream";
 import Link from "next/link"
+
 interface WithdrawTerminalProps {
   tokenSymbol: string;
   availableAmount: string;
@@ -81,6 +82,23 @@ interface WithdrawTerminalProps {
 }
 
 type OverlayType = 'withdraw-pending' | 'withdraw-success' | 'withdraw-error' | null;
+
+// Helper function to safely format numbers with proper precision
+const safeFormatNumber = (value: number, decimals: number = 6): string => {
+  if (!isFinite(value) || isNaN(value)) return "0";
+  
+  // Round to avoid floating point precision issues
+  const factor = Math.pow(10, decimals);
+  const rounded = Math.round(value * factor) / factor;
+  
+  return rounded.toFixed(decimals);
+};
+
+// Helper function to safely parse float values
+const safeParseFloat = (value: string): number => {
+  const parsed = parseFloat(value);
+  return isFinite(parsed) && !isNaN(parsed) ? parsed : 0;
+};
 
 // Helper function to extract human-readable error messages
 const parseWagmiError = (error: any): string => {
@@ -175,34 +193,91 @@ export default function WithdrawTerminal({
   const chain = useGetStreamChain(chainId as number);
   const overlayRef = useRef<HTMLDivElement>(null);
 
-  const available = parseFloat(availableAmount);
+  // Safe parsing of available amount with proper precision handling
+  const available = useMemo(() => {
+    const parsed = safeParseFloat(availableAmount);
+    return Math.max(0, parsed); // Ensure non-negative
+  }, [availableAmount]);
+  
   const maxWithdraw = available;
   
-  // Calculate percentage
-  const percentage = withdrawAmount ? (parseFloat(withdrawAmount) / available) * 100 : 0;
+  // Calculate percentage with safe number handling
+  const percentage = useMemo(() => {
+    const withdrawNum = safeParseFloat(withdrawAmount);
+    if (withdrawNum <= 0 || available <= 0) return 0;
+    
+    const percent = (withdrawNum / available) * 100;
+    return Math.min(Math.max(percent, 0), 100); // Clamp between 0-100
+  }, [withdrawAmount, available]);
   
   // Quick amount buttons
   const quickAmounts = [25, 50, 75, 100];
   
   const handleQuickAmount = (percent: number) => {
-    const amount = (available * percent / 100).toFixed(10);
-    const _withdrawAmount = (available * percent / 100).toString()
-    setWithdrawAmount(_withdrawAmount);
+    if (available <= 0) {
+      setWithdrawAmount("0");
+      setSliderValue([0]);
+      return;
+    }
+    
+    const calculatedAmount = (available * percent) / 100;
+    const safeAmount = safeFormatNumber(calculatedAmount, 10);
+    
+    setWithdrawAmount(safeAmount);
     setSliderValue([percent]);
   };
 
   const handleSliderChange = (value: number[]) => {
-    setSliderValue(value);
-    const amount = (available * value[0] / 100).toFixed(10);
-    const _withdrawAmount = (available * value[0] / 100).toString()
-    setWithdrawAmount(_withdrawAmount);
+    const percent = value[0];
+    setSliderValue([percent]);
+    
+    if (available <= 0) {
+      setWithdrawAmount("0");
+      return;
+    }
+    
+    const calculatedAmount = (available * percent) / 100;
+    const safeAmount = safeFormatNumber(calculatedAmount, 10);
+    
+    setWithdrawAmount(safeAmount);
   };
 
   const handleAmountChange = (value: string) => {
-    setWithdrawAmount(value);
-    if (value && !isNaN(parseFloat(value))) {
-      const percent = Math.min((parseFloat(value) / available) * 100, 100);
-      setSliderValue([percent]);
+    // Clean and validate input
+    const cleanValue = value.replace(/[^0-9.]/g, '');
+    
+    // Handle empty input
+    if (!cleanValue || cleanValue === '.') {
+      setWithdrawAmount("0");
+      setSliderValue([0]);
+      return;
+    }
+    
+    // Validate decimal places
+    const parts = cleanValue.split('.');
+    if (parts.length > 2) return; // Invalid: multiple decimal points
+    
+    // Limit decimal places to token decimals
+    if (parts[1] && parts[1].length > (tokenDecimals || 18)) {
+      return;
+    }
+    
+    const numValue = safeParseFloat(cleanValue);
+    
+    // Clamp to available amount
+    if (numValue > available) {
+      const clampedAmount = safeFormatNumber(available, 10);
+      setWithdrawAmount(clampedAmount);
+      setSliderValue([100]);
+      return;
+    }
+    
+    setWithdrawAmount(cleanValue);
+    
+    // Update slider percentage
+    if (available > 0) {
+      const percent = Math.min((numValue / available) * 100, 100);
+      setSliderValue([Math.max(percent, 0)]);
     }
   };
 
@@ -244,7 +319,7 @@ export default function WithdrawTerminal({
             iconClass: "w-12 h-12 text-crypto-cyan drop-shadow-lg",
             iconBg: "bg-gradient-to-br from-crypto-cyan/30 via-crypto-cyan/20 to-crypto-cyan/10 border-crypto-cyan/40",
             title: "Processing Withdrawal",
-            subtitle: `Withdrawing ${withdrawAmount} ${tokenSymbol}`,
+            subtitle: `Withdrawing ${safeFormatNumber(safeParseFloat(withdrawAmount), 6)} ${tokenSymbol}`,
             description: "Your withdrawal request is being processed on the blockchain. This may take a few moments depending on network conditions.",
             showClose: false,
             showRetry: false,
@@ -578,7 +653,20 @@ export default function WithdrawTerminal({
     );
   };
 
-  const withdrawableAmount = parseUnits(withdrawAmount, tokenDecimals)
+  // Safe calculation of withdrawable amount for blockchain
+  const withdrawableAmount = useMemo(() => {
+    try {
+      const withdrawNum = safeParseFloat(withdrawAmount);
+      if (withdrawNum <= 0) return "0";
+      
+      // Use a more conservative approach to avoid precision issues
+      const safeWithdrawAmount = safeFormatNumber(withdrawNum, tokenDecimals || 18);
+      return parseUnits(safeWithdrawAmount, tokenDecimals);
+    } catch (error) {
+      console.warn('Error calculating withdrawable amount:', error);
+      return "0";
+    }
+  }, [withdrawAmount, tokenDecimals]);
 
   const { 
       data: streamWithdrawalTxHash,
@@ -603,7 +691,9 @@ export default function WithdrawTerminal({
   });
 
   const withdrawFromStream = async() => {
-    if (!withdrawAmount || parseFloat(withdrawAmount) <= 0) {
+    const withdrawNum = safeParseFloat(withdrawAmount);
+    
+    if (!withdrawAmount || withdrawNum <= 0) {
       toast({
         title: "Invalid Amount",
         description: "Please enter a valid withdrawal amount",
@@ -612,7 +702,7 @@ export default function WithdrawTerminal({
       return;
     }
 
-    if (parseFloat(withdrawAmount) > available) {
+    if (withdrawNum > available) {
       toast({
         title: "Insufficient Balance",
         description: "Withdrawal amount exceeds available balance",
@@ -691,7 +781,7 @@ export default function WithdrawTerminal({
                 Available
               </div>
               <div className="font-mono text-lg font-bold text-crypto-cyan">
-                {available.toFixed(6)} {tokenSymbol}
+                {safeFormatNumber(available, 6)} {tokenSymbol}
               </div>
             </div>
             
@@ -730,7 +820,7 @@ export default function WithdrawTerminal({
               <label className="text-sm font-medium">Withdrawal Amount</label>
               <div className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Calculator className="w-3 h-3" />
-                Max: {available.toFixed(6)} {tokenSymbol}
+                Max: {safeFormatNumber(available, 6)} {tokenSymbol}
               </div>
             </div>
             
@@ -754,7 +844,7 @@ export default function WithdrawTerminal({
             {percentage > 0 && (
               <div className="flex items-center justify-center gap-2 text-sm">
                 <span className="font-mono text-crypto-cyan flex flex-row items-center gap-1">
-                  {percentage.toFixed(2)} <Percent className="w-4 h-4 text-crypto-cyan" /> of available balance
+                  {safeFormatNumber(percentage, 2)} <Percent className="w-4 h-4 text-crypto-cyan" /> of available balance
                 </span>
               </div>
             )}
@@ -781,7 +871,7 @@ export default function WithdrawTerminal({
           <div className="space-y-3">
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Amount Selector</span>
-              <span className="font-mono text-crypto-cyan">{sliderValue[0].toFixed(0)}%</span>
+              <span className="font-mono text-crypto-cyan">{Math.round(sliderValue[0])}%</span>
             </div>
             <Slider
               value={sliderValue}
@@ -792,12 +882,12 @@ export default function WithdrawTerminal({
             />
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>0 {tokenSymbol}</span>
-              <span>{available.toFixed(6)} {tokenSymbol}</span>
+              <span>{safeFormatNumber(available, 6)} {tokenSymbol}</span>
             </div>
           </div>
 
           {/* Transaction Preview */}
-          {withdrawAmount && parseFloat(withdrawAmount) > 0 && (
+          {withdrawAmount && safeParseFloat(withdrawAmount) > 0 && (
             <div className="p-4 rounded-lg bg-crypto-cyan/5 border border-crypto-cyan/20 space-y-2">
               <div className="flex items-center gap-2 text-sm font-medium text-crypto-cyan">
                 <TrendingDown className="w-4 h-4" />
@@ -806,12 +896,12 @@ export default function WithdrawTerminal({
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
                   <span className="text-muted-foreground">Amount to withdraw:</span>
-                  <div className="font-mono font-bold">{parseFloat(withdrawAmount).toFixed(6)} {tokenSymbol}</div>
+                  <div className="font-mono font-bold">{safeFormatNumber(safeParseFloat(withdrawAmount), 6)} {tokenSymbol}</div>
                 </div>
                 <div>
                   <span className="text-muted-foreground">Remaining Available:</span>
                   <div className="font-mono font-bold">
-                    {(available - parseFloat(withdrawAmount)).toFixed(6)} {tokenSymbol}
+                    {safeFormatNumber(available - safeParseFloat(withdrawAmount), 6)} {tokenSymbol}
                   </div>
                 </div>
                 <div>
@@ -832,7 +922,7 @@ export default function WithdrawTerminal({
           {/* Execute Button */}
           <Button
             onClick={connectedChainId != chainId as number ? openChainModal : withdrawFromStream}
-            disabled={!withdrawAmount || parseFloat(withdrawAmount) <= 0 || parseFloat(withdrawAmount) > available || isProcessing || streamWithdrawalTxPending || streamWithdrawalWaitIsLoading}
+            disabled={!withdrawAmount || safeParseFloat(withdrawAmount) <= 0 || safeParseFloat(withdrawAmount) > available || isProcessing || streamWithdrawalTxPending || streamWithdrawalWaitIsLoading}
             className="w-full h-14 text-lg font-bold bg-gradient-primary hover:opacity-90 transition-all disabled:opacity-50"
           >
             {isProcessing || streamWithdrawalTxPending || streamWithdrawalWaitIsLoading ? (
@@ -853,16 +943,6 @@ export default function WithdrawTerminal({
               </div>
             )}
           </Button>
-
-          {/* Disclaimer */}
-          {/* <div className="text-xs text-muted-foreground text-center p-3 bg-muted/10 rounded-lg border border-border/50">
-            <p className="mb-1">
-              ⚠️ <strong>Important:</strong> Withdrawals are irreversible transactions on the blockchain.
-            </p>
-            <p>
-              Make sure you're withdrawing the correct amount. Gas fees will be deducted from your wallet balance.
-            </p>
-          </div> */}
 
           {/* Security Notice */}
           <div className="flex items-start gap-3 p-3 bg-blue-500/5 border border-blue-500/20 rounded-lg">
