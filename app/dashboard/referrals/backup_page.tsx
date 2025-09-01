@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Users, DollarSign, Gift, Share2, Copy, CheckCircle, Trophy, TrendingUp, Star } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useReferrals } from "@/hooks/useReferrals";
 
 interface Referral {
   id: string;
@@ -22,12 +23,12 @@ interface Referral {
 
 export default function ReferralProgram() {
   const { toast } = useToast();
-
+  const { referralData, loading, generateReferralCode } = useReferrals();
   const APP_URL = process.env.NEXT_PUBLIC_APP_URL!
 
   if(!APP_URL) return;
 
-  const generateReferralCode = () => {
+  const locallyGenerateReferralCode = () => {
     const characters = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
     let result = 'user_';
     for (let i = 0; i < 8; i++) {
@@ -43,7 +44,7 @@ export default function ReferralProgram() {
       return existingCode;
     }
     
-    const newCode = generateReferralCode();
+    const newCode = locallyGenerateReferralCode();
     localStorage.setItem('referralCode', newCode);
     return newCode;
   };

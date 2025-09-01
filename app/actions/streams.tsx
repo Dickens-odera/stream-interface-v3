@@ -1,6 +1,18 @@
 "use server"
 
 import { StreamApiData, StreamInfoData } from "@/helpers/stream";
+
+interface StreamCompletionData {
+  txHash: string;
+  fromAddress: string;
+  toAddress: string;
+  amount: number;
+  tokenAddress: string;
+  chainId: number;
+  streamStartTime: number;
+  streamStopTime: number;
+}
+
 interface ApiResponse {
     data?: StreamApiData[];
 } 
@@ -142,3 +154,43 @@ export const getSingleStreamApiData = async(
         return {}
     }
 }
+
+
+export const handleStreamCompletion = async (streamData: StreamCompletionData) => {
+    try {
+        const response = await fetch('/api/streams/completed', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            streamId: `${streamData.chainId}-${streamData.txHash}`,
+            amount: streamData.amount,
+            fromAddress: streamData.fromAddress,
+            toAddress: streamData.toAddress,
+            tokenAddress: streamData.tokenAddress,
+            txHash: streamData.txHash,
+            chainId: streamData.chainId,
+            timestamp: Date.now(),
+            startTime: streamData.streamStartTime,
+            endTime: streamData.streamStopTime,
+          }),
+        });
+
+        if (!response.ok) {
+          console.error('Failed to track stream for referral system');
+        } else {
+          const result = await response.json();
+          
+          if (result.referralEarning) {
+            // toast({
+            //   title: "Referral Bonus!",
+            //   description: `Someone you referred earned you ${result.referralEarning.commissionAmount} tokens!`,
+            //   variant: "default"
+            // });
+          }
+        }
+      } catch (error) {
+        console.error('Error tracking stream completion:', error);
+      }
+    };

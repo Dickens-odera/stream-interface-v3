@@ -58,6 +58,7 @@ import { ChevronLeft, ChevronRight, Clock, X } from 'lucide-react';
 import { formatTokenAmount } from "@/utils/formatters";
 import Link from "next/link"
 import { useGetStreamChain } from "@/hooks/useGetStreamChain";
+import { handleStreamCompletion } from "@/app/actions/streams";
 
 interface CustomDateInputProps {
   label: string;
@@ -1125,7 +1126,7 @@ export default function NewStreamEnhanced() {
       }
       return deposit
   },[])
-  
+
   const {
     data: tokenApprovalTxHash, 
     isPending: approveLoading,
@@ -1266,6 +1267,18 @@ export default function NewStreamEnhanced() {
         // Wait for transaction confirmation
         const receipt = await response;
         if (receipt) {
+
+          await handleStreamCompletion({
+            txHash: receipt,
+            fromAddress: currentUserAddress!,
+            toAddress: finalRecipientAddress,
+            amount: parseFloat(amount),
+            tokenAddress: token?.value!,
+            chainId: selectedChainId,
+            streamStartTime: streamStartTime.toNumber(),
+            streamStopTime: streamStopTime.toNumber(),
+          });
+
           setOverlayType('stream-success');
           
           // Update balances and allowances
