@@ -54,7 +54,7 @@ const PRESALE_PHASES = {
     endTime: Date.now() + (5 * 24 * 60 * 60 * 1000), // 5 days ago
   },
   2: {
-    name: "Phase 2",
+    name: "Public Phase 1",
     price: 0.20,
     status: "upcoming",
     allocation: 333333, // 
@@ -65,7 +65,7 @@ const PRESALE_PHASES = {
     endTime: Date.now() + (5 * 24 * 60 * 60 * 1000), // 5 days from now
   },
   3: {
-    name: "Final Phase",
+    name: "Public Final Phase",
     price: 0.25,
     status: "upcoming", //completed
     allocation: 333334,
@@ -91,7 +91,7 @@ const PAYMENT_TOKENS = {
     name: "USD Coin",
     decimals: 6,
     price: 1,
-    balance: 8750.25,
+    balance: 1000,
     logoUri: USDC_Token_Logo.src
   }
 };
@@ -164,7 +164,7 @@ const formatTimeRemaining = (timestamp: number) => {
   return `${minutes}m`;
 };
 
-const formatNumber = (num: number, decimals = 2) => {
+const formatNumber = (num: number, decimals = 3) => {
   if (num >= 1000000) return `${(num / 1000000).toFixed(decimals)}M`;
   if (num >= 1000) return `${(num / 1000).toFixed(decimals)}K`;
   return num.toLocaleString(undefined, { maximumFractionDigits: decimals });
@@ -345,7 +345,7 @@ export default function Presale() {
               <div>
                 <p className="text-sm text-muted-foreground">Total Raised</p>
                 <p className="text-2xl font-bold">${formatNumber(totalRaised)}</p>
-                <p className="text-sm text-crypto-cyan">{overallProgress.toFixed(1)}% complete</p>
+                <p className="text-sm text-crypto-cyan">{overallProgress == 100 ? 100 : overallProgress == 0.00 ? 0 : overallProgress.toFixed(1)}% complete</p>
               </div>
               <DollarSign className="w-8 h-8 text-crypto-cyan" />
             </div>
@@ -531,7 +531,7 @@ export default function Presale() {
                         Connect Wallet
                       </>
                     ) : currentPhase.status !== "active" ? (
-                      "Phase Not Active"
+                      "Starting Soon"
                     ) : !payAmount ? (
                       "Enter Amount"
                     ) : activeChainId !== lineaChainId ? (
@@ -612,10 +612,20 @@ export default function Presale() {
                       <span className="text-muted-foreground">Remaining:</span>
                       <span className="font-medium">{formatNumber(currentPhase.allocation - currentPhase.sold)} AJP</span>
                     </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Ends in:</span>
-                      <span className="font-medium text-red-400">{formatTimeRemaining(currentPhase.endTime)}</span>
-                    </div>
+                    {
+                      currentPhase.status !== "active" ? (
+                      <div className="flex justify-between">
+                        <span className="text-muted-foreground">Starts in:</span>
+                        <span className="font-medium text-amber-400">{formatTimeRemaining(currentPhase.startTime)}</span>
+                      </div>
+                      ):
+                      (
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Ends in:</span>
+                          <span className="font-medium text-red-400">{formatTimeRemaining(currentPhase.endTime)}</span>
+                        </div>
+                      )
+                    }
                   </div>
                 </CardContent>
               </Card>
@@ -643,7 +653,7 @@ export default function Presale() {
                       <span className="font-medium text-amber-400">$0.25</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Network:</span>
+                      <span className="text-muted-foreground">Chain:</span>
                       <span className="font-medium">Linea</span>
                     </div>
                   </div>
