@@ -30,6 +30,8 @@ import {
 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import Image from "next/image";
+import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
+import AJP_Token_Logo from "@/assets/images/ajira_pay_finance_logo.jpg"
 
 // Presale configuration with 3 phases
 const PRESALE_PHASES = {
@@ -215,6 +217,21 @@ export default function Presale() {
     console.log(`Claiming ${USER_POSITION.claimableTokens} AJP tokens`);
   };
 
+  const lineaChainId = 59144;
+
+  const getChainName = useCallback((): string => {
+        return SUPPORTED_CHAINS.find((chain) => chain.id === lineaChainId)?.name ?? 'Unknown Chain';
+  }, [lineaChainId]);
+  
+  const getChainLogo = useCallback((): string => {
+      return SUPPORTED_CHAINS.find((chain) => chain.id === lineaChainId)?.logoUri ?? '';
+  }, [lineaChainId]);
+  
+  const chainImageSrc = useMemo(() => {
+      const src = getChainLogo();
+      return src || '/default-chain.png'; 
+  }, [getChainLogo]);
+
   return (
     <div className="space-y-8 mb-10">
       {/* Header */}
@@ -232,17 +249,33 @@ export default function Presale() {
             <div className="flex flex-col gap-2">
               <div className="flex items-center gap-3">
                 <div className="flex flex-row items-center gap-2 justify-center">
-                  <div className="relative">
-                    <div className="w-9 h-9 bg-gradient-to-r from-crypto-cyan to-crypto-orange rounded-full flex items-center justify-center ring-2 ring-white shadow-sm">
-                      <span className="text-sm font-bold text-white">AJP</span>
+                    <div className="relative">
+                      <Image 
+                          src={AJP_Token_Logo}
+                          width={36} 
+                          height={36} 
+                          alt={`AJP logo`} 
+                          className="w-9 h-9 rounded-full ring-2 ring-white shadow-sm"
+                          onError={(e) => {
+                          const target = e.target as HTMLImageElement;
+                              target.src = '/default-token.png';
+                        }}
+                      />
+                      {/* Chain indicator */}
+                      <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full p-0.5 shadow-sm">
+                          <Image 
+                            src={chainImageSrc}
+                            width={16} 
+                            height={16} 
+                            alt={getChainName()} 
+                            className="w-full h-full rounded-full"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.src = '/default-chain.png';
+                            }}
+                        />
+                        </div>
                     </div>
-                    {/* Chain indicator */}
-                    <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-white rounded-full p-0.5 shadow-sm">
-                      <div className="w-full h-full rounded-full bg-blue-500 flex items-center justify-center">
-                        <span className="text-xs font-bold text-white">L</span>
-                      </div>
-                    </div>
-                  </div>
                   <div>
                     <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
                       AJP Token Presale
