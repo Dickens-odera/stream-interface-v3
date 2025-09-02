@@ -75,12 +75,12 @@ const navigationItems = [
   //   icon: PieChart,
   //   description: "An overview of your assets"
   // },
-  // { 
-  //   title: "Presale", 
-  //   url: "/dashboard/presale", 
-  //   icon: Wallet,
-  //   description: "Buy $AJP"
-  // },
+  { 
+    title: "Presale", 
+    url: "/dashboard/presale", 
+    icon: Wallet,
+    description: "Buy $AJP"
+  },
   { 
     title: "Staking", 
     url: "/dashboard/staking", 

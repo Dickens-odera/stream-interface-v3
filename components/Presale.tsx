@@ -600,7 +600,7 @@ export default function Presale() {
               {payAmount && receiveAmount && (
                 <Card className="bg-gradient-cosmic border-border/50">
                   <CardHeader>
-                    <CardTitle className="text-lg">Transaction Summary</CardTitle>
+                    <CardTitle className="text-lg">Contribution Summary</CardTitle>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
@@ -726,7 +726,7 @@ export default function Presale() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
                     <Clock className="w-4 h-4 text-amber-400" />
-                    Phase Timeline
+                    Presale Timeline
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
@@ -751,7 +751,7 @@ export default function Presale() {
                           <div className="text-xs text-muted-foreground">
                             {phase.status === "completed" && "Completed"}
                             {phase.status === "active" && `${formatTimeRemaining(phase.endTime)} left`}
-                            {phase.status === "upcoming" && `Starts ${formatTimeRemaining(phase.startTime)}`}
+                            {phase.status === "upcoming" && `Starts in ${formatTimeRemaining(phase.startTime)}`}
                           </div>
                         </div>
                       </div>
@@ -1141,14 +1141,14 @@ export default function Presale() {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={() => copyToClipboard("0x123...abc", "presale contract address")}
+                      onClick={() => copyToClipboard("Coming Soon", "presale contract address")}
                       className="p-1 h-auto"
                     >
                       <Copy className="w-3 h-3" />
                     </Button>
                   </div>
-                  <p className="font-mono text-sm break-all">0x123...abc</p>
-                  <Button variant="ghost" size="sm" className="mt-2 p-2 h-auto text-crypto-cyan">
+                  <p className="font-mono text-sm break-all">Coming Soon</p>
+                  <Button disabled variant="ghost" size="sm" className="mt-2 p-2 h-auto text-crypto-cyan">
                     <ExternalLink className="w-3 h-3 mr-1" />
                     View Contract
                   </Button>
@@ -1160,14 +1160,14 @@ export default function Presale() {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={() => copyToClipboard("0xdef...456", "AJP token contract address")}
+                      onClick={() => copyToClipboard("Coming Soon", "AJP token contract address")}
                       className="p-1 h-auto"
                     >
                       <Copy className="w-3 h-3" />
                     </Button>
                   </div>
-                  <p className="font-mono text-sm break-all">0xdef...456</p>
-                  <Button variant="ghost" size="sm" className="mt-2 p-2 h-auto text-crypto-orange">
+                  <p className="font-mono text-sm break-all">Coming Soon</p>
+                  <Button disabled variant="ghost" size="sm" className="mt-2 p-2 h-auto text-crypto-orange">
                     <ExternalLink className="w-3 h-3 mr-1" />
                     View Token Contract
                   </Button>
