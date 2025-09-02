@@ -26,7 +26,8 @@ import {
   AlertTriangle,
   Target,
   Coins,
-  ChevronDown
+  ChevronDown,
+  Hourglass
 } from "lucide-react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, AreaChart, Area } from "recharts";
 import Image from "next/image";
@@ -42,6 +43,17 @@ import USDC_Token_Logo from "@/assets/images/usdc.png"
 import USDT_Token_Logo from "@/assets/images/usdt_transparent.png"
 
 // Presale configuration with 3 phases
+interface ContributionProps{
+  phase: number;
+  phaseName: string;
+  tokens: number;
+  amount: number;
+  currency: string;
+  price: number;
+  date: string;
+  status: "active" | "upcoming" | "completed";
+}
+
 const PRESALE_PHASES = {
   1: {
     name: "Whitelist Phase",
@@ -111,28 +123,29 @@ const USER_POSITION = {
   totalUsdContributed: 0,//3425.75,
   totalEthContributed: 0,//1.2345,
   totalUsdcContributed: 0,//2875.50,
-  contributions: [
-    {
-      phase: 1,
-      phaseName: "Whitelist Phase",
-      tokens: 0,//5000,
-      amount: 0,//500,
-      currency: "USDC",
-      price: 0.10,
-      date: "2024-08-25",
-      status: "active"
-    },
-    {
-      phase: 2,
-      phaseName: "Phase 2",
-      tokens: 0,//10750.5,
-      amount: 0,//2150.10,
-      currency: "USDC",
-      price: 0.20,
-      date: "2024-08-30",
-      status: "upcoming"
-    }
-  ],
+  // contributions: [
+  //   {
+  //     phase: 1,
+  //     phaseName: "Whitelist Phase",
+  //     tokens: 0,//5000,
+  //     amount: 0,//500,
+  //     currency: "USDC",
+  //     price: 0.10,
+  //     date: "2024-08-25",
+  //     status: "active"
+  //   },
+  //   {
+  //     phase: 2,
+  //     phaseName: "Phase 2",
+  //     tokens: 0,//10750.5,
+  //     amount: 0,//2150.10,
+  //     currency: "USDC",
+  //     price: 0.20,
+  //     date: "2024-08-30",
+  //     status: "upcoming"
+  //   }
+  // ],
+  contributions: [],
   claimableTokens: 0,//5000, // From completed phase 1
   lockedTokens: 0,//10750.5, // From active phase 2
   nextClaimDate: Date.now() + (30 * 24 * 60 * 60 * 1000), // 30 days from now
@@ -878,40 +891,59 @@ export default function Presale() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-4">
-                      {USER_POSITION.contributions.map((contribution, index) => (
-                        <div key={index} className="p-4 bg-muted/10 rounded-xl border border-border/50">
-                          <div className="flex items-center justify-between mb-3">
-                            <div className="flex items-center gap-2">
-                              <Badge 
-                                variant="outline" 
-                                className={`${
-                                  contribution.status === "completed" 
-                                    ? "bg-blue-500/10 text-blue-400 border-blue-500/30" 
-                                    : "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
-                                }`}
-                              >
-                                {contribution.phaseName}
+                    {
+                        USER_POSITION.contributions.length > 0 ? (
+                          <>
+                              <div className="space-y-4">
+                            {
+                              USER_POSITION.contributions.map((contribution: ContributionProps, index) => (
+                          <div key={index} className="p-4 bg-muted/10 rounded-xl border border-border/50">
+                            <div className="flex items-center justify-between mb-3">
+                              <div className="flex items-center gap-2">
+                                <Badge 
+                                  variant="outline" 
+                                  className={`${
+                                    contribution.status === "completed" 
+                                      ? "bg-blue-500/10 text-blue-400 border-blue-500/30" 
+                                      : "bg-emerald-500/10 text-emerald-400 border-emerald-500/30"
+                                  }`}
+                                >
+                                  {contribution.phaseName}
+                                </Badge>
+                                <span className="text-xs text-muted-foreground">{contribution.date}</span>
+                              </div>
+                              <Badge variant="outline" className="bg-muted/20 border-border/50">
+                                ${contribution.price}
                               </Badge>
-                              <span className="text-xs text-muted-foreground">{contribution.date}</span>
                             </div>
-                            <Badge variant="outline" className="bg-muted/20 border-border/50">
-                              ${contribution.price}
-                            </Badge>
-                          </div>
-                          <div className="grid grid-cols-2 gap-4 text-sm">
-                            <div>
-                              <p className="text-muted-foreground">Tokens Bought</p>
-                              <p className="font-semibold text-crypto-cyan">{formatNumber(contribution.tokens)} AJP</p>
-                            </div>
-                            <div>
-                              <p className="text-muted-foreground">Amount Paid</p>
-                              <p className="font-semibold">{contribution.amount} {contribution.currency}</p>
+                            <div className="grid grid-cols-2 gap-4 text-sm">
+                              <div>
+                                <p className="text-muted-foreground">Tokens Bought</p>
+                                <p className="font-semibold text-crypto-cyan">{formatNumber(contribution.tokens)} AJP</p>
+                              </div>
+                              <div>
+                                <p className="text-muted-foreground">Amount Paid</p>
+                                <p className="font-semibold">{contribution.amount} {contribution.currency}</p>
+                              </div>
                             </div>
                           </div>
-                        </div>
-                      ))}
-                    </div>
+                        ))
+                          }
+                            </div>
+                          </>
+                        ):(
+                          <>
+                           <div className="text-center">
+
+                             <Hourglass className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                            <h3 className="text-lg font-semibold mb-2">No contributions yet</h3>
+                            <p className="text-muted-foreground">
+                              Your contribution history will appear here
+                            </p>
+                           </div>
+                          </>
+                        )
+                      }
                   </CardContent>
                 </Card>
               </div>
