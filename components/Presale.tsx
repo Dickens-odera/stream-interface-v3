@@ -37,6 +37,8 @@ import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { WalletConnectButtonEnhanced } from "@/components/WalletConnectButtonEnhanced"
 import { useChainModal } from "@rainbow-me/rainbowkit";
 import { useAuth } from "@/hooks/use-auth";
+import ETH_Token_Logo from "@/assets/images/ethereum-eth-logo.png"
+import USDC_Token_Logo from "@/assets/images/usdc.png"
 
 // Presale configuration with 3 phases
 const PRESALE_PHASES = {
@@ -82,7 +84,7 @@ const PAYMENT_TOKENS = {
     decimals: 18,
     price: 2800, // USD price
     balance: 2.5432,
-    logoUri: "/eth-logo.png"
+    logoUri: ETH_Token_Logo.src
   },
   USDC: {
     symbol: "USDC",
@@ -90,7 +92,7 @@ const PAYMENT_TOKENS = {
     decimals: 6,
     price: 1,
     balance: 8750.25,
-    logoUri: "/usdc-logo.png"
+    logoUri: USDC_Token_Logo.src
   }
 };
 
@@ -188,6 +190,10 @@ export default function Presale() {
     const totalSold = Object.values(PRESALE_PHASES).reduce((total, phase) => total + phase.sold, 0);
     return (totalSold / totalAllocation) * 100;
   }, []);
+
+  const getTokenLogo = useMemo((): string =>{
+    return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].logoUri;
+  },[selectedPayToken])
 
   const getPhaseProgress = (phase: typeof PRESALE_PHASES[1]) => {
     return (phase.sold / phase.allocation) * 100;
@@ -424,11 +430,7 @@ export default function Presale() {
                             onClick={() => setShowTokenDropdown(!showTokenDropdown)}
                             className="flex items-center gap-2 bg-muted/30 border-border/50 px-3 py-2 hover:bg-muted/40"
                           >
-                            <div className="w-5 h-5 bg-gradient-to-r from-crypto-cyan to-crypto-orange rounded-full flex items-center justify-center">
-                              <span className="text-xs font-bold text-white">
-                                {selectedPayToken === "ETH" ? "E" : "U"}
-                              </span>
-                            </div>
+                            <Image src={getTokenLogo} width={25} height={25} alt={"logo"} className="rounded-full" />
                             <span className="font-medium">{selectedPayToken}</span>
                             <ChevronDown className="w-4 h-4" />
                           </Button>
@@ -444,11 +446,7 @@ export default function Presale() {
                                   }}
                                   className="w-full flex items-center gap-3 px-3 py-2 hover:bg-muted/20 first:rounded-t-lg last:rounded-b-lg"
                                 >
-                                  <div className="w-5 h-5 bg-gradient-to-r from-crypto-cyan to-crypto-orange rounded-full flex items-center justify-center">
-                                    <span className="text-xs font-bold text-white">
-                                      {symbol === "ETH" ? "E" : "U"}
-                                    </span>
-                                  </div>
+                                  <Image src={token.logoUri} width={25} height={25} alt={symbol} className="rounded-full" />
                                   <div className="text-left">
                                     <div className="text-sm font-medium">{symbol}</div>
                                     <div className="text-xs text-muted-foreground">{token.name}</div>
@@ -476,7 +474,6 @@ export default function Presale() {
                   <div className="bg-muted/20 rounded-xl p-4 border-2 border-border">
                     <div className="flex justify-between items-center mb-3">
                       <span className="text-sm text-muted-foreground">You receive</span>
-                      <span className="text-xs text-muted-foreground">AJP Token</span>
                     </div>
                     <div className="flex gap-3 items-center bg-background/50 rounded-lg p-3 border border-border/30">
                       <Input
@@ -487,9 +484,7 @@ export default function Presale() {
                         className="flex-1 bg-transparent border-none text-xl font-semibold text-foreground placeholder:text-muted-foreground/80 focus-visible:ring-0 focus-visible:ring-offset-0"
                       />
                       <div className="flex items-center gap-2 bg-muted/30 px-3 py-2 rounded-lg border border-border/50">
-                        <div className="w-6 h-6 bg-gradient-to-r from-crypto-cyan to-crypto-orange rounded-full flex items-center justify-center">
-                          <span className="text-xs font-bold text-white">AJP</span>
-                        </div>
+                        <Image src={AJP_Token_Logo} width={25} height={25} alt={"AJP Logo"} className="rounded-full" />
                         <span className="font-medium text-foreground">AJP</span>
                       </div>
                     </div>
