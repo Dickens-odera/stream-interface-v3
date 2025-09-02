@@ -32,6 +32,11 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsToolti
 import Image from "next/image";
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import AJP_Token_Logo from "@/assets/images/ajira_pay_finance_logo.jpg"
+import { useAccount, useChainId } from "wagmi";
+import { ConnectButton } from "@rainbow-me/rainbowkit";
+import { WalletConnectButtonEnhanced } from "@/components/WalletConnectButtonEnhanced"
+import { useChainModal } from "@rainbow-me/rainbowkit";
+import { useAuth } from "@/hooks/use-auth";
 
 // Presale configuration with 3 phases
 const PRESALE_PHASES = {
@@ -151,9 +156,11 @@ const formatNumber = (num: number, decimals = 2) => {
 export default function Presale() {
   const [payAmount, setPayAmount] = useState("");
   const [selectedPayToken, setSelectedPayToken] = useState("USDC");
-  const [isConnected, setIsConnected] = useState(false);
-  const [userAddress, setUserAddress] = useState("");
   const [showTokenDropdown, setShowTokenDropdown] = useState(false);
+
+  const {openChainModal, chainModalOpen} = useChainModal()
+  const activeChainId = useChainId()
+  const {isConnected, isAuthenticated, address: userWalletAddress} = useAuth()
 
   const currentPhase = useMemo(() => {
     return Object.entries(PRESALE_PHASES).find(([_, phase]) => phase.status === "active")?.[1] || PRESALE_PHASES[2];
@@ -201,8 +208,6 @@ export default function Presale() {
 
   const handlePurchase = () => {
     if (!isConnected) {
-      setIsConnected(true);
-      setUserAddress('0x1234...5678');
       return;
     }
     console.log(`Purchasing ${receiveAmount} AJP with ${payAmount} ${selectedPayToken}`);
@@ -495,8 +500,8 @@ export default function Presale() {
 
                   {/* Purchase Button */}
                   <Button
-                    onClick={handlePurchase}
-                    disabled={!payAmount || currentPhase.status !== "active"}
+                    onClick={activeChainId !== lineaChainId ? openChainModal: handlePurchase}
+                    disabled={!payAmount || currentPhase.status !== "active" }
                     className="w-full h-12 bg-gradient-primary hover:opacity-90 text-white px-8"
                   >
                     {!isConnected ? (
@@ -508,7 +513,10 @@ export default function Presale() {
                       "Phase Not Active"
                     ) : !payAmount ? (
                       "Enter Amount"
-                    ) : (
+                    ) : activeChainId !== lineaChainId ? (
+                        "Switch to Linea"
+                    ):
+                    (
                       <>
                         {/* <Zap className="w-4 h-4 mr-2" /> */}
                         Contribute
@@ -773,16 +781,16 @@ export default function Presale() {
                 <h3 className="text-xl font-semibold text-foreground">Connect Your Wallet</h3>
                 <p className="text-muted-foreground">Connect your wallet to view your contribution position and claim tokens.</p>
               </div>
-              <Button
+              {/* <Button
                 onClick={() => {
-                  setIsConnected(true);
-                  setUserAddress('0x1234...5678');
+
                 }}
                 className="bg-gradient-primary hover:opacity-90 text-white px-8"
               >
                 <Wallet className="w-4 h-4 mr-2" />
-                Connect Wallet
-              </Button>
+                    Connect Wallet
+              </Button> */}
+              <ConnectButton label="Connect Wallet"/>
             </div>
           ) : (
             // Connected State - Bento Layout
