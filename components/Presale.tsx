@@ -171,6 +171,7 @@ const USER_POSITION = {
   ]
 };
 
+
 const formatTimeRemaining = (timestamp: number) => {
   const now = Date.now();
   const diff = timestamp - now;
@@ -201,6 +202,8 @@ export default function Presale() {
   const activeChainId = useChainId()
   const {isConnected, isAuthenticated, address: userWalletAddress} = useAuth()
 
+  const tgePrice = 0.35;
+
   const currentPhase = useMemo(() => {
     return Object.entries(PRESALE_PHASES).find(([_, phase]) => phase.status === "active")?.[1] || PRESALE_PHASES[1];
   }, []);
@@ -224,6 +227,19 @@ export default function Presale() {
     return bonusTokens.toFixed(6);
   }, [payAmount, selectedPayToken, currentPhase]);
 
+  const totalAmountWithBonus = useMemo(() => {
+    if (!receiveAmount || !currentPhase) return "0";
+    
+    return formatNumber(parseFloat(receiveAmount) + parseFloat(bonusAmount), 2)
+  }, [receiveAmount, selectedPayToken, currentPhase, bonusAmount]);
+
+  const totalTGEValue = useMemo(() => {
+    if (!receiveAmount || !currentPhase) return "0";
+    
+    const amount = parseFloat(receiveAmount) + parseFloat(bonusAmount);
+    return parseFloat(amount.toString()) * tgePrice;
+  }, [receiveAmount, currentPhase, bonusAmount]);
+
   const totalRaised = useMemo(() => {
     return Object.values(PRESALE_PHASES).reduce((total, phase) => total + (phase.sold * phase.price), 0);
   }, []);
@@ -241,6 +257,7 @@ export default function Presale() {
   const getTokenLogo = useMemo((): string =>{
     return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].logoUri;
   },[selectedPayToken])
+
 
   const getPhaseProgress = (phase: typeof PRESALE_PHASES[1]) => {
     return (phase.sold / phase.allocation) * 100;
@@ -547,7 +564,7 @@ export default function Presale() {
                       </div>
                     </div>
                     <div className="text-xs text-muted-foreground mt-1">
-                      ≈ ${(parseFloat(receiveAmount || "0") * currentPhase.price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ≈ ${(parseFloat(receiveAmount || "0") * tgePrice).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} at TGE
                     </div>
                   </div>
 
@@ -603,10 +620,14 @@ export default function Presale() {
                         <span className="text-muted-foreground">20% $AJP Bonus:</span>
                         <span className="text-foreground">{formatNumber(parseFloat(bonusAmount), 0)}</span>
                       </div>
+                        <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">≈ value at TGE:</span>
+                        <span className="text-foreground">≈ ${totalTGEValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                      </div>
                       <hr className="border-border/50" />
                       <div className="flex justify-between text-lg font-bold">
                         <span className="text-crypto-cyan">Total AJP:</span>
-                        <span className="text-crypto-cyan">{formatNumber(parseFloat(receiveAmount) + parseFloat(bonusAmount), 2)}</span>
+                        <span className="text-crypto-cyan">{totalAmountWithBonus}</span>
                       </div>
                     </div>
                   </CardContent>
