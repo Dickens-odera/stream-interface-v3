@@ -39,6 +39,7 @@ import { useChainModal } from "@rainbow-me/rainbowkit";
 import { useAuth } from "@/hooks/use-auth";
 import ETH_Token_Logo from "@/assets/images/ethereum-eth-logo.png"
 import USDC_Token_Logo from "@/assets/images/usdc.png"
+import USDT_Token_Logo from "@/assets/images/usdt_transparent.png"
 
 // Presale configuration with 3 phases
 const PRESALE_PHASES = {
@@ -93,6 +94,14 @@ const PAYMENT_TOKENS = {
     price: 1,
     balance: 1000,
     logoUri: USDC_Token_Logo.src
+  },
+    USDT: {
+    symbol: "USDT",
+    name: "Tether USD",
+    decimals: 6,
+    price: 1,
+    balance: 500,
+    logoUri: USDT_Token_Logo.src
   }
 };
 
