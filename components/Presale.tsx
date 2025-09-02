@@ -45,7 +45,7 @@ const PRESALE_PHASES = {
   1: {
     name: "Whitelist Phase",
     price: 0.10,
-    status: "completed", // "active", "upcoming", "completed"
+    status: "active", // "active", "upcoming", "completed"
     allocation: 333333, 
     sold: 333333,
     participants: 2500,
@@ -56,7 +56,7 @@ const PRESALE_PHASES = {
   2: {
     name: "Phase 2",
     price: 0.20,
-    status: "active",
+    status: "upcoming",
     allocation: 333333, // 
     sold: 333333,
     participants: 1847,
@@ -67,7 +67,7 @@ const PRESALE_PHASES = {
   3: {
     name: "Final Phase",
     price: 0.25,
-    status: "upcoming",
+    status: "upcoming", //completed
     allocation: 333334,
     sold: 0,
     participants: 0,
@@ -536,10 +536,6 @@ export default function Presale() {
                       <div className="flex justify-between text-sm">
                         <span className="text-muted-foreground">Price per AJP:</span>
                         <span className="text-foreground">${currentPhase.price}</span>
-                      </div>
-                      <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Network fee:</span>
-                        <span className="text-foreground">~$2.50</span>
                       </div>
                       <hr className="border-border/50" />
                       <div className="flex justify-between text-lg font-bold">
