@@ -36,7 +36,7 @@ import {
   type BaseError
 } from "wagmi";
 import {BaseError as WagmiError} from "wagmi";
-import { isAddress } from "ethers";
+import { isAddress, parseUnits } from "ethers";
 import { BigNumber } from "@ethersproject/bignumber";
 import { getTokens, TokenItem } from "@/helpers/tokens";
 import { ChainProps, SUPPORTED_CHAINS } from "@/lib/constants/chains"
@@ -1267,12 +1267,13 @@ export default function NewStreamEnhanced() {
         // Wait for transaction confirmation
         const receipt = await response;
         if (receipt) {
+          const _amount = parseUnits(amount, token?.decimals as number);
 
           await handleStreamCompletion({
             txHash: receipt,
             fromAddress: currentUserAddress!,
             toAddress: finalRecipientAddress,
-            amount: parseFloat(amount),
+            amount: parseFloat(_amount.toString()),
             tokenAddress: token?.value!,
             chainId: selectedChainId,
             streamStartTime: streamStartTime.toNumber(),
