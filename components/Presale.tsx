@@ -151,23 +151,23 @@ const USER_POSITION = {
   nextClaimDate: Date.now() + (30 * 24 * 60 * 60 * 1000), // 30 days from now
   vestingSchedule: [
     { 
-      date: "Phase 1 TGE", 
+      date: "TGE", 
       tokens: 0,//1500, 
       percentage: 25, 
       status: "claimable" 
     },
     { 
-      date: "Month 1", 
+      date: "6-Months Linear Vesting", 
       tokens: 0,//1750, 
-      percentage: 35, 
+      percentage: 75, 
       status: "pending" 
     },
-    { 
-      date: "Month 2", 
-      tokens: 0,//1750, 
-      percentage: 35, 
-      status: "pending" 
-    }
+    // { 
+    //   date: "Month 2", 
+    //   tokens: 0,//1750, 
+    //   percentage: 35, 
+    //   status: "pending" 
+    // }
   ]
 };
 
