@@ -45,23 +45,23 @@ const PRESALE_PHASES = {
   1: {
     name: "Whitelist Phase",
     price: 0.10,
-    status: "active", // "active", "upcoming", "completed"
+    status: "upcoming", // "active", "upcoming", "completed"
     allocation: 333333, 
-    sold: 333333,
-    participants: 2500,
+    sold: 0,
+    participants: 0,
     requirements: "Whitelist only",
-    startTime: Date.now() - (7 * 24 * 60 * 60 * 1000), // 7 days ago
-    endTime: Date.now() - (5 * 24 * 60 * 60 * 1000), // 5 days ago
+    startTime: Date.now() + (2 * 24 * 60 * 60 * 1000), // 7 days ago
+    endTime: Date.now() + (5 * 24 * 60 * 60 * 1000), // 5 days ago
   },
   2: {
     name: "Phase 2",
     price: 0.20,
     status: "upcoming",
     allocation: 333333, // 
-    sold: 333333,
-    participants: 1847,
+    sold: 0,
+    participants: 0,
     requirements: "Public sale",
-    startTime: Date.now() - (2 * 24 * 60 * 60 * 1000), // 2 days ago
+    startTime: Date.now() + (4 * 24 * 60 * 60 * 1000), // 4 days ago
     endTime: Date.now() + (5 * 24 * 60 * 60 * 1000), // 5 days from now
   },
   3: {
@@ -98,39 +98,54 @@ const PAYMENT_TOKENS = {
 
 // Mock user position data
 const USER_POSITION = {
-  totalTokensBought: 15750.5,
-  totalUsdContributed: 3425.75,
-  totalEthContributed: 1.2345,
-  totalUsdcContributed: 2875.50,
+  totalTokensBought: 0,//15750.5,
+  totalUsdContributed: 0,//3425.75,
+  totalEthContributed: 0,//1.2345,
+  totalUsdcContributed: 0,//2875.50,
   contributions: [
     {
       phase: 1,
       phaseName: "Whitelist Phase",
-      tokens: 5000,
-      amount: 500,
+      tokens: 0,//5000,
+      amount: 0,//500,
       currency: "USDC",
       price: 0.10,
       date: "2024-08-25",
-      status: "completed"
+      status: "active"
     },
     {
       phase: 2,
       phaseName: "Phase 2",
-      tokens: 10750.5,
-      amount: 2150.10,
+      tokens: 0,//10750.5,
+      amount: 0,//2150.10,
       currency: "USDC",
       price: 0.20,
       date: "2024-08-30",
-      status: "active"
+      status: "upcoming"
     }
   ],
-  claimableTokens: 5000, // From completed phase 1
-  lockedTokens: 10750.5, // From active phase 2
-  nextClaimDate: Date.now() + (3 * 24 * 60 * 60 * 1000), // 3 days from now
+  claimableTokens: 0,//5000, // From completed phase 1
+  lockedTokens: 0,//10750.5, // From active phase 2
+  nextClaimDate: Date.now() + (30 * 24 * 60 * 60 * 1000), // 30 days from now
   vestingSchedule: [
-    { date: "Phase 1 TGE", tokens: 1500, percentage: 25, status: "claimable" },
-    { date: "Month 1", tokens: 1750, percentage: 35, status: "pending" },
-    { date: "Month 2", tokens: 1750, percentage: 35, status: "pending" }
+    { 
+      date: "Phase 1 TGE", 
+      tokens: 0,//1500, 
+      percentage: 25, 
+      status: "claimable" 
+    },
+    { 
+      date: "Month 1", 
+      tokens: 0,//1750, 
+      percentage: 35, 
+      status: "pending" 
+    },
+    { 
+      date: "Month 2", 
+      tokens: 0,//1750, 
+      percentage: 35, 
+      status: "pending" 
+    }
   ]
 };
 
@@ -165,7 +180,7 @@ export default function Presale() {
   const {isConnected, isAuthenticated, address: userWalletAddress} = useAuth()
 
   const currentPhase = useMemo(() => {
-    return Object.entries(PRESALE_PHASES).find(([_, phase]) => phase.status === "active")?.[1] || PRESALE_PHASES[2];
+    return Object.entries(PRESALE_PHASES).find(([_, phase]) => phase.status === "active")?.[1] || PRESALE_PHASES[1];
   }, []);
 
   const receiveAmount = useMemo(() => {
@@ -314,7 +329,7 @@ export default function Presale() {
                       ? "bg-blue-400" 
                       : "bg-amber-400"
                   }`} />
-                  {currentPhase.name} Live
+                  {currentPhase.status == "active" ? `${currentPhase.name} Live` : `${currentPhase.name} Upcoming`} 
                 </Badge>
               </div>
             </div>
@@ -366,11 +381,22 @@ export default function Presale() {
         <Card className="bg-gradient-cosmic border-border/50">
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Phase Ends In</p>
-                <p className="text-2xl font-bold">{formatTimeRemaining(currentPhase.endTime)}</p>
-                <p className="text-sm text-red-400">limited time</p>
-              </div>
+              {
+                currentPhase.status == "active"? (
+                  <div>
+                    <p className="text-sm text-muted-foreground">Phase Ends In</p>
+                    <p className="text-2xl font-bold">{formatTimeRemaining(currentPhase.endTime)}</p>
+                    <p className="text-sm text-red-400">limited time</p>
+                </div>
+                ):
+                (
+                  <div>
+                    <p className="text-sm text-muted-foreground">Phase Starts In</p>
+                    <p className="text-2xl font-bold">{formatTimeRemaining(currentPhase.startTime)}</p>
+                    <p className="text-sm text-amber-400">Starting Soon</p>
+                  </div>
+                )
+              }
               <Clock className="w-8 h-8 text-red-400" />
             </div>
           </CardContent>
