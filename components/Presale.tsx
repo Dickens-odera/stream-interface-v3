@@ -1081,7 +1081,10 @@ export default function Presale() {
                 </div>
                   <div className="p-3 bg-muted/10 rounded-lg">
                     <p className="text-muted-foreground">Chain</p>
-                    <p className="font-mono font-bold">Linea</p>
+                    <div className="flex flex-row items-center justify-start gap-2">
+                      <Image src={chainImageSrc} alt='chain-logo' width={20} height={20} className="rounded-full" />
+                      <p className="font-mono font-bold">Linea</p>
+                    </div>
                   </div>
                  
                 </div>
