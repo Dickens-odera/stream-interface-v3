@@ -214,6 +214,16 @@ export default function Presale() {
     return ajpTokens.toFixed(6);
   }, [payAmount, selectedPayToken, currentPhase]);
 
+  const bonusAmount = useMemo(() => {
+    if (!payAmount || !currentPhase) return "0";
+    
+    const payTokenPrice = PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].price;
+    const usdValue = parseFloat(payAmount) * payTokenPrice;
+    const ajpTokens = usdValue / currentPhase.price;
+    const bonusTokens = ajpTokens * 20 /100
+    return bonusTokens.toFixed(6);
+  }, [payAmount, selectedPayToken, currentPhase]);
+
   const totalRaised = useMemo(() => {
     return Object.values(PRESALE_PHASES).reduce((total, phase) => total + (phase.sold * phase.price), 0);
   }, []);
@@ -585,10 +595,18 @@ export default function Presale() {
                         <span className="text-muted-foreground">Price per AJP:</span>
                         <span className="text-foreground">${currentPhase.price}</span>
                       </div>
+                       <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">$AJP Amount:</span>
+                        <span className="text-foreground">{formatNumber(parseFloat(receiveAmount), 0)}</span>
+                      </div>
+                       <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">20% $AJP Bonus:</span>
+                        <span className="text-foreground">{formatNumber(parseFloat(bonusAmount), 0)}</span>
+                      </div>
                       <hr className="border-border/50" />
                       <div className="flex justify-between text-lg font-bold">
                         <span className="text-crypto-cyan">Total AJP:</span>
-                        <span className="text-crypto-cyan">{receiveAmount}</span>
+                        <span className="text-crypto-cyan">{formatNumber(parseFloat(receiveAmount) + parseFloat(bonusAmount), 2)}</span>
                       </div>
                     </div>
                   </CardContent>
