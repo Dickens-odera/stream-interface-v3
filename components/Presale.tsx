@@ -879,6 +879,21 @@ export default function Presale() {
                         <span className="font-medium">{formatNumber(USER_POSITION.totalUsdcContributed)} USDC</span>
                       </div>
                     </div>
+
+                    <div className="grid grid-cols-2 gap-6">
+                      <div className="text-center p-4 bg-muted/10 rounded-xl border border-border/50">
+                        <p className="text-sm text-muted-foreground mb-1">$AJP Contrubution Bonus</p>
+                        <p className="text-2xl font-bold text-crypto-cyan">{formatNumber(USER_POSITION.totalTokensBought)}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          ≈ ${(USER_POSITION.totalTokensBought * currentPhase.price).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </p>
+                      </div>
+                      <div className="text-center p-4 bg-muted/10 rounded-xl border border-border/50">
+                        <p className="text-sm text-muted-foreground mb-1">$AJP Referral Bonus</p>
+                        <p className="text-2xl font-bold text-crypto-cyan">{formatNumber(USER_POSITION.totalTokensBought)}</p>
+                        <p className="text-xs text-muted-foreground mt-1">Across all phases</p>
+                      </div>
+                    </div>
                   </CardContent>
                 </Card>
 
