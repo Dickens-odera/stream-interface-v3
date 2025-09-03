@@ -64,7 +64,7 @@ const PRESALE_PHASES = {
     participants: 0,
     requirements: "Whitelist only",
     startTime: new Date('2025-09-04T10:00:00.000Z').getTime(), //Date.now() + (1 * 24 * 60 * 60 * 1000), // in 1 day
-    endTime: Date.now() + (5 * 24 * 60 * 60 * 1000), // 5 days ago
+    endTime: new Date('2025-09-05T00:00:00.000Z').getTime(),//Date.now() + (5 * 24 * 60 * 60 * 1000), // 5 days ago
   },
   2: {
     name: "Public Phase 1",
