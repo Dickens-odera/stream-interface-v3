@@ -63,7 +63,7 @@ const PRESALE_PHASES = {
     sold: 0,
     participants: 0,
     requirements: "Whitelist only",
-    startTime: Date.now() + (2 * 24 * 60 * 60 * 1000), // 7 days ago
+    startTime: new Date('2025-09-04T10:00:00.000Z').getTime(), //Date.now() + (1 * 24 * 60 * 60 * 1000), // in 1 day
     endTime: Date.now() + (5 * 24 * 60 * 60 * 1000), // 5 days ago
   },
   2: {
@@ -97,7 +97,8 @@ const PAYMENT_TOKENS = {
     decimals: 18,
     price: 2800, // USD price
     balance: 2.5432,
-    logoUri: ETH_Token_Logo.src
+    logoUri: ETH_Token_Logo.src,
+    active: true,
   },
   USDC: {
     symbol: "USDC",
@@ -105,7 +106,8 @@ const PAYMENT_TOKENS = {
     decimals: 6,
     price: 1,
     balance: 1000,
-    logoUri: USDC_Token_Logo.src
+    logoUri: USDC_Token_Logo.src,
+    active: false,
   },
     USDT: {
     symbol: "USDT",
@@ -113,7 +115,8 @@ const PAYMENT_TOKENS = {
     decimals: 6,
     price: 1,
     balance: 500,
-    logoUri: USDT_Token_Logo.src
+    logoUri: USDT_Token_Logo.src,
+    active: false,
   }
 };
 
@@ -258,6 +261,9 @@ export default function Presale() {
     return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].logoUri;
   },[selectedPayToken])
 
+  const isTokenDisabled = useMemo((): boolean =>{
+    return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].active;
+  },[selectedPayToken])
 
   const getPhaseProgress = (phase: typeof PRESALE_PHASES[1]) => {
     return (phase.sold / phase.allocation) * 100;
@@ -441,7 +447,9 @@ export default function Presale() {
                 (
                   <div>
                     <p className="text-sm text-muted-foreground">Phase Starts In</p>
-                    <p className="text-2xl font-bold">{formatTimeRemaining(currentPhase.startTime)}</p>
+                    <p className="text-2xl font-bold">
+                      {formatTimeRemaining(currentPhase.startTime)}
+                    </p>
                     <p className="text-sm text-amber-400">Starting Soon</p>
                   </div>
                 )
@@ -502,6 +510,7 @@ export default function Presale() {
                         <div className="relative">
                           <Button
                             variant="outline"
+                            //disabled={isTokenDisabled}
                             onClick={() => setShowTokenDropdown(!showTokenDropdown)}
                             className="flex items-center gap-2 bg-muted/30 border-border/50 px-3 py-2 hover:bg-muted/40"
                           >
