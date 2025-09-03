@@ -74,8 +74,8 @@ const PRESALE_PHASES = {
     sold: 0,
     participants: 0,
     requirements: "Public sale",
-    startTime: Date.now() + (4 * 24 * 60 * 60 * 1000), // 4 days ago
-    endTime: Date.now() + (5 * 24 * 60 * 60 * 1000), // 5 days from now
+    startTime: new Date('2025-09-05T00:00:00.000Z').getTime(), // September 5th midnight UTC
+    endTime: new Date('2025-09-06T00:00:00.000Z').getTime(), // September 6th midnight UTC (24 hours later)
   },
   3: {
     name: "Public Final Phase",
@@ -85,8 +85,8 @@ const PRESALE_PHASES = {
     sold: 0,
     participants: 0,
     requirements: "Public sale",
-    startTime: Date.now() + (6 * 24 * 60 * 60 * 1000), // 6 days from now
-    endTime: Date.now() + (20 * 24 * 60 * 60 * 1000), // 20 days from now
+    startTime: new Date('2025-09-06T00:00:00.000Z').getTime(), // September 6th midnight UTC (immediately after Public Phase 1)
+    endTime: new Date('2025-09-08T00:00:00.000Z').getTime(), // September 8th midnight UTC (48 hours later)
   }
 };
 
