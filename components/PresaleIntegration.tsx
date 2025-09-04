@@ -33,7 +33,6 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip as RechartsToolti
 import Image from "next/image";
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
 import AJP_Token_Logo from "@/assets/images/ajira_pay_finance_logo.jpg"
-import { useAccount, useChainId } from "wagmi";
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { WalletConnectButtonEnhanced } from "@/components/WalletConnectButtonEnhanced"
 import { useChainModal } from "@rainbow-me/rainbowkit";
@@ -41,6 +40,23 @@ import { useAuth } from "@/hooks/use-auth";
 import ETH_Token_Logo from "@/assets/images/ethereum-eth-logo.png"
 import USDC_Token_Logo from "@/assets/images/usdc.png"
 import USDT_Token_Logo from "@/assets/images/usdt_transparent.png"
+import { 
+  useChainId, 
+  useReadContract, 
+  useWriteContract, 
+  useWaitForTransactionReceipt,
+  useAccount,
+  useEnsAddress,
+  useEnsName,
+  type BaseError
+} from "wagmi";
+import {BaseError as WagmiError} from "wagmi";
+import { isAddress, parseUnits } from "ethers";
+import { BigNumber } from "@ethersproject/bignumber";
+import { Contract, ContractInterface } from "@ethersproject/contracts";
+import erc20ABI from "@/lib/constants/abis/erc20";
+import { useActiveStreamContract, useActiveStreamContractByChainId, useContract, useGetContractByChainId } from "@/hooks/useActiveStreamContract";
+import { Zero, MaxUint256 } from "@ethersproject/constants";
 
 // Presale configuration with 3 phases
 interface ContributionProps{
@@ -53,6 +69,69 @@ interface ContributionProps{
   date: string;
   status: "active" | "upcoming" | "completed";
 }
+
+type OverlayType = 'approval-pending' | 'approval-success' | 'approval-error' | 'buy-pending' | 'buy-success' | 'buy-error' | null;
+
+const parseWagmiError = (error: any): string => {
+  if (!error) return 'An unexpected error occurred';
+
+  let message = '';
+  
+  // Handle different error types
+  if (typeof error === 'string') {
+    message = error;
+  } else if (error?.shortMessage) {
+    message = error.shortMessage;
+  } else if (error?.message) {
+    message = error.message;
+  } else if (error?.reason) {
+    message = error.reason;
+  } else {
+    message = 'Transaction failed';
+  }
+
+  // Convert technical errors to user-friendly messages
+  const errorMappings = {
+    'User rejected the request': 'You cancelled the transaction in your wallet',
+    'user rejected transaction': 'You cancelled the transaction in your wallet',
+    'User denied transaction signature': 'You cancelled the transaction in your wallet',
+    'insufficient funds': 'You don\'t have enough funds to complete this transaction',
+    'gas required exceeds allowance': 'Transaction requires more gas than available',
+    'execution reverted': 'Transaction failed due to a contract error',
+    'nonce too low': 'Transaction nonce conflict - please try again',
+    'replacement transaction underpriced': 'Network congestion - please increase gas price',
+    'transaction underpriced': 'Gas price too low - please increase gas price',
+    'network error': 'Network connection issue - please check your internet',
+    'timeout': 'Transaction timed out - please try again',
+    'invalid address': 'The wallet address provided is not valid',
+    'ens resolution failed': 'Could not resolve the ENS name - please check spelling',
+  };
+
+  // Check for mapped errors (case insensitive)
+  const lowerMessage = message.toLowerCase();
+  for (const [key, value] of Object.entries(errorMappings)) {
+    if (lowerMessage.includes(key.toLowerCase())) {
+      return value;
+    }
+  }
+
+  // Clean up common technical terms
+  message = message
+    .replace(/0x[a-fA-F0-9]+/g, '[Contract]') // Replace contract addresses
+    .replace(/\d+\.\d+e[+-]?\d+/g, '[Amount]') // Replace scientific notation
+    .replace(/revert/gi, 'failed')
+    .replace(/vm exception/gi, 'transaction error')
+    .replace(/out of gas/gi, 'insufficient gas')
+    .replace(/\[object Object\]/gi, 'transaction error');
+
+  // Capitalize first letter and ensure it ends with a period
+  message = message.charAt(0).toUpperCase() + message.slice(1);
+  if (!message.endsWith('.') && !message.endsWith('!') && !message.endsWith('?')) {
+    message += '.';
+  }
+
+  return message;
+};
 
 const PRESALE_PHASES = {
   1: {
@@ -99,6 +178,7 @@ const PAYMENT_TOKENS = {
     balance: 2.5432,
     logoUri: ETH_Token_Logo.src,
     active: true,
+    address: "",
   },
   USDC: {
     symbol: "USDC",
@@ -108,6 +188,7 @@ const PAYMENT_TOKENS = {
     balance: 1000,
     logoUri: USDC_Token_Logo.src,
     active: false,
+    address: "0x176211869cA2b568f2A7D4EE941E073a821EE1ff",
   },
     USDT: {
     symbol: "USDT",
@@ -117,6 +198,7 @@ const PAYMENT_TOKENS = {
     balance: 500,
     logoUri: USDT_Token_Logo.src,
     active: false,
+    address: "0xA219439258ca9da29E9Cc4cE5596924745e12B93",
   }
 };
 
@@ -197,16 +279,35 @@ const formatNumber = (num: number, decimals = 3) => {
 };
 
 export default function PresaleIntegration() {
+  const lineaChainId = 59144;
+
   const [payAmount, setPayAmount] = useState("");
   const [selectedPayToken, setSelectedPayToken] = useState("USDC");
   const [showTokenDropdown, setShowTokenDropdown] = useState(false);
+
+  const [overlayType, setOverlayType] = useState<OverlayType>(null);
+  const [overlayMessage, setOverlayMessage] = useState<string>('');
+  const [overlayTxHash, setOverlayTxHash] = useState<string>('');
 
   const {openChainModal, chainModalOpen} = useChainModal()
   const activeChainId = useChainId()
   const {isConnected, isAuthenticated, address: userWalletAddress} = useAuth()
 
+  const [tokenAllowance, setTokenAllowance] = useState<BigNumber>(Zero);
+  const [tokenBalance, setTokenBalance] = useState<string>("0");
+  
+  const [isTokenSelected, setIsTokenSelected] = useState<boolean>(false);
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  const initialChain = SUPPORTED_CHAINS.find((chain) => chain.id == lineaChainId);
+
   const tgePrice = 0.35;
 
+  const tokenAddress = "";
+
+  const erc20ContractInterface: Contract = useGetContractByChainId(false, erc20ABI, lineaChainId, tokenAddress)
+  
   const currentPhase = useMemo(() => {
     return Object.entries(PRESALE_PHASES).find(([_, phase]) => phase.status === "active")?.[1] || PRESALE_PHASES[1];
   }, []);
@@ -261,6 +362,10 @@ export default function PresaleIntegration() {
     return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].logoUri;
   },[selectedPayToken])
 
+  const getPaymentTokenAddress = useMemo((): string =>{
+    return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].logoUri;
+  },[selectedPayToken])
+
   const isTokenDisabled = useMemo((): boolean =>{
     return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].active;
   },[selectedPayToken])
@@ -298,8 +403,6 @@ export default function PresaleIntegration() {
     console.log(`Claiming ${USER_POSITION.claimableTokens} AJP tokens`);
   };
 
-  const lineaChainId = 59144;
-
   const getChainName = useCallback((): string => {
         return SUPPORTED_CHAINS.find((chain) => chain.id === lineaChainId)?.name ?? 'Unknown Chain';
   }, [lineaChainId]);
@@ -312,6 +415,34 @@ export default function PresaleIntegration() {
       const src = getChainLogo();
       return src || '/default-chain.png'; 
   }, [getChainLogo]);
+
+ const {
+      data: tokenApprovalTxHash, 
+      isPending: approveLoading,
+      isError: approvalHasError,
+      isIdle: approveIsIdle,
+      isSuccess: approveIsSuccess,
+      error: approvalError,
+      writeContract: submitApprovalRequest,
+      writeContractAsync: submitApprovalRequestAsync
+ } = useWriteContract()
+  
+ const {
+      data: approvalWaitData,
+      error: approvalWaitError,
+      isError: approvalWaiHasError,
+      isSuccess: approvalWaitItDone,
+      isPending: approvalWaitIsPending,
+      isLoading: approvalWaitIsLoading,
+      status: approvalWaitStatus,
+      failureReason: approvalWaitFailureReason
+    } = useWaitForTransactionReceipt({
+        hash: tokenApprovalTxHash,
+ });
+
+  const handleAssetApproval = async() =>{
+
+  }
 
   return (
     <div className="space-y-8 mb-10">
