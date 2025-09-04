@@ -58,6 +58,8 @@ import { Contract, ContractInterface } from "@ethersproject/contracts";
 import erc20ABI from "@/lib/constants/abis/erc20";
 import { useActiveStreamContract, useActiveStreamContractByChainId, useContract, useGetContractByChainId } from "@/hooks/useActiveStreamContract";
 import { Zero, MaxUint256 } from "@ethersproject/constants";
+import { usePresaleContract } from "@/hooks/presale/usePresaleContract";
+import { AJIRA_PAY_TOKEN_CONTRACT_ADDRESS } from "@/helpers/addresses";
 
 // Presale configuration with 3 phases
 interface ContributionProps{
@@ -319,8 +321,19 @@ export default function PresaleIntegration() {
 
   const tokenAddress = "";
 
-  const erc20ContractInterface: Contract = useGetContractByChainId(false, erc20ABI, lineaChainId, tokenAddress)
+  const getPaymentTokenAddress = useMemo((): string =>{
+    return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].address;
+  },[selectedPayToken])
+
+  const erc20ContractInterface: Contract = useGetContractByChainId(
+    false, 
+    erc20ABI, 
+    lineaChainId, 
+    getPaymentTokenAddress
+  )
   
+  const [presaleContract, presaleContractABI] = usePresaleContract();
+
   const currentPhase = useMemo(() => {
     return Object.entries(PRESALE_PHASES).find(([_, phase]) => phase.status === "active")?.[1] || PRESALE_PHASES[1];
   }, []);
@@ -372,10 +385,6 @@ export default function PresaleIntegration() {
   }, []);
 
   const getTokenLogo = useMemo((): string =>{
-    return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].logoUri;
-  },[selectedPayToken])
-
-  const getPaymentTokenAddress = useMemo((): string =>{
     return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].logoUri;
   },[selectedPayToken])
 
@@ -472,6 +481,42 @@ export default function PresaleIntegration() {
 
     }
   }
+
+  useEffect(() => {    
+      const controller: AbortController = new AbortController();
+    
+      async function getTokenInfo(): Promise<void> {
+        if(!lineaChainId || !userWalletAddress) { return };
+    
+        if(!selectedPayToken || selectedPayToken == undefined || selectedPayToken === "ETH"){return;}
+                
+        try{
+          const newTokenBalance: string = await erc20ContractInterface.balanceOf(getPaymentTokenAddress);
+    
+          if (controller.signal.aborted) {return;}
+            
+          setTokenBalance(newTokenBalance);
+    
+          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(userWalletAddress, presaleContract);
+    
+          if (controller.signal.aborted) {
+              return;
+          }
+                    
+          setTokenAllowance(newTokenAllowance);
+        }catch(error){
+          if (!controller.signal.aborted) {
+            console.error("Error while reading token info", error);
+          }
+        }
+    
+      }
+       void getTokenInfo()
+    
+      return () => {
+          controller.abort();
+        };
+    }, [activeChainId, currentUserAddress, erc20ContractInterface, activeStreamContract, token]);
 
   return (
     <div className="space-y-8 mb-10">
