@@ -488,7 +488,7 @@ export default function PresaleIntegration() {
       async function getTokenInfo(): Promise<void> {
         if(!lineaChainId || !userWalletAddress) { return };
     
-        if(!selectedPayToken || selectedPayToken == undefined || selectedPayToken === "ETH"){return;}
+        if(!selectedPayToken || selectedPayToken == undefined){return;}
                 
         try{
           const newTokenBalance: string = await erc20ContractInterface.balanceOf(getPaymentTokenAddress);
@@ -504,6 +504,12 @@ export default function PresaleIntegration() {
           }
                     
           setTokenAllowance(newTokenAllowance);
+
+          if(selectedPayToken === "ETH"){
+            if(controller.signal.aborted){
+              setTokenBalance(tokenBalance);
+            }
+          }
         }catch(error){
           if (!controller.signal.aborted) {
             console.error("Error while reading token info", error);
@@ -516,7 +522,7 @@ export default function PresaleIntegration() {
       return () => {
           controller.abort();
         };
-    }, [activeChainId, currentUserAddress, erc20ContractInterface, activeStreamContract, token]);
+    }, [lineaChainId, userWalletAddress, erc20ContractInterface, presaleContract, selectedPayToken]);
 
   return (
     <div className="space-y-8 mb-10">
