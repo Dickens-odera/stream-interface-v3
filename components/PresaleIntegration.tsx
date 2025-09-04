@@ -313,7 +313,7 @@ export default function PresaleIntegration() {
 
   const initialChain = SUPPORTED_CHAINS.find((chain) => chain.id == lineaChainId);
 
-  const {data: isEtherBalance, error, isLoading: userEthBalanceLoading, isSuccess} = useBalance()
+  const {data: userEthBalance, error, isLoading: userEthBalanceLoading, isSuccess} = useBalance()
 
   const [isApprovalLoading, setIsApprovalLoading]  = useState<boolean>(false);
 
@@ -505,11 +505,14 @@ export default function PresaleIntegration() {
                     
           setTokenAllowance(newTokenAllowance);
 
-          if(selectedPayToken === "ETH"){
-            if(controller.signal.aborted){
-              setTokenBalance(tokenBalance);
-            }
+          if(controller.signal.aborted){
+              return;
           }
+
+          if(selectedPayToken === "ETH"){
+            setTokenBalance(userEthBalance?.value.toString() as string);
+          }
+
         }catch(error){
           if (!controller.signal.aborted) {
             console.error("Error while reading token info", error);
