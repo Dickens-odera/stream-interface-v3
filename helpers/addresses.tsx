@@ -6,3 +6,5 @@ export const truncateAddress = (address: string|undefined) => {
     if (!match) return address;
     return `${match[1]}…${match[2]}`;
   };
+
+export const AJIRA_PAY_TOKEN_CONTRACT_ADDRESS = "0x7324A70d1A70Cf0E9dAb2ea8335Ced1EC100bcF3"
