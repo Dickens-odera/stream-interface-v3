@@ -452,7 +452,7 @@ export function useActiveStreamContract()  {
 }
 
 export const useActiveStreamContractByChainId = (chainId: number) =>{
-      const [activeStreamContract, setActiveStreamContract] = useState<string>("");
+    const [activeStreamContract, setActiveStreamContract] = useState<string>("");
     const [activeStreamContractAbi, setActiveStreamContractAbi] = useState<any>();
 
     useEffect(( ) => {
