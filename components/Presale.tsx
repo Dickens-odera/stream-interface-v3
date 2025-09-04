@@ -41,7 +41,7 @@ import { useAuth } from "@/hooks/use-auth";
 import ETH_Token_Logo from "@/assets/images/ethereum-eth-logo.png"
 import USDC_Token_Logo from "@/assets/images/usdc.png"
 import USDT_Token_Logo from "@/assets/images/usdt_transparent.png"
-import { AJIRA_PAY_TOKEN_CONTRACT_ADDRESS, AJP_PRESALE_LINEA_CONTRACT_ADDRESS } from "@/helpers/addresses";
+import { AJIRA_PAY_LINEA_TOKEN_CONTRACT_ADDRESS, AJP_PRESALE_LINEA_CONTRACT_ADDRESS } from "@/helpers/addresses";
 import Link from "next/link";
 import {
   formatTokenAmount,
@@ -1192,20 +1192,20 @@ export default function Presale() {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={() => copyToClipboard(AJIRA_PAY_TOKEN_CONTRACT_ADDRESS, "AJP token contract address")}
+                      onClick={() => copyToClipboard(AJIRA_PAY_LINEA_TOKEN_CONTRACT_ADDRESS, "AJP token contract address")}
                       className="p-1 h-auto"
                     >
                       <Copy className="w-3 h-3" />
                     </Button>
                   </div>
-                  <p className="font-mono text-sm break-all">{formatAddress(AJIRA_PAY_TOKEN_CONTRACT_ADDRESS, {startChars: 8, endChars: 6})}</p>
+                  <p className="font-mono text-sm break-all">{formatAddress(AJIRA_PAY_LINEA_TOKEN_CONTRACT_ADDRESS, {startChars: 8, endChars: 6})}</p>
                   <Button  
                     variant="ghost" 
                     size="sm" 
                     className="mt-2 p-2 h-auto text-crypto-orange"
                   >
                     <Link 
-                      href={`https://lineascan.build/token/${AJIRA_PAY_TOKEN_CONTRACT_ADDRESS}`}
+                      href={`https://lineascan.build/token/${AJIRA_PAY_LINEA_TOKEN_CONTRACT_ADDRESS}`}
                       target="_blank"
                       className="flex flex-row items-center justify-start"
                       >

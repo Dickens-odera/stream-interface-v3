@@ -59,7 +59,7 @@ import erc20ABI from "@/lib/constants/abis/erc20";
 import { useActiveStreamContract, useActiveStreamContractByChainId, useContract, useGetContractByChainId } from "@/hooks/useActiveStreamContract";
 import { Zero, MaxUint256 } from "@ethersproject/constants";
 import { usePresaleContract } from "@/hooks/presale/usePresaleContract";
-import { AJIRA_PAY_TOKEN_CONTRACT_ADDRESS } from "@/helpers/addresses";
+import { AJIRA_PAY_LINEA_TOKEN_CONTRACT_ADDRESS } from "@/helpers/addresses";
 
 // Presale configuration with 3 phases
 interface ContributionProps{
