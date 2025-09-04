@@ -48,7 +48,8 @@ import {
   useAccount,
   useEnsAddress,
   useEnsName,
-  type BaseError
+  type BaseError,
+  useBalance
 } from "wagmi";
 import {BaseError as WagmiError} from "wagmi";
 import { isAddress, parseUnits } from "ethers";
@@ -68,6 +69,14 @@ interface ContributionProps{
   price: number;
   date: string;
   status: "active" | "upcoming" | "completed";
+}
+
+interface CustomDateInputProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  error?: string;
+  id: string;
 }
 
 type OverlayType = 'approval-pending' | 'approval-success' | 'approval-error' | 'buy-pending' | 'buy-success' | 'buy-error' | null;
@@ -302,6 +311,10 @@ export default function PresaleIntegration() {
 
   const initialChain = SUPPORTED_CHAINS.find((chain) => chain.id == lineaChainId);
 
+  const {data: isEtherBalance, error, isLoading: userEthBalanceLoading, isSuccess} = useBalance()
+
+  const [isApprovalLoading, setIsApprovalLoading]  = useState<boolean>(false);
+
   const tgePrice = 0.35;
 
   const tokenAddress = "";
@@ -416,6 +429,14 @@ export default function PresaleIntegration() {
       return src || '/default-chain.png'; 
   }, [getChainLogo]);
 
+  const closeOverlay = () => {
+    if (!overlayType?.includes('pending')) {
+      setOverlayType(null);
+      setOverlayMessage('');
+      setOverlayTxHash('');
+    }
+  };
+
  const {
       data: tokenApprovalTxHash, 
       isPending: approveLoading,
@@ -441,7 +462,15 @@ export default function PresaleIntegration() {
  });
 
   const handleAssetApproval = async() =>{
+    if(!selectedPayToken) return;
+    
+    try{
 
+    }catch(error){
+      console.log(error);
+    }finally{
+
+    }
   }
 
   return (
