@@ -1170,8 +1170,7 @@ export default function Presale() {
                     </Button>
                   </div>
                   <p className="font-mono text-sm break-all">{formatAddress(AJP_PRESALE_LINEA_CONTRACT_ADDRESS, {startChars: 8, endChars: 6})}</p>
-                  <Button 
-                    disabled 
+                  <Button  
                     variant="ghost" 
                     size="sm" 
                     className="mt-2 p-2 h-auto text-crypto-cyan"
