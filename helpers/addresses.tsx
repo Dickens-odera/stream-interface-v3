@@ -8,3 +8,4 @@ export const truncateAddress = (address: string|undefined) => {
   };
 
 export const AJIRA_PAY_TOKEN_CONTRACT_ADDRESS = "0x7324A70d1A70Cf0E9dAb2ea8335Ced1EC100bcF3"
+export const AJP_PRESALE_LINEA_CONTRACT_ADDRESS = "0x11819dEf2E9826a0da3BE2e9563a0F997F8a2419"
