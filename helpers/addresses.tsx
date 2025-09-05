@@ -10,6 +10,8 @@ export const truncateAddress = (address: string|undefined) => {
 export const AJIRA_PAY_LINEA_TOKEN_CONTRACT_ADDRESS = "0x7324A70d1A70Cf0E9dAb2ea8335Ced1EC100bcF3"
 export const AJP_PRESALE_LINEA_CONTRACT_ADDRESS = "0x11819dEf2E9826a0da3BE2e9563a0F997F8a2419"
 
+export const AJP_V2_PRESALE_LINEA_CONTRACT_ADDRESS = "0x2a4dee993EA05B555Cf50e217D416cbFb34Ef58F"
+
 export const whitelistApplicants = [
   0x4A1158875d55bD35507CaA262F3135b0e851c78E,
   0x68f861d975594e3a36281bfb5e5e6a9be67c3359,
@@ -56,7 +58,7 @@ export const whitelistedIncentivizedMainnetParticipants = [
   0xb3e384757ba4ff48e3e0f10a39d8bc0cdac880fb,
   0x23f7d6ba45f0461fa9679a04b0ba6efe5936b85e,
   0xc503a001725f5ae12f90e930eeb58a9bf1f0b43f,
-  0x906c007b89f5a560b846fee0a90ca379bd19aa46, //we are here with the spreadsheet
+  0x906c007b89f5a560b846fee0a90ca379bd19aa46,
   0x432c53218a11bed08d238cf84ff547ce4fe933ab,
   0x9358384e80b4c5a46ee61560f55f7f121f953127,
   0xe06eebb5f05c271a04a8ff8aa8c1a635cdc2c788,
@@ -83,7 +85,7 @@ export const whitelistedIncentivizedMainnetParticipants = [
   0x4467179eeb07e7f19bd87c49fc696b68859e2f26,
   0x19e26c535a4aa941fc4966c5ae9533848477eff8,
   0x82c51c1485454f3b45e6bc2cbb0c647889423d36,
-  0x28b5fed8bb7dc59b0e083786f2ef596d0a357acb, //we are here
+  0x28b5fed8bb7dc59b0e083786f2ef596d0a357acb,
   0x4406e2707a6224bbef7691fce7b6d6d8644df770,
   0xf7caf418d33d52587d01a36d7182e7502138f2d0,
   0x1633090139689acf26bc44c7dc9c5f2d4e320526,

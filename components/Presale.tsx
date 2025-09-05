@@ -41,7 +41,7 @@ import { useAuth } from "@/hooks/use-auth";
 import ETH_Token_Logo from "@/assets/images/ethereum-eth-logo.png"
 import USDC_Token_Logo from "@/assets/images/usdc.png"
 import USDT_Token_Logo from "@/assets/images/usdt_transparent.png"
-import { AJIRA_PAY_LINEA_TOKEN_CONTRACT_ADDRESS, AJP_PRESALE_LINEA_CONTRACT_ADDRESS } from "@/helpers/addresses";
+import { AJIRA_PAY_LINEA_TOKEN_CONTRACT_ADDRESS, AJP_V2_PRESALE_LINEA_CONTRACT_ADDRESS } from "@/helpers/addresses";
 import Link from "next/link";
 import {
   formatTokenAmount,
@@ -54,7 +54,13 @@ import {
   formatStreamStatus,
   formatGas
 } from "@/utils/formatters";
-import { getPresalePhaseDetails, getPresaleStats, getUserPresalePosition } from "@/app/actions/presale";
+import { 
+  getPresalePhaseDetails, 
+  getPresaleStats, 
+  getUserPresalePosition,
+  getPresalePhasesWithData,
+  PresalePhaseWithDataProps
+ } from "@/app/actions/presale";
 import {
   useQuery,
   useMutation,
@@ -315,6 +321,10 @@ export default function Presale() {
     return await getUserPresalePosition(userWalletAddress as string)
   }
 
+  const fetchPresalePhasesOverral = async() =>{
+    return await getPresalePhasesWithData()
+  }
+
   const {
       data: presaleStatsData, 
       isError: presaleStatsIsError, 
@@ -357,6 +367,21 @@ export default function Presale() {
       enabled: !!userWalletAddress
   })
 
+  const {
+      data: presalePhasesData, 
+      isError: presalePhasesIsError, 
+      isPending: presalePhasesIsPending, 
+      isLoading: presalePhasesIsLoading, 
+      isSuccess: presalePhasesIsSuccess
+    } = useQuery({
+      queryKey: ['presalePhases'],
+      queryFn: fetchPresalePhasesOverral,
+      enabled: !!userWalletAddress
+  })
+
+  //console.log(presalePhasesData);
+  //console.log(presalePhasesData)
+  
   const mutation = useMutation({
       mutationFn: buyToken,
       onSuccess: () =>{
@@ -860,7 +885,76 @@ export default function Presale() {
         <TabsContent value="phases" className="space-y-6">
           {/* Phase Overview */}
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {Object.entries(PRESALE_PHASES).map(([phaseNum, phase]) => (
+           {
+            presalePhasesData?.map((phase, index) =>(
+              <Card key={phase.phaseId || index} className="bg-gradient-cosmic border-border/50">
+                   <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">{phase.name}</CardTitle>
+                      <Badge 
+                      variant="outline"
+                      className={`${
+                        phase.isActive === true 
+                          ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30" 
+                          // : phase.status === "completed"
+                          // ? "bg-blue-500/10 text-blue-400 border-blue-500/30"
+                          : "bg-amber-500/10 text-amber-400 border-amber-500/30"
+                      }`}
+                    >
+                      ${phase.price}
+                    </Badge>
+                    </div>
+                   </CardHeader>
+                   <CardContent className="space-y-4">
+                    <div className="text-center p-4 bg-muted/10 rounded-xl border border-border/50">
+                    <div className="text-2xl font-bold text-crypto-cyan mb-1">
+                       ${formatNumber(parseFloat(phase.totalUSDRaised.toString()))}
+                    </div>
+                    <p className="text-sm text-muted-foreground">USD Raised</p>
+                    </div>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-sm">
+                        <span className="text-muted-foreground">Progress</span>
+                        <span className="text-foreground">{phase.progress.toFixed(1)}%</span>
+                      </div>
+                      <div className="w-full bg-muted/20 rounded-full h-2">
+                        <div 
+                          className="bg-gradient-to-r from-crypto-cyan to-crypto-orange h-2 rounded-full transition-all duration-500"
+                          style={{ width: `${Math.min(phase.progress, 100)}%` }}
+                        />
+                      </div>
+                      <div className="flex justify-between text-xs text-muted-foreground">
+                        <span>{formatNumber(parseFloat(phase.totalTokensSold.toString()))} sold</span>
+                        <span>{formatNumber(parseFloat(phase.allocation.toString()))} total</span>
+                      </div>
+                    </div>
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <p className="text-muted-foreground">Participants</p>
+                      <p className="font-semibold">{phase.totalContributors}</p>
+                    </div>
+                    <div>
+                      <p className="text-muted-foreground">Status</p>
+                      <p className={`font-semibold capitalize ${
+                        phase.isActive === true ? "text-emerald-400" :
+                        // phase.status === "completed" ? "text-blue-400" :
+                        "text-amber-400"
+                      }`}>
+                        {phase.isActive === true && <CheckCircle2 className="w-3 h-3 inline mr-1" />}
+                        {phase.isActive == true ? "In Progress" : "Upcoming"}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {phase.isActive === true && `Ends in ${formatTimeRemaining(new Date().getTime() - (parseFloat(phase.startTime) + parseFloat(phase.totalDuration.toString())))}`}
+                    {/* {phase.status === "upcoming" && `Starts in ${formatTimeRemaining(phase.startTime)}`} */}
+                    {/* {phase.status === "completed" && "Phase completed"} */}
+                  </div>
+                   </CardContent>
+              </Card>
+            ))
+           }
+            {/* {Object.entries(PRESALE_PHASES).map(([phaseNum, phase]) => (
               <Card key={phaseNum} className="bg-gradient-cosmic border-border/50">
                 <CardHeader>
                   <div className="flex items-center justify-between">
@@ -929,54 +1023,12 @@ export default function Presale() {
                   </div>
                 </CardContent>
               </Card>
-            ))}
+            ))} */}
           </div>
         </TabsContent>
 
         <TabsContent value="position" className="space-y-6">
-          {!isConnected ? (
-            // Not Connected State
-            <div className="flex flex-col items-center justify-center py-16 space-y-6">
-              {/* <div className="w-20 h-20 bg-gradient-to-r from-crypto-cyan to-crypto-orange rounded-full flex items-center justify-center opacity-50">
-                <Wallet className="w-10 h-10 text-white" />
-              </div> */}
-        <div className="relative mb-8">
-            <div className="w-20 h-20 bg-gradient-primary bg-clip-text text-transparent rounded-full flex items-center justify-center mx-auto shadow-lg shadow-pink-500/25">
-              <svg
-                className="w-10 h-10 text-white"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M21 12a2.25 2.25 0 00-2.25-2.25H15a3 3 0 11-6 0H5.25A2.25 2.25 0 003 12m18 0v6a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 18v-6m18 0V9M3 12V9m18 0a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 9m18 0V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v3"
-                />
-              </svg>
-            </div>
-            <div className="absolute inset-0 w-20 h-20 bg-gradient-primary bg-clip-text text-transparent rounded-full mx-auto animate-ping opacity-20"></div>
-          </div>
-              <div className="text-center space-y-2">
-                <h3 className="text-xl font-semibold text-foreground">Connect Your Wallet</h3>
-                <p className="text-muted-foreground">Connect your wallet to view your contribution position and claim tokens.</p>
-              </div>
-              {/* <Button
-                onClick={() => {
-
-                }}
-                className="bg-gradient-primary hover:opacity-90 text-white px-8"
-              >
-                <Wallet className="w-4 h-4 mr-2" />
-                    Connect Wallet
-              </Button> */}
-              <ConnectButton label="Connect Wallet"/>
-            </div>
-          ) : (
-            // Connected State - Bento Layout
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
               {/* Total Position Overview - Spans 2 columns */}
               <div className="lg:col-span-2 space-y-6">
                 <Card className="bg-gradient-cosmic border-border/50">
@@ -1199,7 +1251,6 @@ export default function Presale() {
                 </Card>
               </div>
             </div>
-          )}
         </TabsContent>
 
         <TabsContent value="details" className="space-y-6">
@@ -1249,20 +1300,20 @@ export default function Presale() {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={() => copyToClipboard(AJP_PRESALE_LINEA_CONTRACT_ADDRESS, "presale contract address")}
+                      onClick={() => copyToClipboard(AJP_V2_PRESALE_LINEA_CONTRACT_ADDRESS, "presale contract address")}
                       className="p-1 h-auto"
                     >
                       <Copy className="w-3 h-3" />
                     </Button>
                   </div>
-                  <p className="font-mono text-sm break-all">{formatAddress(AJP_PRESALE_LINEA_CONTRACT_ADDRESS, {startChars: 8, endChars: 6})}</p>
+                  <p className="font-mono text-sm break-all">{formatAddress(AJP_V2_PRESALE_LINEA_CONTRACT_ADDRESS, {startChars: 8, endChars: 6})}</p>
                   <Button  
                     variant="ghost" 
                     size="sm" 
                     className="mt-2 p-2 h-auto text-crypto-cyan"
                   >
                     <Link 
-                      href={`https://lineascan.build/address/${AJP_PRESALE_LINEA_CONTRACT_ADDRESS}`}
+                      href={`https://lineascan.build/address/${AJP_V2_PRESALE_LINEA_CONTRACT_ADDRESS}`}
                       target="_blank"
                       className="flex flex-row items-center justify-start"
                       >
