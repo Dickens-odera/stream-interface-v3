@@ -59,7 +59,10 @@ import {
   getPresaleStats, 
   getUserPresalePosition,
   getPresalePhasesWithData,
-  PresalePhaseWithDataProps
+  PresalePhaseWithDataProps,
+  getCurrentPresalePhase,
+  CurrentPresalePhaseData,
+  CurrentPresalePhaseApiResponse
  } from "@/app/actions/presale";
 import {
   useQuery,
@@ -204,7 +207,7 @@ const formatTimeRemaining = (timestamp: number) => {
   const now = Date.now();
   const diff = timestamp - now;
   
-  if (diff <= 0) return "Ended";
+  if (diff <= 0) return "Pending";
   
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));
   const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
@@ -296,6 +299,17 @@ export default function Presale() {
     return (phase.sold / phase.allocation) * 100;
   };
 
+  const getOnchainPhaseProgress = (phase: CurrentPresalePhaseApiResponse) =>{
+    if(isNaN(parseFloat(phase?.data?.totalTokensSold.toString() as string))){
+      return 0;
+    }
+
+    if(parseFloat(phase?.data?.totalTokensSold.toString() as string) == 0){
+      return 0;
+    }
+    return (parseFloat(phase?.data?.totalTokensSold?.toString() as string) / parseFloat(phase?.data?.allocation?.toString() as string)) * 100;
+  }
+
   const getPhaseUsdRaised = (phase: typeof PRESALE_PHASES[1]) => {
     return phase.sold * phase.price;
   };
@@ -323,6 +337,10 @@ export default function Presale() {
 
   const fetchPresalePhasesOverral = async() =>{
     return await getPresalePhasesWithData()
+  }
+
+  const fetchCurrentActivatePhaseData = async() =>{
+    return await getCurrentPresalePhase()
   }
 
   const {
@@ -381,7 +399,19 @@ export default function Presale() {
 
   //console.log(presalePhasesData);
   //console.log(presalePhasesData)
-  
+
+  const {
+      data: currentPresalePhaseData, 
+      isError: currentPresaleIsError, 
+      isPending: currentPresaleIsPending, 
+      isLoading: currentPresaleIsLoading, 
+      isSuccess: currentPresaleIsSuccess
+    } = useQuery({
+      queryKey: ['currentPresalePhase'],
+      queryFn: fetchCurrentActivatePhaseData,
+      enabled: !!userWalletAddress
+  })
+
   const mutation = useMutation({
       mutationFn: buyToken,
       onSuccess: () =>{
@@ -479,21 +509,21 @@ export default function Presale() {
                 <Badge 
                   variant="outline"
                   className={`px-3 py-1 font-medium border-2 ${
-                    currentPhase.status === "active"
+                    currentPresalePhaseData?.data?.isActive === true
                       ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/30 shadow-emerald-500/20" 
-                      : currentPhase.status === "completed"
-                      ? "bg-blue-500/10 text-blue-400 border-blue-500/30 shadow-blue-500/20" 
+                      // : currentPhase.status === "completed"
+                      // ? "bg-blue-500/10 text-blue-400 border-blue-500/30 shadow-blue-500/20" 
                       : "bg-amber-500/10 text-amber-400 border-amber-500/30 shadow-amber-500/20"
                   } shadow-lg`}
                 >
                   <div className={`w-2 h-2 rounded-full mr-2 ${
-                    currentPhase.status === "active"
+                    currentPresalePhaseData?.data?.isActive === true
                       ? "bg-emerald-400 animate-pulse" 
-                      : currentPhase.status === "completed"
-                      ? "bg-blue-400" 
+                      // : currentPhase.status === "completed"
+                      // ? "bg-blue-400" 
                       : "bg-amber-400"
                   }`} />
-                  {currentPhase.status == "active" ? `${currentPhase.name} Live` : `${currentPhase.name} Upcoming`} 
+                  {currentPresalePhaseData?.data?.isActive == true ? `${currentPresalePhaseData?.data?.name} Live` : `${currentPresalePhaseData?.data?.name} Upcoming`} 
                 </Badge>
               </div>
             </div>
@@ -761,24 +791,24 @@ export default function Presale() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-lg">
                     <Activity className="w-4 h-4 text-crypto-cyan" />
-                    {currentPhase.name}
+                    {currentPresalePhaseData?.data?.name as string}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="text-center">
-                    <div className="text-2xl font-bold text-crypto-orange">${currentPhase.price}</div>
-                    <div className="text-sm text-muted-foreground">per AJP token</div>
+                    <div className="text-2xl font-bold text-crypto-orange">${currentPresalePhaseData?.data?.price.toString()}</div>
+                    <div className="text-sm text-muted-foreground">price per AJP</div>
                   </div>
                   
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Progress</span>
-                      <span className="text-foreground">{getPhaseProgress(currentPhase).toFixed(1)}%</span>
+                      <span className="text-foreground">{getOnchainPhaseProgress(currentPresalePhaseData?.data as CurrentPresalePhaseApiResponse).toFixed(1)}%</span>
                     </div>
                     <div className="w-full bg-muted/20 rounded-full h-2">
                       <div 
                         className="bg-gradient-to-r from-crypto-cyan to-crypto-orange h-2 rounded-full transition-all duration-500"
-                        style={{ width: `${Math.min(getPhaseProgress(currentPhase), 100)}%` }}
+                        style={{ width: `${Math.min(getOnchainPhaseProgress(currentPresalePhaseData?.data as CurrentPresalePhaseApiResponse), 100)}%` }}
                       />
                     </div>
                   </div>
@@ -786,26 +816,39 @@ export default function Presale() {
                   <div className="grid grid-cols-1 gap-3 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Sold:</span>
-                      <span className="font-medium">{formatNumber(currentPhase.sold)} AJP</span>
+                      <span className="font-medium">{formatNumber(parseFloat(currentPresalePhaseData?.data?.totalTokensSold.toString() as string))} AJP</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Remaining:</span>
-                      <span className="font-medium">{formatNumber(currentPhase.allocation - currentPhase.sold)} AJP</span>
+                      <span className="font-medium">{formatNumber(parseFloat(
+                        currentPresalePhaseData?.data?.allocation.toString() as string) - parseFloat(currentPresalePhaseData?.data?.totalTokensSold.toString() as string))} AJP</span>
                     </div>
                     {
-                      currentPhase.status !== "active" ? (
+                      currentPresalePhaseData?.data?.isActive !== true ? (
+                        <div className="flex justify-between">
+                          <span className="text-muted-foreground">Ends in:</span>
+                          <span className="font-medium text-red-400">{formatTimeRemaining(parseFloat(currentPresalePhaseData?.data?.endTime.toString() as string))}</span>
+                      </div>
+                      ) : (
+                      <>
+                      </>
+                    )
+                    }
+                     
+                    {/* {
+                      currentPresalePhaseData?.data?.isActive !== true ? (
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Starts in:</span>
-                        <span className="font-medium text-amber-400">{formatTimeRemaining(currentPhase.startTime)}</span>
+                        <span className="font-medium text-amber-400">{formatTimeRemaining(currentPresalePhaseData?.data.startTime)}</span>
                       </div>
                       ):
                       (
                         <div className="flex justify-between">
                           <span className="text-muted-foreground">Ends in:</span>
-                          <span className="font-medium text-red-400">{formatTimeRemaining(currentPhase.endTime)}</span>
+                          <span className="font-medium text-red-400">{formatTimeRemaining(new Date(currentPresalePhaseData?.data?.endTime).getTime() * 1000)}</span>
                         </div>
                       )
-                    }
+                    } */}
                   </div>
                 </CardContent>
               </Card>
@@ -822,15 +865,15 @@ export default function Presale() {
                   <div className="grid grid-cols-1 gap-3 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Total Raised:</span>
-                      <span className="font-medium text-crypto-cyan">${formatNumber(totalRaised)}</span>
+                      <span className="font-medium text-crypto-cyan">${formatNumber(parseFloat(presaleStatsData?.data?.totalUsdRaised.toString() as string))}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Participants:</span>
-                      <span className="font-medium">{formatNumber(totalParticipants)}</span>
+                      <span className="font-medium">{formatNumber(parseFloat(presaleStatsData?.data?.totalContributors.toString() as string))}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Next Phase:</span>
-                      <span className="font-medium text-amber-400">$0.25</span>
+                      <span className="text-muted-foreground">Next Phase Price:</span>
+                      <span className="font-medium text-amber-400">$0.20</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Chain:</span>
@@ -1177,7 +1220,7 @@ export default function Presale() {
                       <div className="text-3xl font-bold text-emerald-400 mb-2">
                         {formatNumber(USER_POSITION.claimableTokens)}
                       </div>
-                      <p className="text-sm text-muted-foreground mb-4">AJP tokens ready to claim</p>
+                      <p className="text-sm text-muted-foreground mb-4">AJP tokens at TGE</p>
                       <Button
                         onClick={handleClaim}
                         disabled={USER_POSITION.claimableTokens === 0}
@@ -1190,11 +1233,11 @@ export default function Presale() {
 
                     <div className="grid grid-cols-1 gap-3 text-sm">
                       <div className="flex justify-between p-3 bg-muted/5 rounded-lg">
-                        <span className="text-muted-foreground">Claimable Now:</span>
+                        <span className="text-muted-foreground">Claimable at TGE:</span>
                         <span className="font-medium text-emerald-400">{formatNumber(USER_POSITION.claimableTokens)} AJP</span>
                       </div>
                       <div className="flex justify-between p-3 bg-muted/5 rounded-lg">
-                        <span className="text-muted-foreground">Locked/Vesting:</span>
+                        <span className="text-muted-foreground">Locked/Vesting after TGE:</span>
                         <span className="font-medium text-amber-400">{formatNumber(USER_POSITION.lockedTokens)} AJP</span>
                       </div>
                     </div>
@@ -1239,14 +1282,14 @@ export default function Presale() {
                       ))}
                     </div>
 
-                    <div className="mt-4 p-3 bg-amber-500/5 rounded-lg border border-amber-500/20">
+                    {/* <div className="mt-4 p-3 bg-amber-500/5 rounded-lg border border-amber-500/20">
                       <div className="flex items-center gap-2 text-sm">
                         <AlertTriangle className="w-4 h-4 text-amber-400" />
                         <span className="text-muted-foreground">
                           Next unlock in {formatTimeRemaining(USER_POSITION.nextClaimDate)}
                         </span>
                       </div>
-                    </div>
+                    </div> */}
                   </CardContent>
                 </Card>
               </div>

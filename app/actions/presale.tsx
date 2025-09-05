@@ -72,7 +72,7 @@ interface PresaleBuyerPosition{
 interface PresaleBuyerPositionApiResponse{
     data?: PresaleBuyerPosition
 }
-interface CurrentPresalePhaseData{
+export interface CurrentPresalePhaseData{
     phaseId: number;
     price: BigNumber;
     allocation: BigNumber;
@@ -86,7 +86,7 @@ interface CurrentPresalePhaseData{
     endTime: BigNumber;
 }
 
-interface CurrentPresalePhaseApiResponse{
+export interface CurrentPresalePhaseApiResponse{
     data?: CurrentPresalePhaseData
 }
 
