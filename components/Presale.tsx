@@ -54,7 +54,7 @@ import {
   formatStreamStatus,
   formatGas
 } from "@/utils/formatters";
-import { getPresalePhaseDetails, getPresaleStats } from "@/app/actions/presale";
+import { getPresalePhaseDetails, getPresaleStats, getUserPresalePosition } from "@/app/actions/presale";
 import {
   useQuery,
   useMutation,
@@ -311,6 +311,10 @@ export default function Presale() {
     return await getPresaleStats()
   }
 
+  const fetchPresaleBuyerPosition = async() =>{
+    return await getUserPresalePosition(userWalletAddress as string)
+  }
+
   const {
       data: presaleStatsData, 
       isError: presaleStatsIsError, 
@@ -340,6 +344,18 @@ export default function Presale() {
   //console.log(presalePhaseData?.data)
 
   const buyToken = async () =>{}
+
+  const {
+      data: presaleBuyerPositionData, 
+      isError: presaleBuyerPositionIsError, 
+      isPending: presalebuyerPositonIsPending, 
+      isLoading: presaleBuyerPositionIsLoading, 
+      isSuccess: presaleBuyerPositionIsSuccess
+    } = useQuery({
+      queryKey: ['presaleBuyerPosition'],
+      queryFn: fetchPresaleBuyerPosition,
+      enabled: !!userWalletAddress
+  })
 
   const mutation = useMutation({
       mutationFn: buyToken,
@@ -974,14 +990,14 @@ export default function Presale() {
                     <div className="grid grid-cols-2 gap-6">
                       <div className="text-center p-4 bg-muted/10 rounded-xl border border-border/50">
                         <p className="text-sm text-muted-foreground mb-1">Total AJP Tokens</p>
-                        <p className="text-2xl font-bold text-crypto-cyan">{formatNumber(USER_POSITION.totalTokensBought)}</p>
+                        <p className="text-2xl font-bold text-crypto-cyan">{formatNumber(parseFloat(presaleBuyerPositionData?.data?.totalTokensBought.toString() as string))}</p>
                         <p className="text-xs text-muted-foreground mt-1">
                           ≈ ${(USER_POSITION.totalTokensBought * currentPhase.price).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </p>
                       </div>
                       <div className="text-center p-4 bg-muted/10 rounded-xl border border-border/50">
                         <p className="text-sm text-muted-foreground mb-1">Total Contributed</p>
-                        <p className="text-2xl font-bold text-crypto-orange">${formatNumber(USER_POSITION.totalUsdContributed)}</p>
+                        <p className="text-2xl font-bold text-crypto-orange">${formatNumber(parseFloat(presaleBuyerPositionData?.data?.totalUsdContributed.toString() as string))}</p>
                         <p className="text-xs text-muted-foreground mt-1">Across all phases</p>
                       </div>
                     </div>
@@ -989,27 +1005,41 @@ export default function Presale() {
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <div className="flex justify-between p-3 bg-muted/5 rounded-lg">
                         <span className="text-muted-foreground">ETH Contributed:</span>
-                        <span className="font-medium">{USER_POSITION.totalEthContributed} ETH</span>
+                        <span className="font-medium">{formatNumber(parseFloat(presaleBuyerPositionData?.data?.totalEthContributed.toString() as string))} ETH</span>
                       </div>
                       <div className="flex justify-between p-3 bg-muted/5 rounded-lg">
                         <span className="text-muted-foreground">USDC Contributed:</span>
-                        <span className="font-medium">{formatNumber(USER_POSITION.totalUsdcContributed)} USDC</span>
+                        <span className="font-medium">{formatNumber(parseFloat(presaleBuyerPositionData?.data?.totalUsdcContributed.toString() as string))} USDC</span>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-6">
                       <div className="text-center p-4 bg-muted/10 rounded-xl border border-border/50">
                         <p className="text-sm text-muted-foreground mb-1">$AJP Contrubution Bonus</p>
-                        <p className="text-2xl font-bold text-crypto-cyan">{formatNumber(USER_POSITION.totalTokensBought)}</p>
+                        <p className="text-2xl font-bold text-crypto-cyan">{formatNumber(parseFloat(presaleBuyerPositionData?.data?.totalTokenBonuses.toString() as string))}</p>
                         <p className="text-xs text-muted-foreground mt-1">
                           ≈ ${(USER_POSITION.totalTokensBought * currentPhase.price).toLocaleString(undefined, { minimumFractionDigits: 2 })}
                         </p>
                       </div>
                       <div className="text-center p-4 bg-muted/10 rounded-xl border border-border/50">
                         <p className="text-sm text-muted-foreground mb-1">$AJP Referral Bonus</p>
-                        <p className="text-2xl font-bold text-crypto-cyan">{formatNumber(USER_POSITION.totalTokensBought)}</p>
+                        <p className="text-2xl font-bold text-crypto-cyan">
+                          {/* {formatNumber(USER_POSITION.totalTokensBought)} */}
+                          0
+                        </p>
                         <p className="text-xs text-muted-foreground mt-1">Across all phases</p>
                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 text-sm">
+                      <div className="flex justify-between p-3 bg-muted/5 rounded-lg">
+                        <span className="text-muted-foreground">USDT Contributed:</span>
+                        <span className="font-medium">{formatNumber(parseFloat(presaleBuyerPositionData?.data?.totalUsdtContributed.toString() as string))} USDT</span>
+                      </div>
+                      {/* <div className="flex justify-between p-3 bg-muted/5 rounded-lg">
+                        <span className="text-muted-foreground">USDC Contributed:</span>
+                        <span className="font-medium">{formatNumber(parseFloat(presaleBuyerPositionData?.data?.totalUsdcContributed.toString() as string))} USDC</span>
+                      </div> */}
                     </div>
                   </CardContent>
                 </Card>
