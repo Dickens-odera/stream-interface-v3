@@ -72,6 +72,23 @@ interface PresaleBuyerPosition{
 interface PresaleBuyerPositionApiResponse{
     data?: PresaleBuyerPosition
 }
+interface CurrentPresalePhaseData{
+    phaseId: number;
+    price: BigNumber;
+    allocation: BigNumber;
+    totalTokensSold: BigNumber;
+    percentageBonus: BigNumber;
+    isActive: boolean;
+    progress: number;
+    totalContributors: number;
+    totalUSDRaised: BigNumber;
+    name: string;
+    endTime: BigNumber;
+}
+
+interface CurrentPresalePhaseApiResponse{
+    data?: CurrentPresalePhaseData
+}
 
 const headers =  {
         "Accept": "application/json",
@@ -162,5 +179,25 @@ export const getPresalePhasesWithData = async() =>{
         return data  
     }catch(error){
         console.error(error)
+    }
+}
+
+export const getCurrentPresalePhase = async() =>{
+    try{
+        const endpoint = `${baseURL}/presale/phases/current`;
+
+        const response = await fetch(endpoint, {
+            method: "GET",
+            headers: headers
+        })
+
+         if(!response.ok){
+            console.log(response.status);
+        }
+
+        const phaseInfo: CurrentPresalePhaseApiResponse = await response.json();
+        return phaseInfo
+    }catch(error){
+        console.log(error);
     }
 }
