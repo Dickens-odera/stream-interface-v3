@@ -54,7 +54,7 @@ import {
   formatStreamStatus,
   formatGas
 } from "@/utils/formatters";
-import { getPresalePhaseDetails } from "@/app/actions/presale";
+import { getPresalePhaseDetails, getPresaleStats } from "@/app/actions/presale";
 import {
   useQuery,
   useMutation,
@@ -307,7 +307,25 @@ export default function Presale() {
     return await getPresalePhaseDetails(0);
   }
 
-    const {
+  const fetchPresaleStats = async() =>{
+    return await getPresaleStats()
+  }
+
+  const {
+      data: presaleStatsData, 
+      isError: presaleStatsIsError, 
+      isPending: presaleStatsIsPending, 
+      isLoading: presaleStatsIsLoading, 
+      isSuccess: presaleStatssSuccess
+    } = useQuery({
+      queryKey: ['presaleStats'],
+      queryFn: fetchPresaleStats,
+      enabled: !!userWalletAddress
+  })
+
+  //console.log(presaleStatsData?.data);
+
+  const {
       data: presalePhaseData, 
       isError, 
       isPending, 
