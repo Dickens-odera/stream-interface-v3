@@ -13,11 +13,28 @@ interface PresalePhaseProps{
     totalDuration: BigNumber;
     startTime: string;
     isActive: boolean;
+    progress: number;
 }
 
 interface ApiResponse {
     data?: PresalePhaseProps;
 } 
+
+interface PresaleStatProps{
+    totalUsdRaised: BigNumber;
+    totalEthRaised: BigNumber;
+    totalUsdcRaised: BigNumber;
+    totalUsdtRaised: BigNumber,
+    totalTokensSold: BigNumber,
+    totalBonusTokens: BigNumber;
+    totalContributors: number;
+    currentPhaseId:  number;
+    currentPhaseInfo: PresalePhaseProps
+}
+
+interface PresaleStatsApiResponse {
+    data?: PresaleStatProps
+}
 
 const headers =  {
         "Accept": "application/json",
@@ -42,6 +59,26 @@ export const getPresalePhaseDetails = async(
 
         const phaseInfo: ApiResponse = await response.json();
         return phaseInfo
+    }catch(error){
+        console.log(error);
+    }
+}
+
+export const getPresaleStats = async() =>{
+    try{
+        const endpoint = `${baseURL}/presale/stats`;
+
+        const response = await fetch(endpoint, {
+            method: "GET",
+            headers: headers
+        })
+
+         if(!response.ok){
+            console.log(response.status);
+        }
+
+        const stats: PresaleStatsApiResponse = await response.json();
+        return stats
     }catch(error){
         console.log(error);
     }
