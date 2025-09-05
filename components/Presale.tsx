@@ -54,6 +54,12 @@ import {
   formatStreamStatus,
   formatGas
 } from "@/utils/formatters";
+import { getPresalePhaseDetails } from "@/app/actions/presale";
+import {
+  useQuery,
+  useMutation,
+  useQueryClient
+} from '@tanstack/react-query'
 
 // Presale configuration with 3 phases
 interface ContributionProps{
@@ -76,7 +82,7 @@ const PRESALE_PHASES = {
     sold: 0,
     participants: 0,
     requirements: "Whitelist only",
-    startTime: new Date('2025-09-05T10:00:00.000Z').getTime(), //Date.now() + (1 * 24 * 60 * 60 * 1000), // in 1 day
+    startTime: new Date('2025-09-05T13:00:00.000Z').getTime(), //Date.now() + (1 * 24 * 60 * 60 * 1000), // in 1 day
     endTime: new Date('2025-09-05T00:00:00.000Z').getTime(),//Date.now() + (5 * 24 * 60 * 60 * 1000), // 5 days ago
   },
   2: {
@@ -218,6 +224,8 @@ export default function Presale() {
   const activeChainId = useChainId()
   const {isConnected, isAuthenticated, address: userWalletAddress} = useAuth()
 
+  const queryClient = useQueryClient()
+
   const tgePrice = 0.35;
 
   const currentPhase = useMemo(() => {
@@ -294,6 +302,35 @@ export default function Presale() {
       console.error(`Failed to copy ${type}`);
     }
   }, []);
+
+  const getPhaseDetails = async() =>{
+    return await getPresalePhaseDetails(0);
+  }
+
+    const {
+      data: presalePhaseData, 
+      isError, 
+      isPending, 
+      isLoading, 
+      isSuccess
+    } = useQuery({
+      queryKey: ['presaleInfo'],
+      queryFn: getPhaseDetails,
+      enabled: !!userWalletAddress
+    })
+    
+  //console.log(presalePhaseData?.data)
+
+  const buyToken = async () =>{}
+
+  const mutation = useMutation({
+      mutationFn: buyToken,
+      onSuccess: () =>{
+        queryClient.invalidateQueries({
+          queryKey: ['presaleInfo']
+        })
+      }
+    })
 
   const handlePurchase = () => {
     if (!isConnected) {
