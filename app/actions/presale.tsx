@@ -36,6 +36,21 @@ interface PresaleStatsApiResponse {
     data?: PresaleStatProps
 }
 
+interface PresaleBuyerPosition{
+    totalUsdContributed: BigNumber;
+    totalEthContributed: BigNumber;
+    totalUsdcContributed: BigNumber;
+    totalUsdtContributed: BigNumber;
+    totalTokensBought: BigNumber;
+    totalTokenBonuses: BigNumber;
+    totalTokensClaimed: BigNumber;
+    isWhitelisted: boolean
+}
+
+interface PresaleBuyerPositionApiResponse{
+    data?: PresaleBuyerPosition
+}
+
 const headers =  {
         "Accept": "application/json",
         "Content-Type": "application/json",
@@ -82,4 +97,8 @@ export const getPresaleStats = async() =>{
     }catch(error){
         console.log(error);
     }
+}
+
+export  const getUserPresalePosition = async() =>{
+
 }
