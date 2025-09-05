@@ -1,6 +1,7 @@
 "use server"
 
 import { BigNumber } from "@ethersproject/bignumber";
+import { isAddress } from "ethers"
 
 const baseURL = process.env.NEXT_PUBLIC_STREAM_BACKEND_BASE_API_URL;
 const apiKey = process.env.STREAM_BACKEND_API_KEY;
@@ -99,6 +100,24 @@ export const getPresaleStats = async() =>{
     }
 }
 
-export  const getUserPresalePosition = async() =>{
+export  const getUserPresalePosition = async(user: string) =>{
+    if(!isAddress(user)) return;
 
+    try{
+        const endpoint = `${baseURL}/presale/buyer/${user}/position`;
+
+        const response = await fetch(endpoint, {
+            method: "GET",
+            headers: headers
+        })
+
+         if(!response.ok){
+            console.log(response.status);
+        }
+
+        const position: PresaleBuyerPositionApiResponse = await response.json();
+        return position
+    }catch(error){
+        console.error(error)
+    }
 }
