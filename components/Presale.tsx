@@ -76,7 +76,7 @@ const PRESALE_PHASES = {
     sold: 0,
     participants: 0,
     requirements: "Whitelist only",
-    startTime: new Date('2025-09-04T23:45:00.000Z').getTime(), //Date.now() + (1 * 24 * 60 * 60 * 1000), // in 1 day
+    startTime: new Date('2025-09-05T10:00:00.000Z').getTime(), //Date.now() + (1 * 24 * 60 * 60 * 1000), // in 1 day
     endTime: new Date('2025-09-05T00:00:00.000Z').getTime(),//Date.now() + (5 * 24 * 60 * 60 * 1000), // 5 days ago
   },
   2: {
