@@ -6,7 +6,7 @@ const baseURL = process.env.NEXT_PUBLIC_STREAM_BACKEND_BASE_API_URL;
 const apiKey = process.env.STREAM_BACKEND_API_KEY;
 
 interface PresalePhaseProps{
-    price: BigNumber;
+    price: number;
     allocation: BigNumber;
     totalTokensSold: BigNumber;
     percentageBonus: number;

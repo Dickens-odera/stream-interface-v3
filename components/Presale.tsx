@@ -467,7 +467,7 @@ export default function Presale() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Total Raised</p>
-                <p className="text-2xl font-bold">${formatNumber(totalRaised)}</p>
+                <p className="text-2xl font-bold">${formatNumber(parseFloat(presaleStatsData?.data?.totalUsdRaised.toString() as string))}</p>
                 <p className="text-sm text-crypto-cyan">{overallProgress == 100 ? 100 : overallProgress == 0.00 ? 0 : overallProgress.toFixed(1)}% complete</p>
               </div>
               <DollarSign className="w-8 h-8 text-crypto-cyan" />
@@ -480,7 +480,7 @@ export default function Presale() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Current Price</p>
-                <p className="text-2xl font-bold">${currentPhase.price}</p>
+                <p className="text-2xl font-bold">${parseFloat(presaleStatsData?.data?.currentPhaseInfo.price.toString() as string).toString()}</p>
                 <p className="text-sm text-crypto-orange">per AJP token</p>
               </div>
               <Target className="w-8 h-8 text-crypto-orange" />
@@ -493,7 +493,7 @@ export default function Presale() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Participants</p>
-                <p className="text-2xl font-bold">{formatNumber(totalParticipants)}</p>
+                <p className="text-2xl font-bold">{formatNumber(parseInt(presaleStatsData?.data?.totalContributors.toString() as string))}</p>
                 <p className="text-sm text-purple-400">investors joined</p>
               </div>
               <Users className="w-8 h-8 text-purple-400" />
@@ -505,7 +505,7 @@ export default function Presale() {
           <CardContent className="p-6">
             <div className="flex items-center justify-between">
               {
-                currentPhase.status == "active"? (
+                presaleStatsData?.data?.currentPhaseInfo.isActive == true? (
                   <div>
                     <p className="text-sm text-muted-foreground">Phase Ends In</p>
                     <p className="text-2xl font-bold">{formatTimeRemaining(currentPhase.endTime)}</p>
@@ -516,7 +516,8 @@ export default function Presale() {
                   <div>
                     <p className="text-sm text-muted-foreground">Phase Starts In</p>
                     <p className="text-2xl font-bold">
-                      {formatTimeRemaining(currentPhase.startTime)}
+                      {/* {formatTimeRemaining(parseInt(presaleStatsData?.data?.currentPhaseInfo.startTime.toString() as string))} */}
+                      Upcoming
                     </p>
                     <p className="text-sm text-amber-400">Starting Soon</p>
                   </div>
@@ -611,7 +612,7 @@ export default function Presale() {
                       </div>
                     </div>
                     <div className="text-xs text-muted-foreground mt-1">
-                      ≈ ${(parseFloat(payAmount || "0") * PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      ≈ ${(parseFloat(presaleStatsData?.data?.currentPhaseInfo?.price.toString() as string) * parseFloat(payAmount || "0")).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </div>
                   </div>
 
