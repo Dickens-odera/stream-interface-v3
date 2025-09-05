@@ -69,7 +69,7 @@ interface PresaleBuyerPosition{
     isWhitelisted: boolean
 }
 
-interface PresaleBuyerPositionApiResponse{
+export interface PresaleBuyerPositionApiResponse{
     data?: PresaleBuyerPosition
 }
 export interface CurrentPresalePhaseData{

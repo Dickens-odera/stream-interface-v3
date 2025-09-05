@@ -62,13 +62,15 @@ import {
   PresalePhaseWithDataProps,
   getCurrentPresalePhase,
   CurrentPresalePhaseData,
-  CurrentPresalePhaseApiResponse
+  CurrentPresalePhaseApiResponse,
+  PresaleBuyerPositionApiResponse
  } from "@/app/actions/presale";
 import {
   useQuery,
   useMutation,
   useQueryClient
 } from '@tanstack/react-query'
+import { BigNumber } from "@ethersproject/bignumber";
 
 // Presale configuration with 3 phases
 interface ContributionProps{
@@ -420,6 +422,20 @@ export default function Presale() {
         })
       }
     })
+
+  const getClaimableTokensAtTge = (buyerPosition: PresaleBuyerPositionApiResponse) =>{
+    const totalPosition = buyerPosition?.data?.totalTokensBought.add(buyerPosition?.data?.totalTokenBonuses);
+    const tgePercent = 25;
+    const vestingPercent = 75;
+
+    const tgeTotal = isNaN(parseFloat(totalPosition?.toString() as string)) ? 0 : totalPosition?.mul(tgePercent).div(100);
+    const vestingTotal = isNaN(parseFloat(totalPosition?.toString() as string)) ? 0 : totalPosition?.sub(BigNumber.from(tgeTotal?.toString()));
+
+    return {
+      vestingTotal,
+      tgeTotal
+    }
+  }
 
   const handlePurchase = () => {
     if (!isConnected) {
@@ -1218,12 +1234,14 @@ export default function Presale() {
                   <CardContent className="space-y-4">
                     <div className="text-center p-6 bg-emerald-500/5 rounded-xl border border-emerald-500/20">
                       <div className="text-3xl font-bold text-emerald-400 mb-2">
-                        {formatNumber(USER_POSITION.claimableTokens)}
+                        {/* {formatNumber(USER_POSITION.claimableTokens)} */}
+                        {formatNumber(parseFloat(getClaimableTokensAtTge(presaleBuyerPositionData?.data as PresaleBuyerPositionApiResponse)?.tgeTotal?.toString() as string))}
                       </div>
                       <p className="text-sm text-muted-foreground mb-4">AJP tokens at TGE</p>
                       <Button
                         onClick={handleClaim}
-                        disabled={USER_POSITION.claimableTokens === 0}
+                        disabled
+                        //disabled={USER_POSITION.claimableTokens === 0}
                         className="bg-gradient-primary hover:opacity-90 text-white px-8"
                       >
                         <ArrowDownToLine className="w-4 h-4 mr-2" />
@@ -1234,18 +1252,24 @@ export default function Presale() {
                     <div className="grid grid-cols-1 gap-3 text-sm">
                       <div className="flex justify-between p-3 bg-muted/5 rounded-lg">
                         <span className="text-muted-foreground">Claimable at TGE:</span>
-                        <span className="font-medium text-emerald-400">{formatNumber(USER_POSITION.claimableTokens)} AJP</span>
+                        <span className="font-medium text-emerald-400">
+                          {/* {formatNumber(USER_POSITION.claimableTokens)} AJP */}
+                          {formatNumber(parseFloat(getClaimableTokensAtTge(presaleBuyerPositionData?.data as PresaleBuyerPositionApiResponse)?.tgeTotal?.toString() as string))} AJP
+                        </span>
                       </div>
                       <div className="flex justify-between p-3 bg-muted/5 rounded-lg">
                         <span className="text-muted-foreground">Locked/Vesting after TGE:</span>
-                        <span className="font-medium text-amber-400">{formatNumber(USER_POSITION.lockedTokens)} AJP</span>
+                        <span className="font-medium text-amber-400">
+                          {/* {formatNumber(USER_POSITION.lockedTokens)} AJP */}
+                          {formatNumber(parseFloat(getClaimableTokensAtTge(presaleBuyerPositionData?.data as PresaleBuyerPositionApiResponse)?.vestingTotal?.toString() as string))} AJP
+                          </span>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
                 {/* Vesting Schedule */}
-                <Card className="bg-gradient-cosmic border-border/50">
+                {/* <Card className="bg-gradient-cosmic border-border/50">
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
                       <Clock className="w-5 h-5 text-amber-400" />
@@ -1282,16 +1306,16 @@ export default function Presale() {
                       ))}
                     </div>
 
-                    {/* <div className="mt-4 p-3 bg-amber-500/5 rounded-lg border border-amber-500/20">
+                    <div className="mt-4 p-3 bg-amber-500/5 rounded-lg border border-amber-500/20">
                       <div className="flex items-center gap-2 text-sm">
                         <AlertTriangle className="w-4 h-4 text-amber-400" />
                         <span className="text-muted-foreground">
                           Next unlock in {formatTimeRemaining(USER_POSITION.nextClaimDate)}
                         </span>
                       </div>
-                    </div> */}
+                    </div>
                   </CardContent>
-                </Card>
+                </Card> */}
               </div>
             </div>
         </TabsContent>
