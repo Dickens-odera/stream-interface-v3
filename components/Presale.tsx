@@ -425,6 +425,10 @@ export default function Presale() {
     return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].active;
   },[selectedPayToken])
 
+  const getTokenDecimals = useMemo(() =>{
+    return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].decimals;
+  },[selectedPayToken])
+
   const getPhaseProgress = (phase: typeof PRESALE_PHASES[1]) => {
     return (phase.sold / phase.allocation) * 100;
   };
@@ -574,7 +578,8 @@ export default function Presale() {
 
   const setMaxAmount = () => {
     const balance = PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].balance;
-    setPayAmount(balance.toString());
+    //setPayAmount(balance.toString());
+    setPayAmount((parseFloat(tokenBalance) / Math.pow(10, getTokenDecimals)).toString())
   };
 
   const handleClaim = () => {
@@ -1257,7 +1262,8 @@ export default function Presale() {
                     <div className="flex justify-between items-center mb-3">
                       <span className="text-sm text-muted-foreground">You pay</span>
                       <span className="text-xs text-muted-foreground">
-                        Balance: {PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].balance} {selectedPayToken}
+                        {/* Balance: {PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].balance} {selectedPayToken} */}
+                        Balance: { parseFloat(tokenBalance) > 0 ? (parseFloat(tokenBalance) / Math.pow(10, getTokenDecimals)) : 0}
                       </span>
                     </div>
                     <div className="flex gap-3 items-center bg-background/50 rounded-lg p-3 border border-border/30">

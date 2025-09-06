@@ -175,7 +175,7 @@ export const getPresalePhasesWithData = async() =>{
 
         const result = await response.json()
         const data: PresalePhaseWithDataProps[] = result['data']
-        console.log(data)
+        //console.log(data)
         return data  
     }catch(error){
         console.error(error)
