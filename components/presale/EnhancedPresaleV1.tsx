@@ -1284,7 +1284,7 @@ export default function EnhancedPresaleV1() {
                 </CardContent>
               </Card>
 
-              <Card className="bg-gradient-cosmic border-border/50">
+              {/* <Card className="bg-gradient-cosmic border-border/50">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Activity className="w-5 h-5 text-purple-400" />
@@ -1300,7 +1300,7 @@ export default function EnhancedPresaleV1() {
                     </p>
                   </div>
                 </CardContent>
-              </Card>
+              </Card> */}
             </div>
 
             <div className="lg:col-span-2 space-y-6">
