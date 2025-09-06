@@ -43,7 +43,11 @@ import { useAuth } from "@/hooks/use-auth";
 import ETH_Token_Logo from "@/assets/images/ethereum-eth-logo.png"
 import USDC_Token_Logo from "@/assets/images/usdc.png"
 import USDT_Token_Logo from "@/assets/images/usdt_transparent.png"
-import { AJIRA_PAY_LINEA_TOKEN_CONTRACT_ADDRESS, AJP_V2_PRESALE_LINEA_CONTRACT_ADDRESS } from "@/helpers/addresses";
+import { 
+    AJIRA_PAY_LINEA_TOKEN_CONTRACT_ADDRESS, 
+    AJP_V2_PRESALE_LINEA_CONTRACT_ADDRESS,
+    AJP_PRESALE_LINEA_V3_CONTRACT_ADDRESS
+ } from "@/helpers/addresses";
 import Link from "next/link";
 import {
   formatTokenAmount,
@@ -663,11 +667,13 @@ export default function EnhancedPresaleV1() {
     const amountInWei = parseUnits(payAmount, isNative ? 18 : getTokenDecimals);
 
 
+
+
+    try{
     setOverlayType('buy-pending');
     setOverlayTxHash('');
     setOverlayMessage('');
 
-    try{
     if(isNative){
         const ethAmountInWei = parseUnits(payAmount, 18);
 
@@ -1447,6 +1453,14 @@ export default function EnhancedPresaleV1() {
                       </span>
                     </div>
                     <div className="flex justify-between">
+                      <span className="text-muted-foreground">Minimum Contribution:</span>
+                      <span className="font-medium">$50 USD</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Maximum Contribution:</span>
+                      <span className="font-medium">$20K USD</span>
+                    </div>
+                    <div className="flex justify-between">
                       <span className="text-muted-foreground">Chain:</span>
                       <span className="font-medium">Linea</span>
                     </div>
@@ -1693,14 +1707,14 @@ export default function EnhancedPresaleV1() {
                     <Button 
                       variant="ghost" 
                       size="sm" 
-                      onClick={() => copyToClipboard(AJP_V2_PRESALE_LINEA_CONTRACT_ADDRESS, "presale contract address")}
+                      onClick={() => copyToClipboard(AJP_PRESALE_LINEA_V3_CONTRACT_ADDRESS, "presale contract address")}
                       className="p-1 h-auto"
                     >
                       <Copy className="w-3 h-3" />
                     </Button>
                   </div>
                   <p className="font-mono text-sm break-all">
-                    {formatAddress(AJP_V2_PRESALE_LINEA_CONTRACT_ADDRESS, {startChars: 8, endChars: 6})}
+                    {formatAddress(AJP_PRESALE_LINEA_V3_CONTRACT_ADDRESS, {startChars: 8, endChars: 6})}
                   </p>
                   <Button  
                     variant="ghost" 
@@ -1708,7 +1722,7 @@ export default function EnhancedPresaleV1() {
                     className="mt-2 p-2 h-auto text-crypto-cyan"
                   >
                     <Link 
-                      href={`https://lineascan.build/address/${AJP_V2_PRESALE_LINEA_CONTRACT_ADDRESS}`}
+                      href={`https://lineascan.build/address/${AJP_PRESALE_LINEA_V3_CONTRACT_ADDRESS}`}
                       target="_blank"
                       className="flex flex-row items-center justify-start"
                     >
