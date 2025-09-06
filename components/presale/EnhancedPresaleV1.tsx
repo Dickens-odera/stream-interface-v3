@@ -261,9 +261,10 @@ export default function EnhancedPresaleV1() {
   });
 
   const [presaleContract, presaleContractABI] = usePresaleContract();
-  const { toast } =useToast();
+  const { toast } = useToast();
   
   const abortControllerRef = useRef<AbortController | null>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
 
   const getPaymentTokenAddress = useMemo((): string => {
     return PAYMENT_TOKENS[selectedPayToken as keyof typeof PAYMENT_TOKENS].address;
@@ -540,6 +541,8 @@ export default function EnhancedPresaleV1() {
     hash: buyTokenTxHash,
   });
 
+  const formattedBalance = parseFloat(balances.tokenBalance) / Math.pow(10, getTokenDecimals);
+  
   const copyToClipboard = useCallback(async (text: string, type: string) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -564,12 +567,44 @@ export default function EnhancedPresaleV1() {
    //TODO -handle purchase
   }, [isConnected, payAmount, currentPresalePhaseData, receiveAmount, selectedPayToken]);
 
-  const setMaxAmount = useCallback(() => {
-    const balance = parseFloat(balances.tokenBalance) / Math.pow(10, getTokenDecimals);
-    setPayAmount(balance.toString());
-  }, [balances.tokenBalance, getTokenDecimals]);
+//   const setMaxAmount = useCallback(() => {
+//     const balance = parseFloat(balances.tokenBalance) / Math.pow(10, getTokenDecimals);
+//     setPayAmount(balance.toString());
+//   }, [balances.tokenBalance, getTokenDecimals]);
+    const getFormattedBalance = useMemo(() => {
+        if (selectedPayToken === "ETH") {
+            return userEthBalance?.value 
+            ? parseFloat(userEthBalance.value.toString()) / Math.pow(10, 18)
+            : 0;
+        } else {
+            return parseFloat(balances.tokenBalance) / Math.pow(10, getTokenDecimals);
+        }
+    }, [selectedPayToken, userEthBalance?.value, balances.tokenBalance, getTokenDecimals]);
+
+    const setMaxAmount = useCallback(() => {
+        if (selectedPayToken === "ETH") {
+            const ethBalance = userEthBalance?.value 
+            ? parseFloat(userEthBalance.value.toString()) / Math.pow(10, 18)
+            : 0;
+            // Leave some ETH for gas fees
+            const maxAmount = Math.max(0, ethBalance - 0.001);
+            setPayAmount(maxAmount.toString());
+        } else {
+            const balance = parseFloat(balances.tokenBalance) / Math.pow(10, getTokenDecimals);
+            setPayAmount(balance.toString());
+        }
+    }, [selectedPayToken, userEthBalance?.value, balances.tokenBalance, getTokenDecimals]);
+
+    const hasInsufficientBalance = useMemo(() => {
+        const currentBalance = getFormattedBalance;
+        return parseFloat(payAmount || "0") > currentBalance;
+    }, [payAmount, getFormattedBalance]);
 
   const handleAssetApproval = async() => {
+      if (!payAmount || isNaN(parseFloat(payAmount))) return;
+  
+    const amountInWei = parseUnits(payAmount, getTokenDecimals);
+
     try {
       // Show pending overlay
       setOverlayType('approval-pending');
@@ -581,7 +616,7 @@ export default function EnhancedPresaleV1() {
         abi: erc20ABI,
         functionName: 'approve',
         chainId: lineaChainId,
-        args: [presaleContract as `0x${string}`, payAmount],
+        args: [presaleContract as `0x${string}`, amountInWei],
       }).then(async(response) => {
         setOverlayTxHash(response);
         
@@ -622,23 +657,31 @@ export default function EnhancedPresaleV1() {
     }, [approvalWaitIsDone, approvalWaitHasError, approvalWaitError, overlayType]);
 
   const handleTokenPurchase  = async() =>{
-    try {
-      // Show pending overlay
-      setOverlayType('buy-pending');
-      setOverlayTxHash('');
-      setOverlayMessage(''); // Clear previous messages
+    if (!payAmount || isNaN(parseFloat(payAmount))) return;
 
-      submitBuyTokenRequestAsync({
+    const isNative = selectedPayToken === "ETH";
+    const amountInWei = parseUnits(payAmount, isNative ? 18 : getTokenDecimals);
+
+
+    setOverlayType('buy-pending');
+    setOverlayTxHash('');
+    setOverlayMessage('');
+
+    try{
+    if(isNative){
+        const ethAmountInWei = parseUnits(payAmount, 18);
+
+      const txHash = await submitBuyTokenRequestAsync({
         address: presaleContract as `0x${string}`,
         abi: presaleContractABI,
-        functionName: getPresaleMethodByAsset,
+        functionName: "buyWithETH",
         chainId: lineaChainId,
-        args: [payAmount],
+        args: [], 
+        value: ethAmountInWei
       }).then(async(response) => {
         setOverlayTxHash(response);
-        
-        // Wait for transaction receipt
-        const receipt = await response;
+
+        const receipt = await response
         if (receipt) {
           setOverlayType('buy-success');
           
@@ -651,15 +694,86 @@ export default function EnhancedPresaleV1() {
             tokenAllowance: newTokenAllowance
           });
         }
-      }).catch((error: any) => {
+      }).catch((error) =>{
+        console.log(error)
         const userFriendlyError = parseWagmiError(error);
         setOverlayMessage(userFriendlyError);
         setOverlayType('buy-error');
-      });
-    } catch (error: any) {
+      })
+    }else{
+        submitBuyTokenRequestAsync({
+                address: presaleContract as `0x${string}`,
+                abi: presaleContractABI,
+                functionName: getPresaleMethodByAsset,
+                chainId: lineaChainId,
+                args: [amountInWei]
+            }).then(async(response) =>{
+                setOverlayTxHash(response);
+                
+                // Wait for transaction receipt
+                const receipt = await response;
+                if (receipt) {
+                setOverlayType('buy-success');
+                
+                // Update balances and allowances
+                const newTokenBalance: string = await erc20ContractInterface.balanceOf(userWalletAddress);
+                const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(userWalletAddress, presaleContract);
+
+                setBalances({
+                    tokenBalance: newTokenBalance.toString(),
+                    tokenAllowance: newTokenAllowance
+                });
+        } 
+            })
+    }
+    }catch(error){
+        console.log(error)
       setOverlayMessage(parseWagmiError(error));
       setOverlayType('buy-error');
     }
+    //const amountInWei = parseUnits(payAmount, isNative ? 18 : getTokenDecimals);
+
+    // try {
+    //   // Show pending overlay
+    //   setOverlayType('buy-pending');
+    //   setOverlayTxHash('');
+    //   setOverlayMessage(''); // Clear previous messages
+
+    //   submitBuyTokenRequestAsync({
+    //     address: presaleContract as `0x${string}`,
+    //     abi: presaleContractABI,
+    //     functionName: getPresaleMethodByAsset,
+    //     chainId: lineaChainId,
+    //     args: isNative ? [amountInWei] :[amountInWei],
+    //     //value: isNative ? BigNumber.from(amountInWei?.toString()) : 0
+    //   }).then(async(response) => {
+    //     setOverlayTxHash(response);
+        
+    //     // Wait for transaction receipt
+    //     const receipt = await response;
+    //     if (receipt) {
+    //       setOverlayType('buy-success');
+          
+    //       // Update balances and allowances
+    //       const newTokenBalance: string = await erc20ContractInterface.balanceOf(userWalletAddress);
+    //       const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(userWalletAddress, presaleContract);
+
+    //       setBalances({
+    //         tokenBalance: newTokenBalance.toString(),
+    //         tokenAllowance: newTokenAllowance
+    //       });
+    //     }
+    //   }).catch((error: any) => {
+    //     console.log(error)
+    //     const userFriendlyError = parseWagmiError(error);
+    //     setOverlayMessage(userFriendlyError);
+    //     setOverlayType('buy-error');
+    //   });
+    // } catch (error: any) {
+    //     console.log(error)
+    //   setOverlayMessage(parseWagmiError(error));
+    //   setOverlayType('buy-error');
+    // }
   }
 
     // Watch for stream transaction status changes
@@ -783,7 +897,7 @@ export default function EnhancedPresaleV1() {
 
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-md z-50 p-4">
-        <div className="relative text-center space-y-8 p-8 rounded-3xl bg-card/90 backdrop-blur-xl border border-border/30 shadow-2xl max-w-md w-full mx-4 overflow-hidden">
+        <div  ref={overlayRef} className="relative text-center space-y-8 p-8 rounded-3xl bg-card/90 backdrop-blur-xl border border-border/30 shadow-2xl max-w-md w-full mx-4 overflow-hidden">
           {showClose && (
             <button
               onClick={closeOverlay}
@@ -896,8 +1010,6 @@ export default function EnhancedPresaleV1() {
 
   return (
     <div className="space-y-8 mb-10">
-      {/* <StatusOverlay /> */}
-
       <div className="flex items-center gap-4">
         <Button 
           variant="outline" 
@@ -1174,7 +1286,7 @@ export default function EnhancedPresaleV1() {
                         // !currentPresalePhaseData?.data?.isActive ? (
                         // "Starting Soon"
                         // ) 
-                        // : 
+                        // : parseFloat(payAmount) > formattedBalance
                         !payAmount ? (
                         "Enter Amount"
                         ) : activeChainId !== lineaChainId ? (
@@ -1191,7 +1303,7 @@ export default function EnhancedPresaleV1() {
                         <Button
                             onClick={activeChainId !== lineaChainId ? openChainModal : handleTokenPurchase}
                             //disabled={!payAmount || !currentPresalePhaseData?.data?.isActive}
-                            disabled={buyTokenLoading || buyWaitIsLoading || parseFloat(payAmount) > parseFloat(balances.tokenBalance) || !currentPresalePhaseData?.data?.isActive}
+                            disabled={buyTokenLoading || buyWaitIsLoading || parseFloat(payAmount) > formattedBalance || !currentPresalePhaseData?.data?.isActive}
                             className="w-full h-12 bg-gradient-primary hover:opacity-90 text-white px-8"
                         >
                             {!isConnected ? (
@@ -1210,7 +1322,7 @@ export default function EnhancedPresaleV1() {
                             "Switch to Linea"
                             ) 
                             : 
-                            parseFloat(payAmount) > parseFloat(balances.tokenBalance) ? (
+                            parseFloat(payAmount) > formattedBalance ? (
                                 `Insufficient ${selectedPayToken} balance`
                             ):
                             buyWaitIsLoading ? (
