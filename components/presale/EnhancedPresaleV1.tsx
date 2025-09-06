@@ -76,6 +76,7 @@ import erc20ABI from "@/lib/constants/abis/erc20";
 import { useGetContractByChainId } from "@/hooks/useActiveStreamContract";
 import { Zero } from "@ethersproject/constants";
 import { EnhancedPresaleShimmer } from "@/components/presale/EnhancedPresaleShimmer"
+import { useToast } from "@/hooks/use-toast";
 
 type OverlayType = 'approval-pending' | 'approval-success' | 'approval-error' | 'buy-pending' | 'buy-success' | 'buy-error' | null;
 
@@ -253,6 +254,7 @@ export default function EnhancedPresaleV1() {
   const presaleChain = SUPPORTED_CHAINS.find((chain) => chain.alias === "linea");
   const { data: userEthBalance } = useBalance();
   const [presaleContract] = usePresaleContract();
+  const { toast } =useToast();
   
   const abortControllerRef = useRef<AbortController | null>(null);
 
@@ -499,9 +501,17 @@ export default function EnhancedPresaleV1() {
   const copyToClipboard = useCallback(async (text: string, type: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      console.log(`${type} copied!`);
+      toast({
+        title:"Success",
+        description: `${type} copied successfully!`,
+        variant: "default"
+      })
     } catch (err) {
-      console.error(`Failed to copy ${type}`);
+      toast({
+        title:"Error",
+        description: `Failedd to copy ${type}!`,
+        variant: "destructive"
+      })
     }
   }, []);
 
