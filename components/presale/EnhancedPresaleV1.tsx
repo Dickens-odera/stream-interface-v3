@@ -727,10 +727,14 @@ export default function EnhancedPresaleV1() {
                       tokenAllowance: newTokenAllowance
                   });
           } 
-              })
+          }).catch((error: any) => {
+          const userFriendlyError = parseWagmiError(error);
+          setOverlayMessage(userFriendlyError);
+          setOverlayType('buy-error');
+      });
     }
     }catch(error){
-        console.log(error)
+      console.log(error)
       setOverlayMessage(parseWagmiError(error));
       setOverlayType('buy-error');
     }
