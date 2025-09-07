@@ -666,71 +666,68 @@ export default function EnhancedPresaleV1() {
     const isNative = selectedPayToken === "ETH";
     const amountInWei = parseUnits(payAmount, isNative ? 18 : getTokenDecimals);
 
-
-
-
     try{
-    setOverlayType('buy-pending');
-    setOverlayTxHash('');
-    setOverlayMessage('');
+      setOverlayType('buy-pending');
+      setOverlayTxHash('');
+      setOverlayMessage('');
 
-    if(isNative){
-        const ethAmountInWei = parseUnits(payAmount, 18);
+      if(isNative){
+          const ethAmountInWei = parseUnits(payAmount, 18);
 
-      const txHash = await submitBuyTokenRequestAsync({
-        address: presaleContract as `0x${string}`,
-        abi: presaleContractABI,
-        functionName: "buyWithETH",
-        chainId: lineaChainId,
-        args: [], 
-        value: ethAmountInWei
-      }).then(async(response) => {
-        setOverlayTxHash(response);
+        const txHash = await submitBuyTokenRequestAsync({
+          address: presaleContract as `0x${string}`,
+          abi: presaleContractABI,
+          functionName: "buyWithETH",
+          chainId: lineaChainId,
+          args: [], 
+          value: ethAmountInWei
+        }).then(async(response) => {
+          setOverlayTxHash(response);
 
-        const receipt = await response
-        if (receipt) {
-          setOverlayType('buy-success');
-          
-          // Update balances and allowances
-          const newTokenBalance: string = await erc20ContractInterface.balanceOf(userWalletAddress);
-          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(userWalletAddress, presaleContract);
+          const receipt = await response
+          if (receipt) {
+            setOverlayType('buy-success');
+            
+            // Update balances and allowances
+            const newTokenBalance: string = await erc20ContractInterface.balanceOf(userWalletAddress);
+            const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(userWalletAddress, presaleContract);
 
-          setBalances({
-            tokenBalance: newTokenBalance.toString(),
-            tokenAllowance: newTokenAllowance
-          });
-        }
-      }).catch((error) =>{
-        console.log(error)
-        const userFriendlyError = parseWagmiError(error);
-        setOverlayMessage(userFriendlyError);
-        setOverlayType('buy-error');
-      })
-    }else{
-        submitBuyTokenRequestAsync({
-                address: presaleContract as `0x${string}`,
-                abi: presaleContractABI,
-                functionName: getPresaleMethodByAsset,
-                chainId: lineaChainId,
-                args: [amountInWei]
-            }).then(async(response) =>{
-                setOverlayTxHash(response);
-                
-                // Wait for transaction receipt
-                const receipt = await response;
-                if (receipt) {
-                setOverlayType('buy-success');
-                
-                // Update balances and allowances
-                const newTokenBalance: string = await erc20ContractInterface.balanceOf(userWalletAddress);
-                const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(userWalletAddress, presaleContract);
+            setBalances({
+              tokenBalance: newTokenBalance.toString(),
+              tokenAllowance: newTokenAllowance
+            });
+          }
+        }).catch((error) =>{
+          console.log(error)
+          const userFriendlyError = parseWagmiError(error);
+          setOverlayMessage(userFriendlyError);
+          setOverlayType('buy-error');
+        })
+      }else{
+          submitBuyTokenRequestAsync({
+                  address: presaleContract as `0x${string}`,
+                  abi: presaleContractABI,
+                  functionName: getPresaleMethodByAsset,
+                  chainId: lineaChainId,
+                  args: [amountInWei]
+              }).then(async(response) =>{
+                  setOverlayTxHash(response);
+                  
+                  // Wait for transaction receipt
+                  const receipt = await response;
+                  if (receipt) {
+                  setOverlayType('buy-success');
+                  
+                  // Update balances and allowances
+                  const newTokenBalance: string = await erc20ContractInterface.balanceOf(userWalletAddress);
+                  const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(userWalletAddress, presaleContract);
 
-                setBalances({
-                    tokenBalance: newTokenBalance.toString(),
-                    tokenAllowance: newTokenAllowance
-                });
-        } 
-            })
+                  setBalances({
+                      tokenBalance: newTokenBalance.toString(),
+                      tokenAllowance: newTokenAllowance
+                  });
+          } 
+              })
     }
     }catch(error){
         console.log(error)
@@ -1040,6 +1037,8 @@ export default function EnhancedPresaleV1() {
                     closeOverlay();
                     if (overlayType === 'approval-error') {
                       handleAssetApproval();
+                    } else if (overlayType === 'buy-error') {
+                      handleTokenPurchase();
                     }
                   }}
                   className="flex-1 bg-gradient-primary hover:opacity-90 text-white shadow-xl hover:shadow-2xl transition-all duration-300 py-6 rounded-xl border border-primary/20"
