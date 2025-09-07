@@ -857,12 +857,14 @@ export default function EnhancedPresaleV1() {
             icon: Shield,
             iconClass: "w-12 h-12 text-crypto-cyan drop-shadow-lg",
             iconBg: "bg-gradient-to-br from-crypto-cyan/30 via-crypto-cyan/20 to-crypto-cyan/10 border-crypto-cyan/40",
-            title: "Approving Spending Cap",
+            title: "Approving Token Access",
             subtitle: `Granting ${selectedPayToken || 'Token'} Permission`,
-            description: "Please confirm the transaction in your wallet.",
+            description: "Please confirm the transaction in your wallet. This allows our presale contract to transfer tokens on your behalf when buying AJP",
             showClose: false,
             showRetry: false,
             primaryColor: "crypto-cyan",
+            bgGradient: "from-crypto-cyan/20 via-crypto-cyan/10 to-transparent",
+            pulseColor: "crypto-cyan",
             showAnimation: true
           };
         case 'approval-success':
@@ -870,25 +872,74 @@ export default function EnhancedPresaleV1() {
             icon: CheckCircle,
             iconClass: "w-12 h-12 text-emerald-400 drop-shadow-lg",
             iconBg: "bg-gradient-to-br from-emerald-400/30 via-emerald-400/20 to-emerald-400/10 border-emerald-400/40",
-            title: "Token Spending Cap Approved",
-            subtitle: `${selectedPayToken || 'Token'} Successfully approved`,
-            description: "Perfect! Token approval completed successfully. You can now proceed to buy AJP.",
+            title: "Token Access Approved",
+            subtitle: `${selectedPayToken || 'Token'} Ready for purchase`,
+            description: "Perfect! Token approval completed successfully. You can now buy $AJP with confidence.",
             showClose: true,
             showRetry: false,
             primaryColor: "emerald-400",
+            bgGradient: "from-emerald-400/20 via-emerald-400/10 to-transparent",
+            pulseColor: "emerald-400",
             showAnimation: false
+          };
+        case 'approval-error':
+          return {
+            icon: AlertTriangle,
+            iconClass: "w-12 h-12 text-red-400 drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-red-400/30 via-red-400/20 to-red-400/10 border-red-400/40",
+            title: "Approval Failed",
+            subtitle: "Unable to Grant Token Permission",
+            description: overlayMessage || 'The token approval failed. Please try again.',
+            showClose: true,
+            showRetry: true,
+            primaryColor: "red-400",
+            bgGradient: "from-red-400/20 via-red-400/10 to-transparent",
+            pulseColor: "red-400",
+            showAnimation: false
+          };
+        case 'buy-pending':
+          return {
+            icon: Coins,
+            iconClass: "w-12 h-12 text-crypto-orange drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-crypto-orange/30 via-crypto-orange/20 to-crypto-orange/10 border-crypto-orange/40",
+            title: "Purchasing $AJP",
+            subtitle: "Broadcasting to Blockchain",
+            description: "Your purchase request is being created and deployed to the blockchain. This process may take a few moments depending on network conditions.",
+            showClose: false,
+            showRetry: false,
+            primaryColor: "crypto-orange",
+            bgGradient: "from-crypto-orange/20 via-crypto-orange/10 to-transparent",
+            pulseColor: "crypto-orange",
+            showAnimation: true
           };
         case 'buy-success':
           return {
             icon: Zap,
             iconClass: "w-12 h-12 text-emerald-400 drop-shadow-lg",
             iconBg: "bg-gradient-to-br from-emerald-400/30 via-emerald-400/20 to-emerald-400/10 border-emerald-400/40",
-            title: "Contribution Successful!",
-            subtitle: "Purchase Completed",
-            description: "Congratulations! You have successfully contributed to the launch of $AJP",
+            title: "Contribtion Successfull!",
+            subtitle: "You've bought $AJP",
+            description: "Congratulations! You have successfully contributed to bringing $AJP to market Share this with friends and also check our announcements on TGE. Remember to check uour bonus",
             showClose: true,
             showRetry: false,
             primaryColor: "emerald-400",
+            bgGradient: "from-emerald-400/20 via-emerald-400/10 to-transparent",
+            pulseColor: "emerald-400",
+            showAnimation: false
+          };
+        case 'buy-error':
+          return {
+            icon: AlertTriangle,
+            iconClass: "w-12 h-12 text-red-400 drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-red-400/30 via-red-400/20 to-red-400/10 border-red-400/40",
+            title: "Purchase Failed",
+            subtitle: "Unable to Process $AJP purchase",
+            description: overlayMessage || 'Purchase request failed. Please verify your inputs and try again.',
+            showClose: true,
+            showRetry: true,
+            primaryColor: "red-400",
+            bgGradient: "from-red-400/20 via-red-400/10 to-transparent",
+            pulseColor: "red-400",
             showAnimation: false
           };
         default:
