@@ -1333,9 +1333,9 @@ export default function EnhancedPresaleV1() {
                             "Switch to Linea"
                             ) 
                             : 
-                            // parseFloat(payAmount) > formattedBalance ? (
-                            //     `Insufficient ${selectedPayToken} balance`
-                            // ):
+                            parseFloat(payAmount) > formattedBalance ? (
+                                `Insufficient ${selectedPayToken} balance`
+                            ):
                             buyWaitIsLoading ? (
                                 "Processing..."
                             ):
