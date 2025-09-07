@@ -1112,7 +1112,7 @@ export default function EnhancedPresaleV1() {
                   </div>
                   <div>
                     <h1 className="text-2xl sm:text-3xl font-bold text-foreground">
-                      AJP Token Presale
+                      AJP Presale
                     </h1>
                     <p className="text-sm text-muted-foreground font-mono">
                       Multi-Phase Public Sale
