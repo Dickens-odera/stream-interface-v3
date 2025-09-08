@@ -117,8 +117,8 @@ export function AppSidebar() {
               <Image 
                 src={Logo} 
                 alt="Ajira Pay Finance Logo" 
-                width={25} 
-                height={25} 
+                width={30} 
+                height={30} 
                 className="text-white"
               />
             </div>
