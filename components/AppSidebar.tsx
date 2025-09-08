@@ -113,12 +113,12 @@ export function AppSidebar() {
       <SidebarContent className="px-3 py-6">
         <div className="mb-8 px-3">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center">
               <Image 
                 src={Logo} 
                 alt="Ajira Pay Finance Logo" 
-                width={16} 
-                height={16} 
+                width={25} 
+                height={25} 
                 className="text-white"
               />
             </div>
