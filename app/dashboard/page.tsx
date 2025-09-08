@@ -267,7 +267,7 @@ export default function DashboardHome() {
             My Payments
           </Link>
            <Link href={"/dashboard/presale"} className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
-            Join $JP Presale
+            Join $AJP Presale
           </Link>
           <Link href={"/dashboard/referrals"} className="bg-muted/20 hover:bg-muted/30 backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300">
             Refer and Earn
