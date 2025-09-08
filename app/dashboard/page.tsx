@@ -270,7 +270,7 @@ export default function DashboardHome() {
               href={"/dashboard/presale"} 
               className="bg-muted/20 hover:bg-muted/30 inline-flex gap-2 justify-start items-center backdrop-blur-sm text-foreground font-medium py-3 px-6 rounded-lg border border-border/50 transition-all duration-300"
             >
-              <span className="relative flex h-2 w-2">
+              <span className="relative flex h-6 w-6">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75" />
                 <span className="relative inline-flex h-6 w-6 rounded-full bg-green-500" />
               </span>
