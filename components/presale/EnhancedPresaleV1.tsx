@@ -1151,8 +1151,9 @@ export default function EnhancedPresaleV1() {
                 </p>
                 <p className="text-2xl font-bold">
                   {currentPresalePhaseData?.data?.isActive === true 
-                    // ? formatTimeRemaining(Date.now() + 24 * 60 * 60 * 1000) // Placeholder
-                    ? "In progress"
+                    //? formatTimeRemaining(Date.now() + 24 * 60 * 60 * 1000) // Placeholder
+                   ? formatTimeRemaining(parseInt(currentPresalePhaseData?.data?.endTime.toString() as string) * 1000)
+                    //? "In progress"
                     : "Upcoming"
                   }
                 </p>
