@@ -1286,7 +1286,7 @@ export default function EnhancedPresaleV1() {
                     <Button
                         onClick={activeChainId !== lineaChainId ? openChainModal : handleAssetApproval}
                         //disabled={!payAmount || !currentPresalePhaseData?.data?.isActive}
-                        disabled={approveLoading || approvalWaitIsLoading || parseFloat(payAmount) > parseFloat(balances.tokenBalance) || !currentPresalePhaseData?.data?.isActive}
+                        disabled={!payAmount || approveLoading || approvalWaitIsLoading || parseFloat(payAmount) > parseFloat(balances.tokenBalance) || !currentPresalePhaseData?.data?.isActive}
                         className="w-full h-12 bg-gradient-primary hover:opacity-90 text-white px-8"
                     >
                         {!isConnected ? (
