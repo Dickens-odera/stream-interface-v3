@@ -9,6 +9,7 @@ import { WalletConnectButtonAuth } from "@/components/WalletConnectButtonAuth";
 import { WalletConnectButtonAuthImprovised } from "@/components/WalletConnectButtonAuthImprovised";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AuthGuard } from "@/components/AuthGuard"
+import {AuthGuardWithOverlay} from "@/components/AuthGuardWithOverlay"
 
 interface DashboardLayoutProps {
   children: React.ReactNode; 
@@ -18,7 +19,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
   return (
       <Providers>
         {/* <ProtectedRoute> */}
-        <AuthGuard>
+        {/* <AuthGuard> */}
+        <AuthGuardWithOverlay>
           <SidebarProvider>
             <div className="min-h-screen flex w-full bg-background relative overflow-hidden">
               {/* Cosmic background particles */}
@@ -54,7 +56,8 @@ export default function DashboardLayout({ children }: DashboardLayoutProps) {
             </div>
           </SidebarProvider>
         {/* </ProtectedRoute> */}
-        </AuthGuard>
+        {/* </AuthGuard> */}
+        </AuthGuardWithOverlay>
   </Providers>
 
   );
