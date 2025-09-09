@@ -116,9 +116,10 @@ function AuthOverlay() {
             <p className="text-muted-foreground text-lg leading-relaxed mb-3">
               Your secure gateway to decentralized payments
             </p>
-            <p className="text-sm text-muted-foreground/80">
+            {/* <p className="text-sm text-muted-foreground/80">
               Securely connect your wallet to unlock your personalized dashboard. Your wallet stays under your control.
-            </p>
+            </p> */}
+            <p className="text-sm text-muted-foreground/80">Get started in seconds and unlock your personalized dashboard with all the tools you need for seamless crypto payments.</p>
             </div>
           {/* Features list */}
           <FeaturesList />
