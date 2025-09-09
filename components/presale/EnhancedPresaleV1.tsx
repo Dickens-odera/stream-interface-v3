@@ -771,25 +771,25 @@ export default function EnhancedPresaleV1() {
     return "Unknown error occurred";
   }, [presaleStatsError, presaleBuyerPositionError, presalePhasesError, currentPresaleError]);
 
-  if (!isConnected) {
-    return (
-      <div className="space-y-8 mb-10">
-        <Card className="bg-gradient-cosmic border-border/50">
-          <CardContent className="p-12 text-center">
-            <Wallet className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-            <h2 className="text-2xl font-bold mb-2">Connect Your Wallet</h2>
-            <p className="text-muted-foreground mb-6">
-              Please connect your wallet to participate in the AJP token presale
-            </p>
-            <Button className="bg-gradient-primary hover:opacity-90 text-white px-8">
-              <Wallet className="w-4 h-4 mr-2" />
-              Connect Wallet
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
+  // if (!isConnected) {
+  //   return (
+  //     <div className="space-y-8 mb-10">
+  //       <Card className="bg-gradient-cosmic border-border/50">
+  //         <CardContent className="p-12 text-center">
+  //           <Wallet className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+  //           <h2 className="text-2xl font-bold mb-2">Connect Your Wallet</h2>
+  //           <p className="text-muted-foreground mb-6">
+  //             Please connect your wallet to participate in the AJP token presale
+  //           </p>
+  //           <Button className="bg-gradient-primary hover:opacity-90 text-white px-8">
+  //             <Wallet className="w-4 h-4 mr-2" />
+  //             Connect Wallet
+  //           </Button>
+  //         </CardContent>
+  //       </Card>
+  //     </div>
+  //   );
+  // }
 
   if (hasError) {
     return <ErrorDisplay error={errorMessage} onRetry={handleRetry} />;
