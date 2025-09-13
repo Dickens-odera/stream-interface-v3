@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, useEffect, useRef } from "react";
+import React, { useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -55,6 +55,7 @@ import { toast as sonnerToast } from "sonner";
 import { BatchRecipient } from "@/helpers/stream"
 import { useRecipientENS } from "@/hooks/stream/useRecipientENS"
 import { isAddress } from "ethers";
+import { useDebounced } from "@/hooks/stream/useDebounced"
 
 interface CustomDateInputProps {
   label: string;
@@ -69,6 +70,7 @@ interface CustomDateInputProps {
 type CalendarType = 'start' | 'end' | null;
 type ActiveRecipientId = string | null;
 type OverlayType = 'approval-pending' | 'approval-success' | 'approval-error' | 'batch-pending' | 'batch-success' | 'batch-error' | null;
+
 
 // Helper functions
 const parseWagmiError = (error: any): string => {
@@ -206,6 +208,7 @@ export default function BatchStreamCreation() {
   ];
 
   const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  
   const getDaysInMonth = (date: Date): (Date | null)[] => {
     const year: number = date.getFullYear();
     const month: number = date.getMonth();
@@ -311,7 +314,7 @@ export default function BatchStreamCreation() {
     return checkDate < today;
   };
 
-  const addRecipient = () => {
+  const addRecipient = useCallback(() => {
     const newRecipient: BatchRecipient = {
       id: Date.now().toString(),
       address: "",
@@ -321,16 +324,17 @@ export default function BatchStreamCreation() {
       endDate: ""
     };
     setRecipients(prev => [...prev, newRecipient]);
-  };
+  }, []);
 
-  const removeRecipient = (id: string) => {
+  const removeRecipient = useCallback((id: string) => {
     if (recipients.length > 1) {
       setRecipients(prev => prev.filter(r => r.id !== id));
       ensNotificationsRef.current.delete(`success-${id}`);
       ensNotificationsRef.current.delete(`error-${id}`);
     }
-  };
+  }, [recipients.length]);
 
+  // Optimized updateRecipient with useCallback
   const updateRecipient = useCallback((id: string, field: keyof BatchRecipient, value: string) => {
     setRecipients(prev => prev.map(recipient => {
       if (recipient.id === id) {
@@ -340,14 +344,14 @@ export default function BatchStreamCreation() {
     }));
   }, []);
 
-  const duplicateRecipient = (recipient: BatchRecipient) => {
+  const duplicateRecipient = useCallback((recipient: BatchRecipient) => {
     const duplicated: BatchRecipient = {
       ...recipient,
       id: Date.now().toString(),
       address: "",
     };
     setRecipients(prev => [...prev, duplicated]);
-  };
+  }, []);
 
   const exportToCSV = () => {
     const headers = ['Address', 'Amount', 'Description', 'Start Date', 'End Date'];
@@ -528,7 +532,57 @@ export default function BatchStreamCreation() {
     );
   };
 
-  const RecipientCard: React.FC<{ recipient: BatchRecipient; index: number }> = ({ recipient, index }) => {
+  // Optimized RecipientCard component with local state and debouncing
+  const RecipientCard = React.memo<{ recipient: BatchRecipient; index: number }>(({ recipient, index }) => {
+    // Local state for immediate UI updates
+    const [localAddress, setLocalAddress] = useState(recipient.address);
+    const [localAmount, setLocalAmount] = useState(recipient.amount);
+    const [localDescription, setLocalDescription] = useState(recipient.description);
+    
+    // Debounced values for external updates (ENS resolution, validation, etc.)
+    const debouncedAddress = useDebounced(localAddress, 500);
+    const debouncedAmount = useDebounced(localAmount, 300);
+    const debouncedDescription = useDebounced(localDescription, 500);
+
+    // Update parent state only when debounced values change
+    useEffect(() => {
+      if (debouncedAddress !== recipient.address) {
+        updateRecipient(recipient.id, 'address', debouncedAddress);
+      }
+    }, [debouncedAddress, recipient.id, recipient.address]);
+
+    useEffect(() => {
+      if (debouncedAmount !== recipient.amount) {
+        updateRecipient(recipient.id, 'amount', debouncedAmount);
+      }
+    }, [debouncedAmount, recipient.id, recipient.amount]);
+
+    useEffect(() => {
+      if (debouncedDescription !== recipient.description) {
+        updateRecipient(recipient.id, 'description', debouncedDescription);
+      }
+    }, [debouncedDescription, recipient.id, recipient.description]);
+
+    // Sync local state with prop changes (for external updates like CSV import)
+    useEffect(() => {
+      if (localAddress !== recipient.address) {
+        setLocalAddress(recipient.address);
+      }
+    }, [recipient.address]);
+
+    useEffect(() => {
+      if (localAmount !== recipient.amount) {
+        setLocalAmount(recipient.amount);
+      }
+    }, [recipient.amount]);
+
+    useEffect(() => {
+      if (localDescription !== recipient.description) {
+        setLocalDescription(recipient.description);
+      }
+    }, [recipient.description]);
+
+    // Use debounced address for ENS resolution to avoid excessive calls
     const {
       isENSName,
       isValidAddress,
@@ -537,10 +591,32 @@ export default function BatchStreamCreation() {
       ensLoading,
       ensResolved,
       getFinalRecipientAddress
-    } = useRecipientENS(recipient, selectedChainId);
+    } = useRecipientENS({ ...recipient, address: debouncedAddress }, selectedChainId);
 
+    // Memoized handlers to prevent unnecessary re-renders
+    const handleAddressChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+      setLocalAddress(e.target.value);
+    }, []);
+
+    const handleAmountChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+      setLocalAmount(e.target.value);
+    }, []);
+
+    const handleDescriptionChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
+      setLocalDescription(e.target.value);
+    }, []);
+
+    const handleDuplicate = useCallback(() => {
+      duplicateRecipient(recipient);
+    }, [recipient]);
+
+    const handleRemove = useCallback(() => {
+      removeRecipient(recipient.id);
+    }, [recipient.id]);
+
+    // ENS notification effects
     useEffect(() => {
-      if (!recipient.address.trim()) {
+      if (!debouncedAddress.trim()) {
         ensNotificationsRef.current.delete(`success-${recipient.id}`);
         ensNotificationsRef.current.delete(`error-${recipient.id}`);
         sonnerToast.dismiss(`ens-resolving-${recipient.id}`);
@@ -548,7 +624,7 @@ export default function BatchStreamCreation() {
       }
 
       if (isENSName && ensLoading) {
-        sonnerToast.loading(`Resolving ENS name "${recipient.address}"...`, {
+        sonnerToast.loading(`Resolving ENS name "${debouncedAddress}"...`, {
           id: `ens-resolving-${recipient.id}`,
         });
       }
@@ -556,7 +632,7 @@ export default function BatchStreamCreation() {
       if (isENSName && ensResolved && ensResolvedAddress) {
         const notificationKey = `success-${recipient.id}-${ensResolvedAddress}`;
         if (!ensNotificationsRef.current.has(notificationKey)) {
-          sonnerToast.success(`ENS resolved: ${recipient.address} → ${ensResolvedAddress.slice(0, 6)}...${ensResolvedAddress.slice(-4)}`, {
+          sonnerToast.success(`ENS resolved: ${debouncedAddress} → ${ensResolvedAddress.slice(0, 6)}...${ensResolvedAddress.slice(-4)}`, {
             id: `ens-resolving-${recipient.id}`,
           });
           ensNotificationsRef.current.add(notificationKey);
@@ -564,21 +640,38 @@ export default function BatchStreamCreation() {
       }
       
       if (isENSName && ensError) {
-        const notificationKey = `error-${recipient.id}-${recipient.address}`;
+        const notificationKey = `error-${recipient.id}-${debouncedAddress}`;
         if (!ensNotificationsRef.current.has(notificationKey)) {
-          sonnerToast.error(`Failed to resolve ENS name "${recipient.address}". Please check spelling or use a direct wallet address.`, {
+          sonnerToast.error(`Failed to resolve ENS name "${debouncedAddress}". Please check spelling or use a direct wallet address.`, {
             id: `ens-resolving-${recipient.id}`,
           });
           ensNotificationsRef.current.add(notificationKey);
         }
       }
-    }, [isENSName, ensLoading, ensResolved, ensResolvedAddress, ensError, recipient.address, recipient.id]);
+    }, [isENSName, ensLoading, ensResolved, ensResolvedAddress, ensError, debouncedAddress, recipient.id]);
 
     useEffect(() => {
       return () => {
         sonnerToast.dismiss(`ens-resolving-${recipient.id}`);
       };
     }, [recipient.id]);
+
+    // Memoized stream preview calculation
+    const streamPreview = useMemo(() => {
+      if (!localAmount || !recipient.startDate || !recipient.endDate || !token) return null;
+      
+      const start = new Date(recipient.startDate).getTime();
+      const end = new Date(recipient.endDate).getTime();
+      const durationSeconds = (end - start) / 1000;
+      
+      if (durationSeconds <= 0) return null;
+      
+      const perSecond = parseFloat(localAmount) / durationSeconds;
+      const perDay = perSecond * 86400;
+      const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+      
+      return { perDay, days };
+    }, [localAmount, recipient.startDate, recipient.endDate, token]);
 
     return (
       <div className="p-4 border rounded-lg space-y-4 bg-muted/10">
@@ -591,7 +684,7 @@ export default function BatchStreamCreation() {
             <Button
               variant="ghost"
               size="sm"
-              onClick={() => duplicateRecipient(recipient)}
+              onClick={handleDuplicate}
               className="text-slate-500 hover:text-slate-700"
             >
               <Copy className="w-4 h-4" />
@@ -601,7 +694,7 @@ export default function BatchStreamCreation() {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => removeRecipient(recipient.id)}
+                onClick={handleRemove}
                 className="text-red-500 hover:text-red-700"
               >
                 <Trash2 className="w-4 h-4" />
@@ -615,8 +708,8 @@ export default function BatchStreamCreation() {
             <Label>Recipient Address or ENS Name</Label>
             <Input
               placeholder="0x... or name.eth"
-              value={recipient.address}
-              onChange={(e) => updateRecipient(recipient.id, 'address', e.target.value)}
+              value={localAddress}
+              onChange={handleAddressChange}
               className={errors[`recipient-${index}-address`] ? 'border-red-500' : ''}
             />
             {errors[`recipient-${index}-address`] && (
@@ -629,8 +722,8 @@ export default function BatchStreamCreation() {
             <Input
               type="number"
               placeholder="0.00"
-              value={recipient.amount}
-              onChange={(e) => updateRecipient(recipient.id, 'amount', e.target.value)}
+              value={localAmount}
+              onChange={handleAmountChange}
               className={errors[`recipient-${index}-amount`] ? 'border-red-500' : ''}
             />
             {errors[`recipient-${index}-amount`] && (
@@ -665,48 +758,35 @@ export default function BatchStreamCreation() {
           <Label htmlFor={`description-${recipient.id}`} className="text-foreground">Description (Optional)</Label>
           <Textarea 
             id={`description-${recipient.id}`}
-            onChange={(e) => updateRecipient(recipient.id, 'description', e.target.value)}
-            value={recipient.description}
+            onChange={handleDescriptionChange}
+            value={localDescription}
             placeholder="Payment for services rendered..."
             className="bg-muted/20 border-border/50 focus:border-primary resize-none"
             rows={3}
           />
         </div>
 
-        {recipient.amount && recipient.startDate && recipient.endDate && token && (
+        {streamPreview && (
           <div className="mt-4 p-3 bg-card/60 backdrop-blur-sm rounded-xl border border-border/50 shadow-lg">
             <div className="text-sm text-blue-800 font-medium mb-2">Stream Preview</div>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <span className="text-blue-600">Rate:</span>
                 <div className="font-mono">
-                  {(() => {
-                    const start = new Date(recipient.startDate).getTime();
-                    const end = new Date(recipient.endDate).getTime();
-                    const durationSeconds = (end - start) / 1000;
-                    if (durationSeconds <= 0) return '0';
-                    const perSecond = parseFloat(recipient.amount) / durationSeconds;
-                    const perDay = perSecond * 86400;
-                    return `${perDay.toFixed(4)} ${token.text}/day`;
-                  })()}
+                  {streamPreview.perDay.toFixed(4)} {token?.text}/day
                 </div>
               </div>
               <div>
                 <span className="text-blue-600">Duration:</span>
                 <div className="font-mono">
-                  {(() => {
-                    const start = new Date(recipient.startDate).getTime();
-                    const end = new Date(recipient.endDate).getTime();
-                    const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
-                    return `${days} days`;
-                  })()}
+                  {streamPreview.days} days
                 </div>
               </div>
             </div>
           </div>
         )}
 
-        {recipient.address && (
+        {debouncedAddress && (
           <div className="flex items-center gap-2 text-sm">
             {isValidAddress ? (
               <div className="flex items-center gap-1 text-green-600">
@@ -740,7 +820,19 @@ export default function BatchStreamCreation() {
         )}
       </div>
     );
-  };
+  });
+
+  // Memoized recipients rendering for better performance
+  const recipientCards = useMemo(() => 
+    recipients.map((recipient, index) => (
+      <RecipientCard 
+        key={recipient.id}
+        recipient={recipient} 
+        index={index} 
+      />
+    )), 
+    [recipients, errors, token, selectedChainId, updateRecipient, duplicateRecipient, removeRecipient]
+  );
 
   const CalendarOverlay: React.FC = () => {
     if (!showCalendar) return null;
@@ -1174,9 +1266,7 @@ export default function BatchStreamCreation() {
         </CardHeader>
         
         <CardContent className="space-y-4">
-          {recipients.map((recipient, index) => (
-            <RecipientCard key={recipient.id} recipient={recipient} index={index} />
-          ))}
+          {recipientCards}
 
           <Button
             onClick={addRecipient}
