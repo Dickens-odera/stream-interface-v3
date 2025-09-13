@@ -236,4 +236,12 @@ export function getStreamStatus(stream: Stream): StreamStatus {
   }
   return StreamStatus.Streaming;
 }
-  
+
+export interface BatchRecipient {
+  id: string;
+  address: string;
+  amount: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+}

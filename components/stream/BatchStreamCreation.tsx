@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useState, useEffect, ChangeEventHandler, HTMLProps, useRef } from "react";
+import { useCallback, useMemo, useState, useEffect, useRef } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,37 +52,9 @@ import { Contract, ContractInterface } from "@ethersproject/contracts";
 import erc20ABI from "@/lib/constants/abis/erc20";
 import { useChainModal } from "@rainbow-me/rainbowkit";
 import { toast as sonnerToast } from "sonner";
-
-// Mock types and interfaces
-// interface TokenItem {
-//   id: string;
-//   value: string;
-//   text: string;
-//   image: string;
-//   decimals: number;
-// }
-
-// interface ChainProps {
-//   id: number;
-//   name: string;
-//   logoUri: string;
-//   isActive: boolean;
-//   blockExplorerUrl?: string;
-// }
-
-interface BatchRecipient {
-  id: string;
-  address: string;
-  amount: string;
-  description: string;
-  resolvedAddress: string;
-  isValidAddress: boolean;
-  isENSName: boolean;
-  ensLoading: boolean;
-  ensError: boolean;
-  startDate: string;
-  endDate: string;
-}
+import { BatchRecipient } from "@/helpers/stream"
+import { useRecipientENS } from "@/hooks/stream/useRecipientENS"
+import { isAddress } from "ethers";
 
 interface CustomDateInputProps {
   label: string;
@@ -155,21 +127,26 @@ const parseWagmiError = (error: any): string => {
   return message;
 };
 
-const isAddress = (address: string): boolean => {
-  return /^0x[a-fA-F0-9]{40}$/.test(address);
-};
-
 export default function BatchStreamCreation() {
-  // Basic Configuration
-  const [streamType, setStreamType] = useState<"single" | "batch">("batch");
-  
   const activeChainId = useChainId()
+  const {address: currentUserAddress} = useAccount()
+
+  const [streamType, setStreamType] = useState<"single" | "batch">("batch");
   const [selectedChainId, setSelectedChainId] = useState<number>(activeChainId)
   const [tokens, setTokens] = useState<TokenItem[]>(getTokens(selectedChainId))
   const [token, setSelectedToken] = useState<TokenItem|undefined>(tokens[0])
   const [activeStreamContract, activeStreamContractAbi] = useActiveStreamContractByChainId(selectedChainId)
-  const {address: currentUserAddress} = useAccount()
-
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [showCalendar, setShowCalendar] = useState<CalendarType>(null);
+  const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
+  const [selectedTime, setSelectedTime] = useState<string>('12:00');
+  const [activeRecipientId, setActiveRecipientId] = useState<ActiveRecipientId>(null);
+  const [overlayType, setOverlayType] = useState<OverlayType>(null);
+  const [overlayMessage, setOverlayMessage] = useState<string>('');
+  const [overlayTxHash, setOverlayTxHash] = useState<string>('');
+  const [currentBatchProgress, setCurrentBatchProgress] = useState<{current: number, total: number}>({current: 0, total: 0});
+  const [amount, setAmount] = useState<string>("")
+  const [selectedTokenAddress, setSelectedTokenAddress] = useState<string>("")
   const [isTokenSelected, setIsTokenSelected] = useState<boolean>(false);
 
   const erc20ContractInterface: Contract = useGetContractByChainId(false, erc20ABI, selectedChainId, token?.value)
@@ -183,35 +160,19 @@ export default function BatchStreamCreation() {
   const { toast } = useToast();
 
   const {openChainModal, chainModalOpen} = useChainModal()
-  // Recipients
+  
   const [recipients, setRecipients] = useState<BatchRecipient[]>([
     {
       id: "1",
       address: "",
       amount: "",
       description: "",
-      resolvedAddress: "",
-      isValidAddress: false,
-      isENSName: false,
-      ensLoading: false,
-      ensError: false,
       startDate: "",
       endDate: ""
     }
   ]);
 
-  // UI State
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [showCalendar, setShowCalendar] = useState<CalendarType>(null);
-  const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
-  const [selectedTime, setSelectedTime] = useState<string>('12:00');
-  const [activeRecipientId, setActiveRecipientId] = useState<ActiveRecipientId>(null);
-  const [overlayType, setOverlayType] = useState<OverlayType>(null);
-  const [overlayMessage, setOverlayMessage] = useState<string>('');
-  const [overlayTxHash, setOverlayTxHash] = useState<string>('');
-  const [currentBatchProgress, setCurrentBatchProgress] = useState<{current: number, total: number}>({current: 0, total: 0});
-  const [amount, setAmount] = useState<string>("")
-  const [selectedTokenAddress, setSelectedTokenAddress] = useState<string>("")
+  const ensNotificationsRef = useRef<Set<string>>(new Set());
 
   const handleChainSelection = useCallback((value:string) =>{
       if(!value) return;
@@ -245,8 +206,6 @@ export default function BatchStreamCreation() {
   ];
 
   const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-
-  // Calendar functions
   const getDaysInMonth = (date: Date): (Date | null)[] => {
     const year: number = date.getFullYear();
     const month: number = date.getMonth();
@@ -296,7 +255,7 @@ export default function BatchStreamCreation() {
       return;
     }
     
-    setRecipients(recipients.map(recipient => {
+    setRecipients(prev => prev.map(recipient => {
       if (recipient.id === activeRecipientId) {
         if (showCalendar === 'start') {
           return { ...recipient, startDate: formattedDateTime };
@@ -352,64 +311,44 @@ export default function BatchStreamCreation() {
     return checkDate < today;
   };
 
-  // Recipient management functions
   const addRecipient = () => {
     const newRecipient: BatchRecipient = {
       id: Date.now().toString(),
       address: "",
       amount: "",
       description: "",
-      resolvedAddress: "",
-      isValidAddress: false,
-      isENSName: false,
-      ensLoading: false,
-      ensError: false,
       startDate: "",
       endDate: ""
     };
-    setRecipients([...recipients, newRecipient]);
+    setRecipients(prev => [...prev, newRecipient]);
   };
 
   const removeRecipient = (id: string) => {
     if (recipients.length > 1) {
-      setRecipients(recipients.filter(r => r.id !== id));
+      setRecipients(prev => prev.filter(r => r.id !== id));
+      ensNotificationsRef.current.delete(`success-${id}`);
+      ensNotificationsRef.current.delete(`error-${id}`);
     }
   };
 
-  const updateRecipient = (id: string, field: keyof BatchRecipient, value: string | boolean) => {
-    setRecipients(recipients.map(recipient => {
+  const updateRecipient = useCallback((id: string, field: keyof BatchRecipient, value: string) => {
+    setRecipients(prev => prev.map(recipient => {
       if (recipient.id === id) {
-        const updated = { ...recipient, [field]: value };
-        
-        // Handle address validation
-        if (field === 'address') {
-          const addressValue = value as string;
-          updated.isENSName = addressValue.endsWith('.eth') && addressValue.length > 4;
-          updated.isValidAddress = isAddress(addressValue);
-          updated.resolvedAddress = updated.isValidAddress ? addressValue : "";
-        }
-        
-        return updated;
+        return { ...recipient, [field]: value };
       }
       return recipient;
     }));
-  };
+  }, []);
 
   const duplicateRecipient = (recipient: BatchRecipient) => {
     const duplicated: BatchRecipient = {
       ...recipient,
       id: Date.now().toString(),
       address: "",
-      resolvedAddress: "",
-      isValidAddress: false,
-      isENSName: false,
-      ensLoading: false,
-      ensError: false
     };
-    setRecipients([...recipients, duplicated]);
+    setRecipients(prev => [...prev, duplicated]);
   };
 
-  // CSV import/export functions
   const exportToCSV = () => {
     const headers = ['Address', 'Amount', 'Description', 'Start Date', 'End Date'];
     const csvData = recipients.map(r => [
@@ -458,11 +397,6 @@ export default function BatchStreamCreation() {
             description: description || '',
             startDate: startDate || '',
             endDate: endDate || '',
-            resolvedAddress: isAddress(address) ? address : '',
-            isValidAddress: isAddress(address),
-            isENSName: address?.endsWith('.eth') && address.length > 4,
-            ensLoading: false,
-            ensError: false
           };
         });
 
@@ -475,7 +409,6 @@ export default function BatchStreamCreation() {
     event.target.value = ''; // Reset input
   };
 
-  // Validation
   const validateBatchForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
@@ -483,14 +416,10 @@ export default function BatchStreamCreation() {
       newErrors.token = "Please select a token";
     }
 
-    // Validate recipients
     recipients.forEach((recipient, index) => {
       if (!recipient.address) {
         newErrors[`recipient-${index}-address`] = "Address required";
-      } else if (!recipient.isValidAddress && !recipient.isENSName) {
-        newErrors[`recipient-${index}-address`] = "Invalid address";
-      }
-
+      } 
       if (!recipient.amount || parseFloat(recipient.amount) <= 0) {
         newErrors[`recipient-${index}-amount`] = "Valid amount required";
       }
@@ -516,7 +445,6 @@ export default function BatchStreamCreation() {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Calculate totals
   const totalAmount = useMemo(() => {
     return recipients.reduce((sum, recipient) => {
       const amount = parseFloat(recipient.amount) || 0;
@@ -536,14 +464,12 @@ export default function BatchStreamCreation() {
     ).length;
   }, [recipients]);
 
-  // Batch creation handler
   const createBatchStreams = () => {
     if (!validateBatchForm()) return;
 
     setOverlayType('batch-pending');
     setCurrentBatchProgress({current: 0, total: validRecipientsCount});
     
-    // Simulate batch processing
     let completed = 0;
     const interval = setInterval(() => {
       completed++;
@@ -566,7 +492,6 @@ export default function BatchStreamCreation() {
     }
   };
 
-  // Custom Date Input Component
   const CustomDateInput: React.FC<CustomDateInputProps> = ({ label, value, onChange, error, id, recipientId, type }) => {
     const handleClick = (): void => {
       if (recipientId) {
@@ -581,29 +506,242 @@ export default function BatchStreamCreation() {
     };
 
     return (
-            <div className="space-y-2">
-              <Label htmlFor={id} className="text-foreground">
-                {label}
-              </Label>
-              <div 
-                className="relative cursor-pointer group"
-                onClick={handleClick}
-              >
-                <div className="w-full px-3 py-2 bg-muted/20 border border-border/50 rounded-md hover:border-primary/50 group-hover:bg-muted/30 transition-all duration-200 flex items-center justify-between">
-                  <span className={`text-sm ${value ? 'text-foreground' : 'text-muted-foreground'}`}>
-                    {value ? formatDisplayDate(value) : 'Select date and time'}
-                  </span>
-                  <Calendar className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
-                </div>
-              </div>
-              {error && (
-                <p className="text-sm text-red-500">{error}</p>
-              )}
-            </div>
+      <div className="space-y-2">
+        <Label htmlFor={id} className="text-foreground">
+          {label}
+        </Label>
+        <div 
+          className="relative cursor-pointer group"
+          onClick={handleClick}
+        >
+          <div className="w-full px-3 py-2 bg-muted/20 border border-border/50 rounded-md hover:border-primary/50 group-hover:bg-muted/30 transition-all duration-200 flex items-center justify-between">
+            <span className={`text-sm ${value ? 'text-foreground' : 'text-muted-foreground'}`}>
+              {value ? formatDisplayDate(value) : 'Select date and time'}
+            </span>
+            <Calendar className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
+          </div>
+        </div>
+        {error && (
+          <p className="text-sm text-red-500">{error}</p>
+        )}
+      </div>
     );
   };
 
-  // Calendar Overlay Component
+  const RecipientCard: React.FC<{ recipient: BatchRecipient; index: number }> = ({ recipient, index }) => {
+    const {
+      isENSName,
+      isValidAddress,
+      ensResolvedAddress,
+      ensError,
+      ensLoading,
+      ensResolved,
+      getFinalRecipientAddress
+    } = useRecipientENS(recipient, selectedChainId);
+
+    useEffect(() => {
+      if (!recipient.address.trim()) {
+        ensNotificationsRef.current.delete(`success-${recipient.id}`);
+        ensNotificationsRef.current.delete(`error-${recipient.id}`);
+        sonnerToast.dismiss(`ens-resolving-${recipient.id}`);
+        return;
+      }
+
+      if (isENSName && ensLoading) {
+        sonnerToast.loading(`Resolving ENS name "${recipient.address}"...`, {
+          id: `ens-resolving-${recipient.id}`,
+        });
+      }
+      
+      if (isENSName && ensResolved && ensResolvedAddress) {
+        const notificationKey = `success-${recipient.id}-${ensResolvedAddress}`;
+        if (!ensNotificationsRef.current.has(notificationKey)) {
+          sonnerToast.success(`ENS resolved: ${recipient.address} → ${ensResolvedAddress.slice(0, 6)}...${ensResolvedAddress.slice(-4)}`, {
+            id: `ens-resolving-${recipient.id}`,
+          });
+          ensNotificationsRef.current.add(notificationKey);
+        }
+      }
+      
+      if (isENSName && ensError) {
+        const notificationKey = `error-${recipient.id}-${recipient.address}`;
+        if (!ensNotificationsRef.current.has(notificationKey)) {
+          sonnerToast.error(`Failed to resolve ENS name "${recipient.address}". Please check spelling or use a direct wallet address.`, {
+            id: `ens-resolving-${recipient.id}`,
+          });
+          ensNotificationsRef.current.add(notificationKey);
+        }
+      }
+    }, [isENSName, ensLoading, ensResolved, ensResolvedAddress, ensError, recipient.address, recipient.id]);
+
+    useEffect(() => {
+      return () => {
+        sonnerToast.dismiss(`ens-resolving-${recipient.id}`);
+      };
+    }, [recipient.id]);
+
+    return (
+      <div className="p-4 border rounded-lg space-y-4 bg-muted/10">
+        <div className="flex items-center justify-between">
+          <span className="text-sm font-medium text-muted-foreground">
+            Recipient {index + 1}
+          </span>
+          
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => duplicateRecipient(recipient)}
+              className="text-slate-500 hover:text-slate-700"
+            >
+              <Copy className="w-4 h-4" />
+            </Button>
+            
+            {recipients.length > 1 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => removeRecipient(recipient.id)}
+                className="text-red-500 hover:text-red-700"
+              >
+                <Trash2 className="w-4 h-4" />
+              </Button>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <Label>Recipient Address or ENS Name</Label>
+            <Input
+              placeholder="0x... or name.eth"
+              value={recipient.address}
+              onChange={(e) => updateRecipient(recipient.id, 'address', e.target.value)}
+              className={errors[`recipient-${index}-address`] ? 'border-red-500' : ''}
+            />
+            {errors[`recipient-${index}-address`] && (
+              <p className="text-sm text-red-500">{errors[`recipient-${index}-address`]}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label>Amount ({token?.text})</Label>
+            <Input
+              type="number"
+              placeholder="0.00"
+              value={recipient.amount}
+              onChange={(e) => updateRecipient(recipient.id, 'amount', e.target.value)}
+              className={errors[`recipient-${index}-amount`] ? 'border-red-500' : ''}
+            />
+            {errors[`recipient-${index}-amount`] && (
+              <p className="text-sm text-red-500">{errors[`recipient-${index}-amount`]}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <CustomDateInput
+            id={`startDate-${recipient.id}`}
+            label="Start Date & Time"
+            value={recipient.startDate}
+            onChange={(value) => updateRecipient(recipient.id, 'startDate', value)}
+            error={errors[`recipient-${index}-startDate`]}
+            recipientId={recipient.id}
+            type="start"
+          />
+
+          <CustomDateInput
+            id={`endDate-${recipient.id}`}
+            label="End Date & Time"
+            value={recipient.endDate}
+            onChange={(value) => updateRecipient(recipient.id, 'endDate', value)}
+            error={errors[`recipient-${index}-endDate`]}
+            recipientId={recipient.id}
+            type="end"
+          />
+        </div>
+        
+        <div className="space-y-2">
+          <Label htmlFor={`description-${recipient.id}`} className="text-foreground">Description (Optional)</Label>
+          <Textarea 
+            id={`description-${recipient.id}`}
+            onChange={(e) => updateRecipient(recipient.id, 'description', e.target.value)}
+            value={recipient.description}
+            placeholder="Payment for services rendered..."
+            className="bg-muted/20 border-border/50 focus:border-primary resize-none"
+            rows={3}
+          />
+        </div>
+
+        {recipient.amount && recipient.startDate && recipient.endDate && token && (
+          <div className="mt-4 p-3 bg-card/60 backdrop-blur-sm rounded-xl border border-border/50 shadow-lg">
+            <div className="text-sm text-blue-800 font-medium mb-2">Stream Preview</div>
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <span className="text-blue-600">Rate:</span>
+                <div className="font-mono">
+                  {(() => {
+                    const start = new Date(recipient.startDate).getTime();
+                    const end = new Date(recipient.endDate).getTime();
+                    const durationSeconds = (end - start) / 1000;
+                    if (durationSeconds <= 0) return '0';
+                    const perSecond = parseFloat(recipient.amount) / durationSeconds;
+                    const perDay = perSecond * 86400;
+                    return `${perDay.toFixed(4)} ${token.text}/day`;
+                  })()}
+                </div>
+              </div>
+              <div>
+                <span className="text-blue-600">Duration:</span>
+                <div className="font-mono">
+                  {(() => {
+                    const start = new Date(recipient.startDate).getTime();
+                    const end = new Date(recipient.endDate).getTime();
+                    const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
+                    return `${days} days`;
+                  })()}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {recipient.address && (
+          <div className="flex items-center gap-2 text-sm">
+            {isValidAddress ? (
+              <div className="flex items-center gap-1 text-green-600">
+                <CheckCircle className="w-4 h-4" />
+                <span>Valid address</span>
+              </div>
+            ) : isENSName ? (
+              ensLoading ? (
+                <div className="flex items-center gap-1 text-blue-600">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>Resolving ENS name...</span>
+                </div>
+              ) : ensResolved && ensResolvedAddress ? (
+                <div className="flex items-center gap-1 text-green-600">
+                  <CheckCircle className="w-4 h-4" />
+                  <span>ENS resolved: {ensResolvedAddress.slice(0, 6)}...{ensResolvedAddress.slice(-4)}</span>
+                </div>
+              ) : ensError ? (
+                <div className="flex items-center gap-1 text-red-500">
+                  <AlertCircle className="w-4 h-4" />
+                  <span>ENS resolution failed</span>
+                </div>
+              ) : null
+            ) : (
+              <div className="flex items-center gap-1 text-red-500">
+                <AlertCircle className="w-4 h-4" />
+                <span>Invalid address format</span>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   const CalendarOverlay: React.FC = () => {
     if (!showCalendar) return null;
 
@@ -735,7 +873,6 @@ export default function BatchStreamCreation() {
     );
   };
 
-  // Status Overlay Component
   const StatusOverlay: React.FC = () => {
     if (!overlayType) return null;
 
@@ -915,355 +1052,175 @@ export default function BatchStreamCreation() {
   };
 
   return (
-      <div className="space-y-8">
-         {/* Header */}
-          <div className="space-y-2">
-            <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-              Create Multiple Streams
-            </h1>
-            <p className="text-muted-foreground">
-              Set up automated token streams for multiple recipients at once. Perfect for payroll, 
-              vesting schedules, or batch payments.
-            </p>
-          </div>
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+          Create Multiple Streams
+        </h1>
+        <p className="text-muted-foreground">
+          Set up automated token streams for multiple recipients at once. Perfect for payroll, 
+          vesting schedules, or batch payments.
+        </p>
+      </div>
 
-        <Card className="bg-card/50 backdrop-blur-sm border-border/50">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Settings className="w-5 h-5 text-crypto-orange" />
-              Basic Configuration
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            {/* Token and Chain Selection */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="chain" className="text-foreground">Chain</Label>
-                <Select onValueChange={(e) => handleChainSelection(e)} defaultValue={selectedChainId.toString()}>
-                  <SelectTrigger className="bg-muted/20 border-border/50">
-                    <SelectValue placeholder="Select chain" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {
-                      SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) =>(
-                        <SelectItem key={chain.id} value={chain.id.toString()}>
-                          <div className="flex flex-row items-start gap-2">
-                            <Image 
-                                src={chain.logoUri as string} 
-                                alt="chainLogo" 
-                                width={25} 
-                                height={25} 
-                                className="rounded-full"
-                            />
-                              {chain.name}
-                          </div>
-                        </SelectItem>
-                      ))
-                    }
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-2">
-                <Label>Token</Label>
-                <Select value={token?.id} onValueChange={(value) => {
-                  const selectedToken = tokens.find(t => t.id === value);
-                  if (selectedToken) setSelectedToken(selectedToken);
-                }}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {
-                      tokens.map((token) =>(
-                        <SelectItem key={token.id} value={token.id}>
-                          <div className="flex flex-row items-start gap-2">
-                            <Image 
-                              src={token.image} 
-                              alt={token.text} 
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="w-5 h-5 text-crypto-orange" />
+            Basic Configuration
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Token and Chain Selection */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="chain" className="text-foreground">Chain</Label>
+              <Select onValueChange={(e) => handleChainSelection(e)} defaultValue={selectedChainId.toString()}>
+                <SelectTrigger className="bg-muted/20 border-border/50">
+                  <SelectValue placeholder="Select chain" />
+                </SelectTrigger>
+                <SelectContent>
+                  {
+                    SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) =>(
+                      <SelectItem key={chain.id} value={chain.id.toString()}>
+                        <div className="flex flex-row items-start gap-2">
+                          <Image 
+                              src={chain.logoUri as string} 
+                              alt="chainLogo" 
                               width={25} 
                               height={25} 
                               className="rounded-full"
-                            />
-                              {token.text}
-                          </div>
-                        </SelectItem>
-                      ))
-                    }
-                  </SelectContent>
-                </Select>
-              </div>
-
-
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Recipients Section */}
-        <Card className="bg-card/50 backdrop-blur-sm border-border/50">
-          <CardHeader>
-            <div className="flex items-center justify-between">
-              <CardTitle className="flex items-center gap-2">
-                <Users className="w-5 h-5" />
-                Recipients ({recipients.length})
-              </CardTitle>
-              
-              <div className="flex items-center gap-2">
-                <input
-                  type="file"
-                  accept=".csv"
-                  onChange={handleCSVImport}
-                  className="hidden"
-                  id="csv-import"
-                />
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => document.getElementById('csv-import')?.click()}
-                  className="flex items-center gap-2"
-                >
-                  <Upload className="w-4 h-4" />
-                  Import CSV
-                </Button>
-                
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={exportToCSV}
-                  className="flex items-center gap-2"
-                >
-                  <Download className="w-4 h-4" />
-                  Export CSV
-                </Button>
-              </div>
-            </div>
-          </CardHeader>
-          
-          <CardContent className="space-y-4">
-            {recipients.map((recipient, index) => (
-              <div key={recipient.id} className="p-4 borderrounded-lg space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-muted-foreground">
-                    Recipient {index + 1}
-                  </span>
-                  
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => duplicateRecipient(recipient)}
-                      className="text-slate-500 hover:text-slate-700"
-                    >
-                      <Copy className="w-4 h-4" />
-                    </Button>
-                    
-                    {recipients.length > 1 && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeRecipient(recipient.id)}
-                        className="text-red-500 hover:text-red-700"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Recipient Address or ENS Name</Label>
-                    <Input
-                      placeholder="0x... or name.eth"
-                      value={recipient.address}
-                      onChange={(e) => updateRecipient(recipient.id, 'address', e.target.value)}
-                      className={errors[`recipient-${index}-address`] ? 'border-red-500' : ''}
-                    />
-                    {errors[`recipient-${index}-address`] && (
-                      <p className="text-sm text-red-500">{errors[`recipient-${index}-address`]}</p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Amount ({token?.text})</Label>
-                    <Input
-                      type="number"
-                      placeholder="0.00"
-                      value={recipient.amount}
-                      onChange={(e) => updateRecipient(recipient.id, 'amount', e.target.value)}
-                      className={errors[`recipient-${index}-amount`] ? 'border-red-500' : ''}
-                    />
-                    {errors[`recipient-${index}-amount`] && (
-                      <p className="text-sm text-red-500">{errors[`recipient-${index}-amount`]}</p>
-                    )}
-                  </div>
-                </div>
-
-                {/* <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <CustomDateInput
-                    id={`startDate-${recipient.id}`}
-                    label="Start Date & Time"
-                    value={recipient.startDate}
-                    onChange={(value) => updateRecipient(recipient.id, 'startDate', value)}
-                    error={errors[`recipient-${index}-startDate`]}
-                    recipientId={recipient.id}
-                    type="start"
-                  />
-                  
-                  <CustomDateInput
-                    id={`endDate-${recipient.id}`}
-                    label="End Date & Time"
-                    value={recipient.endDate}
-                    onChange={(value) => updateRecipient(recipient.id, 'endDate', value)}
-                    error={errors[`recipient-${index}-endDate`]}
-                    recipientId={recipient.id}
-                    type="end"
-                  />
-                </div> */}
-                <div className="grid grid-cols-2 gap-4">
-                  <CustomDateInput
-                    id={`startDate-${recipient.id}`}
-                    label="Start Date & Time"
-                    value={recipient.startDate}
-                    onChange={(value) => updateRecipient(recipient.id, 'startDate', value)}
-                    error={errors[`recipient-${index}-startDate`]}
-                    recipientId={recipient.id}
-                    type="start"
-                  />
-
-                  <CustomDateInput
-                   id={`endDate-${recipient.id}`}
-                    label="End Date & Time"
-                    value={recipient.endDate}
-                    onChange={(value) => updateRecipient(recipient.id, 'endDate', value)}
-                    error={errors[`recipient-${index}-endDate`]}
-                    recipientId={recipient.id}
-                    type="end"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="description" className="text-foreground">Description (Optional)</Label>
-                  <Textarea 
-                    id="description"
-                    onChange={(e) => updateRecipient(recipient.id, 'description', e.target.value)}
-                    value={recipient.description}
-                    placeholder="Payment for services rendered..."
-                    className="bg-muted/20 border-border/50 focus:border-primary resize-none"
-                    rows={3}
-                  />
-                </div>
-                {/* <div className="space-y-2">
-                  <Label>Description (Optional)</Label>
-                  <Input
-                    placeholder="e.g., Monthly salary"
-                    value={recipient.description}
-                    onChange={(e) => updateRecipient(recipient.id, 'description', e.target.value)}
-                  />
-                </div> */}
-
-                {/* Stream rate preview for this recipient */}
-                {recipient.amount && recipient.startDate && recipient.endDate && token && (
-                  <div className="mt-4 p-3 bg-card/60 backdrop-blur-sm rounded-xl border border-border/50 shadow-lg">
-                    <div className="text-sm text-blue-800 font-medium mb-2">Stream Preview</div>
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <span className="text-blue-600">Rate:</span>
-                        <div className="font-mono">
-                          {(() => {
-                            const start = new Date(recipient.startDate).getTime();
-                            const end = new Date(recipient.endDate).getTime();
-                            const durationSeconds = (end - start) / 1000;
-                            if (durationSeconds <= 0) return '0';
-                            const perSecond = parseFloat(recipient.amount) / durationSeconds;
-                            const perDay = perSecond * 86400;
-                            return `${perDay.toFixed(4)} ${token.text}/day`;
-                          })()}
+                          />
+                            {chain.name}
                         </div>
-                      </div>
-                      <div>
-                        <span className="text-blue-600">Duration:</span>
-                        <div className="font-mono">
-                          {(() => {
-                            const start = new Date(recipient.startDate).getTime();
-                            const end = new Date(recipient.endDate).getTime();
-                            const days = Math.ceil((end - start) / (1000 * 60 * 60 * 24));
-                            return `${days} days`;
-                          })()}
+                      </SelectItem>
+                    ))
+                  }
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Token</Label>
+              <Select value={token?.id} onValueChange={(value) => {
+                const selectedToken = tokens.find(t => t.id === value);
+                if (selectedToken) setSelectedToken(selectedToken);
+              }}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {
+                    tokens.map((token) =>(
+                      <SelectItem key={token.id} value={token.id}>
+                        <div className="flex flex-row items-start gap-2">
+                          <Image 
+                            src={token.image} 
+                            alt={token.text} 
+                            width={25} 
+                            height={25} 
+                            className="rounded-full"
+                          />
+                            {token.text}
                         </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
+                      </SelectItem>
+                    ))
+                  }
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
-                {/* Address validation indicators */}
-                {recipient.address && (
-                  <div className="flex items-center gap-2 text-sm">
-                    {recipient.isValidAddress ? (
-                      <div className="flex items-center gap-1 text-green-600">
-                        <CheckCircle className="w-4 h-4" />
-                        <span>Valid address</span>
-                      </div>
-                    ) : recipient.isENSName ? (
-                      <div className="flex items-center gap-1 text-blue-600">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Resolving ENS name...</span>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-1 text-red-500">
-                        <AlertCircle className="w-4 h-4" />
-                        <span>Invalid address format</span>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
-
-            <Button
-              onClick={addRecipient}
-              variant="outline"
-              className="w-full flex items-center gap-2"
-            >
-              <Plus className="w-4 h-4" />
-              Add Recipient
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Summary and Actions */}
-        <Card className="bg-card/50 backdrop-blur-sm border-border/50">
-          <CardContent className="p-6">
-            <div className="flex flex-col md:flex-row items-center justify-between gap-4">
-              <div className="space-y-2">
-                <h3 className="text-lg font-semibold">Batch Summary</h3>
-                <div className="flex items-center gap-6 text-sm">
-                  <div className="flex items-center gap-1">
-                    <Users className="w-4 h-4" />
-                    <span>{validRecipientsCount} recipients</span>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <Coins className="w-4 h-4" />
-                    <span>{totalAmount.toFixed(2)} {token?.text}</span>
-                  </div>
-                </div>
-              </div>
-
+      {/* Recipients Section */}
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2">
+              <Users className="w-5 h-5" />
+              Recipients ({recipients.length})
+            </CardTitle>
+            
+            <div className="flex items-center gap-2">
+              <input
+                type="file"
+                accept=".csv"
+                onChange={handleCSVImport}
+                className="hidden"
+                id="csv-import"
+              />
               <Button
-                onClick={createBatchStreams}
-                disabled={validRecipientsCount === 0}
-                className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
+                variant="outline"
+                size="sm"
+                onClick={() => document.getElementById('csv-import')?.click()}
+                className="flex items-center gap-2"
               >
-                {/* <Zap className="w-5 h-5 mr-2" /> */}
-                Create {validRecipientsCount} Streams
+                <Upload className="w-4 h-4" />
+                Import CSV
+              </Button>
+              
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={exportToCSV}
+                className="flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                Export CSV
               </Button>
             </div>
-          </CardContent>
-        </Card>
-
-        {/* Calendar Overlay */}
-        <CalendarOverlay />
+          </div>
+        </CardHeader>
         
-        {/* Status Overlay */}
-        <StatusOverlay />
-      </div>
-    )
+        <CardContent className="space-y-4">
+          {recipients.map((recipient, index) => (
+            <RecipientCard key={recipient.id} recipient={recipient} index={index} />
+          ))}
+
+          <Button
+            onClick={addRecipient}
+            variant="outline"
+            className="w-full flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" />
+            Add Recipient
+          </Button>
+        </CardContent>
+      </Card>
+
+      {/* Summary and Actions */}
+      <Card className="bg-card/50 backdrop-blur-sm border-border/50 mb-20">
+        <CardContent className="p-6">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="space-y-2">
+              <h3 className="text-lg font-semibold">Batch Summary</h3>
+              <div className="flex items-center gap-6 text-sm">
+                <div className="flex items-center gap-1">
+                  <Users className="w-4 h-4" />
+                  <span>{validRecipientsCount} recipients</span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Coins className="w-4 h-4" />
+                  <span>{totalAmount.toFixed(2)} {token?.text}</span>
+                </div>
+              </div>
+            </div>
+
+            <Button
+              onClick={createBatchStreams}
+              disabled={validRecipientsCount === 0}
+              className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
+            >
+              Create {validRecipientsCount} Streams
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <CalendarOverlay />
+    
+      <StatusOverlay />
+    </div>
+  );
 }
