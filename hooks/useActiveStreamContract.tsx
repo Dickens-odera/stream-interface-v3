@@ -51,6 +51,7 @@ import {
     BSC_MAINNET_V2_STREAM_CONTRACT_ADDRESS,
     CELO_MAINNET_V2_STREAM_CONTRACT_ADDRESS,
     BASE_MAINNET_STREAM_CONTRACT_ADDRESS,
+    LINEA_MAINNET_BATCH_STREAM_V2_CONTRACT_ADDRESS
 } from '@/lib/constants/addresses';
 
 //KAVA
@@ -102,6 +103,8 @@ import ARBITRUM_ONE_MAINNET_V2_STREAM_CONTRACT_ABI from '@/lib/constants/abis/ar
 import BSC_MAINNET_V2_STREAM_CONTRACT_ABI from '@/lib/constants/abis/bsc_mainnet_v2_stream_contract'
 import CELO_MAINNET_V2_STREAM_CONTRACT_ABI from '@/lib/constants/abis/celo_mainnet_v2_stream_contract_abi'
 import BASE_MAINNET_V2_STREAM_CONTRACT_ABI from '@/lib/constants/abis/base_mainnet_stream_abi'
+
+import LINEA_MAINNET_V2_BATCH_STREAM_CONTRACT_ABI from "@/lib/constants/abis/batch_streams/linea_v2_batch_stream_contract_abi"
 
 const KAVA_MAINNET_ANKR_RPC= process.env.NEXT_PUBLIC_ANKR_KAVA_EVM_RPC
 
@@ -532,6 +535,31 @@ export const useActiveStreamContractByChainId = (chainId: number) =>{
     },[chainId, activeStreamContract, setActiveStreamContract, setActiveStreamContractAbi, activeStreamContractAbi])
 
     return [activeStreamContract, activeStreamContractAbi];
+}
+
+export const useActiveBatchStreamContractByChainId = (chainId: number) =>{
+    const [activeBatchStreamContract, setActiveBatchStreamContract] = useState<string>("");
+    const [activeBatchStreamContractAbi, setActiveBatchStreamContractAbi] = useState<any>();
+
+    useEffect(( ) => {
+      if(!chainId){
+        return;
+      }
+        
+      switch(chainId as AjiraPayChainId){
+        case LINEA_MAINNET_ID:
+          setActiveBatchStreamContract(LINEA_MAINNET_BATCH_STREAM_V2_CONTRACT_ADDRESS)
+          setActiveBatchStreamContractAbi(LINEA_MAINNET_V2_BATCH_STREAM_CONTRACT_ABI)
+          break;
+
+        default:
+          setActiveBatchStreamContract(LINEA_MAINNET_BATCH_STREAM_V2_CONTRACT_ADDRESS)
+          setActiveBatchStreamContractAbi(LINEA_MAINNET_V2_BATCH_STREAM_CONTRACT_ABI)
+      }
+        
+    },[chainId, activeBatchStreamContract, setActiveBatchStreamContract, setActiveBatchStreamContractAbi, activeBatchStreamContractAbi])
+
+    return [activeBatchStreamContract, activeBatchStreamContractAbi];
 }
 
 export function useContractWrite(abi: ContractInterface, contractAddress?: string): Contract {

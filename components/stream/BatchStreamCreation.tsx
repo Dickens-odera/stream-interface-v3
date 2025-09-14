@@ -52,7 +52,7 @@ import { bigNumberToHumanFormat, bigNumberToRoundedHumanFormat } from "@/lib/uti
 import { parseUnits } from "ethers";
 import Image from "next/image";
 import { useToast } from "@/hooks/use-toast";
-import { useActiveStreamContract, useActiveStreamContractByChainId, useContract, useGetContractByChainId } from "@/hooks/useActiveStreamContract";
+import { useActiveStreamContract, useActiveBatchStreamContractByChainId, useContract, useGetContractByChainId } from "@/hooks/useActiveStreamContract";
 import { useChainModal } from "@rainbow-me/rainbowkit";
 import { toast as sonnerToast } from "sonner";
 import { BatchRecipient } from "@/helpers/stream"
@@ -76,22 +76,6 @@ interface CustomDateInputProps {
 type CalendarType = 'start' | 'end' | null;
 type ActiveRecipientId = string | null;
 type OverlayType = 'approval-pending' | 'approval-success' | 'approval-error' | 'batch-pending' | 'batch-success' | 'batch-error' | null;
-
-const batchStreamABI = [
-  {
-    "inputs": [
-      { "internalType": "address[]", "name": "_recipients", "type": "address[]" },
-      { "internalType": "uint256[]", "name": "_deposits", "type": "uint256[]" },
-      { "internalType": "uint256[]", "name": "_startTimes", "type": "uint256[]" },
-      { "internalType": "uint256[]", "name": "_stopTimes", "type": "uint256[]" },
-      { "internalType": "address", "name": "_tokenAddress", "type": "address" }
-    ],
-    "name": "createBatchStream",
-    "outputs": [{ "internalType": "uint256[]", "name": "streamIds", "type": "uint256[]" }],
-    "stateMutability": "nonpayable",
-    "type": "function"
-  }
-];
 
 const parseWagmiError = (error: any): string => {
   if (!error) return 'An unexpected error occurred';
@@ -160,8 +144,8 @@ export default function BatchStreamCreation() {
   const [selectedTokenAddress, setSelectedTokenAddress] = useState<string>("")
   const [isTokenSelected, setIsTokenSelected] = useState<boolean>(false);
   
-  const [activeStreamContract, activeStreamContractAbi] = useActiveStreamContractByChainId(selectedChainId)
-  const batchStreamContract = activeStreamContract;
+  const [activeBatchStreamContract, activeBatchStreamContractAbi] = useActiveBatchStreamContractByChainId(selectedChainId)
+  const batchStreamContract = activeBatchStreamContract;
   
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showCalendar, setShowCalendar] = useState<CalendarType>(null);
@@ -673,7 +657,7 @@ export default function BatchStreamCreation() {
       
       submitBatchStreamTxAsync({
         address: batchStreamContract as `0x${string}`,
-        abi: batchStreamABI,
+        abi: activeBatchStreamContractAbi,
         functionName: "createBatchStream",
         chainId: selectedChainId,
         args: [
