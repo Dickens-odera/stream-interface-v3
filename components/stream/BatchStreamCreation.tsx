@@ -1550,14 +1550,26 @@ export default function BatchStreamCreation() {
 
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-          Create Multiple Streams
-        </h1>
-        <p className="text-muted-foreground">
-          Set up automated token streams for multiple recipients at once. Perfect for payroll, 
-          vesting schedules, or batch payments.
-        </p>
+      <div className="space-y-2 flex flex-row items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+            Create Multiple Streams
+          </h1>
+          <p className="text-muted-foreground">
+            Set up automated token streams for multiple recipients at once.
+             {/* Perfect for payroll, 
+            vesting schedules, or batch payments. */}
+          </p>
+        </div>
+        <div>
+          <Button>
+            <Link href="/dashboard/streams/create" className="flex flex-row items-center justify-start gap-2">
+              <Plus  className="h-5 w-5"/>
+              Create Single Stream
+            </Link>
+          </Button>
+        </div>
+
       </div>
 
       <Card className="bg-card/50 backdrop-blur-sm border-border/50">
