@@ -22,7 +22,9 @@ import {
   Coins, 
   FileText,
   Copy,
-  ExternalLink 
+  ExternalLink,
+  Plus,
+  Users 
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { 
@@ -1402,13 +1404,26 @@ export default function NewStreamEnhanced() {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-          Create New Payment
-        </h1>
-        <p className="text-muted-foreground">
-          Set up real-time token streaming for payments, vesting, or salary distribution.
-        </p>
+      <div className="space-y-2 flex flex-row items-center justify-between">
+        <div>
+            <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+              Create New Payment
+            </h1>
+            <p className="text-muted-foreground">
+              Set up real-time token streaming for payments, vesting, or salary distribution.
+            </p>
+        </div>
+
+        <Button>
+          
+          <Link 
+            href="/dashboard/streams/create/batch"
+            className="flex flex-row justify-center items-center gap-2"
+            >
+            <Users className="w-5 h-5"/>
+              Create Batch Streams
+          </Link>
+        </Button>
       </div>
 
       {/* Stream Type Selection */}
