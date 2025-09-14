@@ -5,7 +5,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { 
   ArrowRight, 
@@ -52,7 +58,12 @@ import { bigNumberToHumanFormat, bigNumberToRoundedHumanFormat } from "@/lib/uti
 import { parseUnits } from "ethers";
 import Image from "next/image";
 import { useToast } from "@/hooks/use-toast";
-import { useActiveStreamContract, useActiveBatchStreamContractByChainId, useContract, useGetContractByChainId } from "@/hooks/useActiveStreamContract";
+import { 
+  useActiveStreamContract, 
+  useActiveBatchStreamContractByChainId, 
+  useContract, 
+  useGetContractByChainId 
+} from "@/hooks/useActiveStreamContract";
 import { useChainModal } from "@rainbow-me/rainbowkit";
 import { toast as sonnerToast } from "sonner";
 import { BatchRecipient } from "@/helpers/stream"
@@ -1286,7 +1297,7 @@ export default function BatchStreamCreation() {
             iconClass: "w-12 h-12 text-emerald-400 drop-shadow-lg",
             iconBg: "bg-gradient-to-br from-emerald-400/30 via-emerald-400/20 to-emerald-400/10 border-emerald-400/40",
             title: "Batch Streams Created!",
-            subtitle: `Successfully created ${validRecipientsCount} streams`,
+            subtitle: `Successfully created batch streams`,
             description: "All your batch streams have been deployed successfully and are now active. Recipients can immediately start receiving tokens according to your schedule.",
             showClose: true,
             showRetry: false,
