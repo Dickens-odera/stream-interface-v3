@@ -467,6 +467,9 @@ export default function BatchStreamCreation() {
       if (!recipient.address) {
         newErrors[`recipient-${index}-address`] = "Address required";
       } 
+      if(recipient.address.toLowerCase() == currentUserAddress?.toLowerCase()){
+        newErrors[`recipient-${index}-address`] = "Sender and recipient addresses must be different";
+      }
       if (!recipient.amount || parseFloat(recipient.amount) <= 0) {
         newErrors[`recipient-${index}-amount`] = "Valid amount required";
       }
