@@ -1646,25 +1646,44 @@ export default function BatchStreamCreation() {
                 className="hidden"
                 id="csv-import"
               />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => document.getElementById('csv-import')?.click()}
-                className="flex items-center gap-2"
-              >
-                <Upload className="w-4 h-4" />
-                Import CSV
-              </Button>
               
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={exportToCSV}
-                className="flex items-center gap-2"
-              >
-                <Download className="w-4 h-4" />
-                Export CSV
-              </Button>
+              <div className="group relative">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center gap-2 border-dashed border-muted-foreground/30 text-muted-foreground bg-muted/10 cursor-not-allowed transition-none"
+                  disabled
+                  onClick={() => document.getElementById('csv-import')?.click()}
+                >
+                  <Upload className="w-4 h-4" />
+                  Import CSV
+                </Button>
+                
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-popover border border-border rounded-md shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-10 whitespace-nowrap">
+                  <div className="text-sm font-medium text-popover-foreground">CSV Import</div>
+                  <div className="text-xs text-muted-foreground">Coming Soon</div>
+                  <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-border"></div>
+                </div>
+              </div>
+              
+              <div className="group relative">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center gap-2 border-dashed border-muted-foreground/30 text-muted-foreground bg-muted/10 cursor-not-allowed transition-none"
+                  disabled
+                  onClick={exportToCSV}
+                >
+                  <Download className="w-4 h-4" />
+                  Export CSV
+                </Button>
+                
+                <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-2 bg-popover border border-border rounded-md shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none z-10 whitespace-nowrap">
+                  <div className="text-sm font-medium text-popover-foreground">CSV Export</div>
+                  <div className="text-xs text-muted-foreground">Coming Soon</div>
+                  <div className="absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-border"></div>
+                </div>
+              </div>
             </div>
           </div>
         </CardHeader>
