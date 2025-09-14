@@ -44,18 +44,24 @@ import {
   useEnsName,
   type BaseError
 } from "wagmi";
-import Image from "next/image";
-import { useToast } from "@/hooks/use-toast";
-import { useActiveStreamContract, useActiveStreamContractByChainId, useContract, useGetContractByChainId } from "@/hooks/useActiveStreamContract";
+import { BigNumber } from "@ethersproject/bignumber";
 import { Zero, MaxUint256 } from "@ethersproject/constants";
 import { Contract, ContractInterface } from "@ethersproject/contracts";
 import erc20ABI from "@/lib/constants/abis/erc20";
+import { bigNumberToHumanFormat, bigNumberToRoundedHumanFormat } from "@/lib/utils";
+import { parseUnits } from "ethers";
+import Image from "next/image";
+import { useToast } from "@/hooks/use-toast";
+import { useActiveStreamContract, useActiveStreamContractByChainId, useContract, useGetContractByChainId } from "@/hooks/useActiveStreamContract";
 import { useChainModal } from "@rainbow-me/rainbowkit";
 import { toast as sonnerToast } from "sonner";
 import { BatchRecipient } from "@/helpers/stream"
 import { useRecipientENS } from "@/hooks/stream/useRecipientENS"
 import { isAddress } from "ethers";
 import { useDebounced } from "@/hooks/stream/useDebounced"
+import { handleStreamCompletion } from "@/app/actions/streams";
+import { normalize } from 'viem/ens'
+import Link from "next/link"
 
 interface CustomDateInputProps {
   label: string;
@@ -71,8 +77,22 @@ type CalendarType = 'start' | 'end' | null;
 type ActiveRecipientId = string | null;
 type OverlayType = 'approval-pending' | 'approval-success' | 'approval-error' | 'batch-pending' | 'batch-success' | 'batch-error' | null;
 
+const batchStreamABI = [
+  {
+    "inputs": [
+      { "internalType": "address[]", "name": "_recipients", "type": "address[]" },
+      { "internalType": "uint256[]", "name": "_deposits", "type": "uint256[]" },
+      { "internalType": "uint256[]", "name": "_startTimes", "type": "uint256[]" },
+      { "internalType": "uint256[]", "name": "_stopTimes", "type": "uint256[]" },
+      { "internalType": "address", "name": "_tokenAddress", "type": "address" }
+    ],
+    "name": "createBatchStream",
+    "outputs": [{ "internalType": "uint256[]", "name": "streamIds", "type": "uint256[]" }],
+    "stateMutability": "nonpayable",
+    "type": "function"
+  }
+];
 
-// Helper functions
 const parseWagmiError = (error: any): string => {
   if (!error) return 'An unexpected error occurred';
 
@@ -137,7 +157,12 @@ export default function BatchStreamCreation() {
   const [selectedChainId, setSelectedChainId] = useState<number>(activeChainId)
   const [tokens, setTokens] = useState<TokenItem[]>(getTokens(selectedChainId))
   const [token, setSelectedToken] = useState<TokenItem|undefined>(tokens[0])
+  const [selectedTokenAddress, setSelectedTokenAddress] = useState<string>("")
+  const [isTokenSelected, setIsTokenSelected] = useState<boolean>(false);
+  
   const [activeStreamContract, activeStreamContractAbi] = useActiveStreamContractByChainId(selectedChainId)
+  const batchStreamContract = activeStreamContract;
+  
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [showCalendar, setShowCalendar] = useState<CalendarType>(null);
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
@@ -147,20 +172,16 @@ export default function BatchStreamCreation() {
   const [overlayMessage, setOverlayMessage] = useState<string>('');
   const [overlayTxHash, setOverlayTxHash] = useState<string>('');
   const [currentBatchProgress, setCurrentBatchProgress] = useState<{current: number, total: number}>({current: 0, total: 0});
-  const [amount, setAmount] = useState<string>("")
-  const [selectedTokenAddress, setSelectedTokenAddress] = useState<string>("")
-  const [isTokenSelected, setIsTokenSelected] = useState<boolean>(false);
+  
+  const [tokenBalance, setTokenBalance] = useState<string>("0");
+  const [tokenAllowance, setTokenAllowance] = useState<BigNumber>(Zero);
 
   const erc20ContractInterface: Contract = useGetContractByChainId(false, erc20ABI, selectedChainId, token?.value)
-
   const DEFAULT_ERC20_DECIMALS = 18;
-
   const initialChain = SUPPORTED_CHAINS.find((chain) => chain.id == selectedChainId);
-
   const [selectedChain, setSelectedChain] = useState<ChainProps>(initialChain as ChainProps)
 
   const { toast } = useToast();
-
   const {openChainModal, chainModalOpen} = useChainModal()
   
   const [recipients, setRecipients] = useState<BatchRecipient[]>([
@@ -176,6 +197,23 @@ export default function BatchStreamCreation() {
 
   const ensNotificationsRef = useRef<Set<string>>(new Set());
 
+  const copyToClipboard = useCallback(async (text: string, type: string) => {
+    try {
+        await navigator.clipboard.writeText(text);
+        toast({
+            title: "Copied",
+            description: `${type} copied successfully!`,
+            variant: "default"
+        });
+        } catch (err) {
+        toast({
+            title: "Error",
+            description: `Failed to copy ${type}!`,
+            variant: "destructive"
+        });
+        }
+  }, [toast]);
+
   const handleChainSelection = useCallback((value:string) =>{
       if(!value) return;
   
@@ -183,22 +221,33 @@ export default function BatchStreamCreation() {
   
       const chain = parseInt(value)
       setSelectedChainId(chain)
-      setAmount("")
   
       const chainValue = SUPPORTED_CHAINS.find((chainData) => chainData.id == chain);
       setSelectedChain(chainValue as ChainProps);
       
       const tokens = getTokens(chain);
-  
       setTokens(tokens)
-  
       setSelectedToken(tokens[0])
-  
       setSelectedTokenAddress(tokens[0].id)
-  
   },[])
 
-  const isV2 = true;
+  const handleAssetSelection = useCallback((value: string) =>{
+    if(!value) return;
+
+    setSelectedTokenAddress(value)
+
+    const chainAssets = getTokens(selectedChainId);
+    const token = chainAssets.find((token) => token.id.toLowerCase() == value.toLowerCase())
+
+    if(token != undefined){
+      setSelectedToken(token)
+      setIsTokenSelected(true)
+    }
+  },[selectedChainId])
+
+  const humanTokenBalance = useCallback((): string => {
+      return token ? bigNumberToHumanFormat(tokenBalance, token?.decimals) : "";
+  }, [token, tokenBalance]);
 
   const calendarRef = useRef<HTMLDivElement>(null);
   
@@ -334,7 +383,6 @@ export default function BatchStreamCreation() {
     }
   }, [recipients.length]);
 
-  // Optimized updateRecipient with useCallback
   const updateRecipient = useCallback((id: string, field: keyof BatchRecipient, value: string) => {
     setRecipients(prev => prev.map(recipient => {
       if (recipient.id === id) {
@@ -456,6 +504,16 @@ export default function BatchStreamCreation() {
     }, 0);
   }, [recipients]);
 
+  const totalAmountBigNumber = useMemo(() => {
+    if (!token) return Zero;
+    
+    try {
+      return parseUnits(totalAmount.toString(), token.decimals);
+    } catch {
+      return Zero;
+    }
+  }, [totalAmount, token]);
+
   const validRecipientsCount = useMemo(() => {
     return recipients.filter(r => 
       r.address && 
@@ -468,24 +526,250 @@ export default function BatchStreamCreation() {
     ).length;
   }, [recipients]);
 
-  const createBatchStreams = () => {
-    if (!validateBatchForm()) return;
+  const {
+    data: tokenApprovalTxHash, 
+    isPending: approveLoading,
+    isError: approvalHasError,
+    isIdle: approveIsIdle,
+    isSuccess: approveIsSuccess,
+    error: approvalError,
+    writeContract: submitApprovalRequest,
+    writeContractAsync: submitApprovalRequestAsync
+  } = useWriteContract()
 
-    setOverlayType('batch-pending');
-    setCurrentBatchProgress({current: 0, total: validRecipientsCount});
-    
-    let completed = 0;
-    const interval = setInterval(() => {
-      completed++;
-      setCurrentBatchProgress({current: completed, total: validRecipientsCount});
-      
-      if (completed >= validRecipientsCount) {
-        clearInterval(interval);
-        setOverlayType('batch-success');
-        setOverlayTxHash(`0x${Math.random().toString(16).slice(2, 66)}`);
-      }
-    }, 1500);
+  const {
+    data: approvalWaitData,
+    error: approvalWaitError,
+    isError: approvalWaiHasError,
+    isSuccess: approvalWaitItDone,
+    isPending: approvalWaitIsPending,
+    isLoading: approvalWaitIsLoading,
+    status: approvalWaitStatus,
+    failureReason: approvalWaitFailureReason
+  } = useWaitForTransactionReceipt({
+      hash: tokenApprovalTxHash,
+  });
+
+  const { 
+    data: batchStreamTxHash,
+    error: batchStreamTxError,
+    isPending: batchStreamTxPending, 
+    isError: batchStreamHasError,
+    isSuccess: batchStreamCreated,
+    writeContractAsync: submitBatchStreamTxAsync
+  } = useWriteContract()
+
+  const {
+    data: batchStreamWaitData,
+    error: batchStreamWaitError,
+    isError: batchStreamWaitHasError,
+    isSuccess: batchStreamWaitItDone,
+    isPending: batchStreamWaitIsPending,
+    isLoading: batchStreamWaitIsLoading,
+    status: batchStreamWaitStatus,
+    failureReason: batchStreamWaitFailureReason
+  } = useWaitForTransactionReceipt({
+      hash: batchStreamTxHash,
+  });
+
+  const handleAssetApproval = () => {
+    try {
+      setOverlayType('approval-pending');
+      setOverlayTxHash('');
+      setOverlayMessage('');
+
+      const approvalAmount = totalAmountBigNumber;
+
+      submitApprovalRequestAsync({
+        address: token?.value as `0x${string}`,
+        abi: erc20ABI,
+        functionName: 'approve',
+        chainId: selectedChainId,
+        args: [batchStreamContract as `0x${string}`, approvalAmount.toString()],
+      }).then(async(response) => {
+        setOverlayTxHash(response);
+        
+        const receipt = await response;
+        if (receipt) {
+          setOverlayType('approval-success');
+          
+          const newTokenBalance: string = await erc20ContractInterface.balanceOf(currentUserAddress);
+          setTokenBalance(newTokenBalance);
+          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, batchStreamContract);
+          setTokenAllowance(newTokenAllowance);
+        }
+      }).catch((error: any) => {
+        const userFriendlyError = parseWagmiError(error);
+        setOverlayMessage(userFriendlyError);
+        setOverlayType('approval-error');
+      });
+    } catch (error: any) {
+      setOverlayMessage(parseWagmiError(error));
+      setOverlayType('approval-error');
+    }
   };
+
+  useEffect(() => {
+    if (approvalWaitItDone && overlayType === 'approval-pending') {
+      setOverlayType('approval-success');
+    }
+    if (approvalWaiHasError && overlayType === 'approval-pending') {
+      setOverlayMessage(parseWagmiError(approvalWaitError));
+      setOverlayType('approval-error');
+    }
+  }, [approvalWaitItDone, approvalWaiHasError, approvalWaitError, overlayType]);
+
+  const calculateSafeStreamDeposit = useCallback((streamAmountBn: BigNumber, totalSeconds: BigNumber): BigNumber => {
+    let deposit: BigNumber;
+    if(streamAmountBn <= BigNumber.from('0') || 
+        totalSeconds <= BigNumber.from('0') || 
+        totalSeconds == undefined || 
+          streamAmountBn == undefined)
+      {
+          deposit = BigNumber.from('0')
+      }else{
+          deposit = streamAmountBn.sub(streamAmountBn > BigNumber.from('0') ? streamAmountBn.mod(totalSeconds) : BigNumber.from('0'));
+      }
+      return deposit
+  },[])
+
+  const createBatchStreams = () => {
+    if (!validateBatchForm()) {
+      toast({
+        title: "Error",
+        description: "Please check that all fields are filled correctly",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setOverlayType('batch-pending');
+      setOverlayTxHash('');
+      setOverlayMessage('');
+      setCurrentBatchProgress({current: 0, total: validRecipientsCount});
+
+      const validRecipients = recipients.filter(r => 
+        r.address && 
+        r.amount && 
+        parseFloat(r.amount) > 0 && 
+        r.startDate && 
+        r.endDate &&
+        new Date(r.startDate) < new Date(r.endDate) &&
+        new Date(r.startDate) > new Date()
+      );
+
+      const addresses = validRecipients.map(r => r.address as `0x${string}`);
+      const deposits = validRecipients.map(r => {
+        const streamAmountBn = parseUnits(r.amount, token?.decimals || 18);
+        const startTime = BigNumber.from(Math.floor(new Date(r.startDate).getTime() / 1000));
+        const stopTime = BigNumber.from(Math.floor(new Date(r.endDate).getTime() / 1000));
+        const totalSeconds = stopTime.sub(startTime);
+        
+        return calculateSafeStreamDeposit(BigNumber.from(streamAmountBn.toString()), totalSeconds).toString();
+      });
+      const startTimes = validRecipients.map(r => Math.floor(new Date(r.startDate).getTime() / 1000).toString());
+      const stopTimes = validRecipients.map(r => Math.floor(new Date(r.endDate).getTime() / 1000).toString());
+      
+      submitBatchStreamTxAsync({
+        address: batchStreamContract as `0x${string}`,
+        abi: batchStreamABI,
+        functionName: "createBatchStream",
+        chainId: selectedChainId,
+        args: [
+          addresses,
+          deposits,
+          startTimes,
+          stopTimes,
+          token?.value as `0x${string}`
+        ],
+      }).then(async(response: any) => {
+        setOverlayTxHash(response);
+        
+        const receipt = await response;
+        if (receipt) {
+          setOverlayType('batch-success');
+
+           setRecipients([{
+            id: "1",
+            address: "",
+            amount: "",
+            description: "",
+            startDate: "",
+            endDate: ""
+          }]);
+          
+          const newTokenBalance: string = await erc20ContractInterface.balanceOf(currentUserAddress);
+          setTokenBalance(newTokenBalance);
+          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, batchStreamContract);
+          setTokenAllowance(newTokenAllowance);
+        }
+      }).catch((error: any) => {
+        const userFriendlyError = parseWagmiError(error);
+        setOverlayMessage(userFriendlyError);
+        setOverlayType('batch-error');
+      });      
+    } catch (error: any) {
+      const userFriendlyError = parseWagmiError(error);
+      setOverlayMessage(userFriendlyError);
+      setOverlayType('batch-error');
+    }
+  };
+
+  useEffect(() => {
+    if (batchStreamWaitItDone && overlayType === 'batch-pending') {
+      setOverlayType('batch-success');
+    }
+    if (batchStreamWaitHasError && overlayType === 'batch-pending') {
+      setOverlayMessage(parseWagmiError(batchStreamWaitError));
+      setOverlayType('batch-error');
+    }
+  }, [batchStreamWaitItDone, batchStreamWaitHasError, batchStreamWaitError, overlayType]);
+
+  useEffect(() => {    
+    const controller: AbortController = new AbortController();
+
+    async function getTokenInfo(): Promise<void> {
+      if(!activeChainId || !currentUserAddress || !token) { return };
+            
+      try{
+        const newTokenBalance: string = await erc20ContractInterface.balanceOf(currentUserAddress);
+
+        if (controller.signal.aborted) {return;}
+        
+        setTokenBalance(newTokenBalance);
+
+        const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, batchStreamContract);
+
+        if (controller.signal.aborted) {
+            return;
+        }
+                
+        setTokenAllowance(newTokenAllowance);
+      }catch(error){
+        if (!controller.signal.aborted) {
+          console.error("Error while reading token info", error);
+        }
+      }
+    }
+    
+    void getTokenInfo()
+
+    return () => {
+        controller.abort();
+    };
+  }, [activeChainId, currentUserAddress, erc20ContractInterface, batchStreamContract, token]);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent): void => {
+      if (calendarRef.current && !calendarRef.current.contains(event.target as Node)) {
+        setShowCalendar(null);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const closeOverlay = () => {
     if (!overlayType?.includes('pending')) {
@@ -532,19 +816,15 @@ export default function BatchStreamCreation() {
     );
   };
 
-  // Optimized RecipientCard component with local state and debouncing
   const RecipientCard = React.memo<{ recipient: BatchRecipient; index: number }>(({ recipient, index }) => {
-    // Local state for immediate UI updates
     const [localAddress, setLocalAddress] = useState(recipient.address);
     const [localAmount, setLocalAmount] = useState(recipient.amount);
     const [localDescription, setLocalDescription] = useState(recipient.description);
     
-    // Debounced values for external updates (ENS resolution, validation, etc.)
     const debouncedAddress = useDebounced(localAddress, 500);
     const debouncedAmount = useDebounced(localAmount, 300);
     const debouncedDescription = useDebounced(localDescription, 500);
 
-    // Update parent state only when debounced values change
     useEffect(() => {
       if (debouncedAddress !== recipient.address) {
         updateRecipient(recipient.id, 'address', debouncedAddress);
@@ -563,7 +843,6 @@ export default function BatchStreamCreation() {
       }
     }, [debouncedDescription, recipient.id, recipient.description]);
 
-    // Sync local state with prop changes (for external updates like CSV import)
     useEffect(() => {
       if (localAddress !== recipient.address) {
         setLocalAddress(recipient.address);
@@ -582,7 +861,6 @@ export default function BatchStreamCreation() {
       }
     }, [recipient.description]);
 
-    // Use debounced address for ENS resolution to avoid excessive calls
     const {
       isENSName,
       isValidAddress,
@@ -593,7 +871,6 @@ export default function BatchStreamCreation() {
       getFinalRecipientAddress
     } = useRecipientENS({ ...recipient, address: debouncedAddress }, selectedChainId);
 
-    // Memoized handlers to prevent unnecessary re-renders
     const handleAddressChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
       setLocalAddress(e.target.value);
     }, []);
@@ -614,7 +891,6 @@ export default function BatchStreamCreation() {
       removeRecipient(recipient.id);
     }, [recipient.id]);
 
-    // ENS notification effects
     useEffect(() => {
       if (!debouncedAddress.trim()) {
         ensNotificationsRef.current.delete(`success-${recipient.id}`);
@@ -656,7 +932,6 @@ export default function BatchStreamCreation() {
       };
     }, [recipient.id]);
 
-    // Memoized stream preview calculation
     const streamPreview = useMemo(() => {
       if (!localAmount || !recipient.startDate || !recipient.endDate || !token) return null;
       
@@ -822,7 +1097,6 @@ export default function BatchStreamCreation() {
     );
   });
 
-  // Memoized recipients rendering for better performance
   const recipientCards = useMemo(() => 
     recipients.map((recipient, index) => (
       <RecipientCard 
@@ -845,7 +1119,6 @@ export default function BatchStreamCreation() {
           ref={calendarRef}
           className="text-center space-y-6 p-8 rounded-2xl bg-card/80 backdrop-blur-sm border border-border/50 shadow-2xl max-w-md mx-4"
         >
-          {/* Header with close button */}
           <div className="flex items-center justify-between">
             <div className="flex justify-center flex-1">
               <div className="p-4 rounded-full bg-gradient-primary/20 border border-primary/30">
@@ -861,14 +1134,12 @@ export default function BatchStreamCreation() {
             </button>
           </div>
 
-          {/* Title */}
           <div className="space-y-2">
             <h2 className="text-2xl font-bold bg-gradient-primary bg-clip-text text-transparent">
               Select {showCalendar === 'start' ? 'Start' : 'End'} Date
             </h2>
           </div>
 
-          {/* Month Navigation */}
           <div className="flex items-center justify-between px-4">
             <button
               onClick={() => navigateMonth(-1)}
@@ -891,9 +1162,7 @@ export default function BatchStreamCreation() {
             </button>
           </div>
 
-          {/* Calendar Grid */}
           <div className="space-y-4">
-            {/* Weekday headers */}
             <div className="grid grid-cols-7 gap-1">
               {weekdays.map((day: string) => (
                 <div key={day} className="text-center text-xs font-medium text-muted-foreground p-2">
@@ -902,7 +1171,6 @@ export default function BatchStreamCreation() {
               ))}
             </div>
 
-            {/* Calendar days */}
             <div className="grid grid-cols-7 gap-1">
               {days.map((date: Date | null, index: number) => (
                 <button
@@ -931,7 +1199,6 @@ export default function BatchStreamCreation() {
             </div>
           </div>
 
-          {/* Time Selection */}
           <div className="space-y-4 p-4 bg-muted/10 rounded-lg border border-border/30">
             <div className="flex items-center justify-center gap-2">
               <Clock className="w-4 h-4 text-primary" />
@@ -946,7 +1213,6 @@ export default function BatchStreamCreation() {
             />
           </div>
 
-          {/* Loading dots animation */}
           <div className="pt-2">
             <div className="flex justify-center space-x-2">
               <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
@@ -970,43 +1236,94 @@ export default function BatchStreamCreation() {
 
     const getOverlayConfig = () => {
       switch (overlayType) {
+        case 'approval-pending':
+          return {
+            icon: Shield,
+            iconClass: "w-12 h-12 text-crypto-cyan drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-crypto-cyan/30 via-crypto-cyan/20 to-crypto-cyan/10 border-crypto-cyan/40",
+            title: "Approving Token Access",
+            subtitle: `Granting ${token?.text || 'Token'} Permission`,
+            description: "Please confirm the transaction in your wallet. This allows our batch streaming contract to transfer tokens on your behalf when creating streams.",
+            showClose: false,
+            showRetry: false,
+            primaryColor: "crypto-cyan",
+            bgGradient: "from-crypto-cyan/20 via-crypto-cyan/10 to-transparent",
+            pulseColor: "crypto-cyan",
+            showAnimation: true
+          };
+        case 'approval-success':
+          return {
+            icon: CheckCircle,
+            iconClass: "w-12 h-12 text-emerald-400 drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-emerald-400/30 via-emerald-400/20 to-emerald-400/10 border-emerald-400/40",
+            title: "Token Access Approved",
+            subtitle: `${token?.text || 'Token'} Ready for Batch Streaming`,
+            description: "Perfect! Token approval completed successfully. You can now create your batch streams with confidence.",
+            showClose: true,
+            showRetry: false,
+            primaryColor: "emerald-400",
+            bgGradient: "from-emerald-400/20 via-emerald-400/10 to-transparent",
+            pulseColor: "emerald-400",
+            showAnimation: false
+          };
+        case 'approval-error':
+          return {
+            icon: AlertTriangle,
+            iconClass: "w-12 h-12 text-red-400 drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-red-400/30 via-red-400/20 to-red-400/10 border-red-400/40",
+            title: "Approval Failed",
+            subtitle: "Unable to Grant Token Permission",
+            description: overlayMessage || 'The token approval failed. Please try again.',
+            showClose: true,
+            showRetry: true,
+            primaryColor: "red-400",
+            bgGradient: "from-red-400/20 via-red-400/10 to-transparent",
+            pulseColor: "red-400",
+            showAnimation: false
+          };
         case 'batch-pending':
           return {
             icon: Users,
-            iconClass: "w-12 h-12 text-orange-500 drop-shadow-lg",
-            iconBg: "bg-gradient-to-br from-orange-500/30 via-orange-500/20 to-orange-500/10 border-orange-500/40",
+            iconClass: "w-12 h-12 text-crypto-orange drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-crypto-orange/30 via-crypto-orange/20 to-crypto-orange/10 border-crypto-orange/40",
             title: "Creating Batch Streams",
             subtitle: `Processing ${currentBatchProgress.current} of ${currentBatchProgress.total} streams`,
             description: "Your batch streams are being created and deployed to the blockchain. This process may take several minutes depending on the number of recipients and network conditions.",
             showClose: false,
             showRetry: false,
-            primaryColor: "orange-500",
+            primaryColor: "crypto-orange",
+            bgGradient: "from-crypto-orange/20 via-crypto-orange/10 to-transparent",
+            pulseColor: "crypto-orange",
             showAnimation: true
           };
         case 'batch-success':
           return {
             icon: CheckCircle,
-            iconClass: "w-12 h-12 text-emerald-500 drop-shadow-lg",
-            iconBg: "bg-gradient-to-br from-emerald-500/30 via-emerald-500/20 to-emerald-500/10 border-emerald-500/40",
+            iconClass: "w-12 h-12 text-emerald-400 drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-emerald-400/30 via-emerald-400/20 to-emerald-400/10 border-emerald-400/40",
             title: "Batch Streams Created!",
             subtitle: `Successfully created ${validRecipientsCount} streams`,
             description: "All your batch streams have been deployed successfully and are now active. Recipients can immediately start receiving tokens according to your schedule.",
             showClose: true,
             showRetry: false,
-            primaryColor: "emerald-500",
+            primaryColor: "emerald-400",
+            bgGradient: "from-emerald-400/20 via-emerald-400/10 to-transparent",
+            pulseColor: "emerald-400",
             showAnimation: false
           };
         case 'batch-error':
           return {
             icon: AlertTriangle,
-            iconClass: "w-12 h-12 text-red-500 drop-shadow-lg",
-            iconBg: "bg-gradient-to-br from-red-500/30 via-red-500/20 to-red-500/10 border-red-500/40",
+            iconClass: "w-12 h-12 text-red-400 drop-shadow-lg",
+            iconBg: "bg-gradient-to-br from-red-400/30 via-red-400/20 to-red-400/10 border-red-400/40",
             title: "Batch Creation Failed",
             subtitle: "Unable to Create Streams",
             description: overlayMessage || 'Batch stream creation failed. Please verify your inputs and try again.',
             showClose: true,
             showRetry: true,
-            primaryColor: "red-500",
+            primaryColor: "red-400",
+            bgGradient: "from-red-400/20 via-red-400/10 to-transparent",
+            pulseColor: "red-400",
             showAnimation: false
           };
         default:
@@ -1027,14 +1344,28 @@ export default function BatchStreamCreation() {
       showClose, 
       showRetry, 
       primaryColor,
+      bgGradient,
+      pulseColor,
       showAnimation
     } = config;
 
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-black/40 backdrop-blur-md z-50 p-4">
         <div 
-          className="relative text-center space-y-8 p-8 rounded-3xl bg-white/90 backdrop-blur-xl border border-slate-200 shadow-2xl max-w-md w-full mx-4 overflow-hidden"
+          className="relative text-center space-y-8 p-8 rounded-3xl bg-card/90 backdrop-blur-xl border border-border/30 shadow-2xl max-w-md w-full mx-4 overflow-hidden"
         >
+          <div 
+            className={`absolute inset-0 bg-gradient-to-br ${bgGradient} pointer-events-none`}
+            style={{
+              animation: showAnimation ? 'pulse 3s ease-in-out infinite' : undefined
+            }}
+          />
+          
+          <div className="absolute inset-0 opacity-[0.03]" style={{
+            backgroundImage: `radial-gradient(circle at 1px 1px, white 1px, transparent 0)`,
+            backgroundSize: '20px 20px'
+          }} />
+
           <div className="flex items-center justify-between relative z-10">
             <div className="flex justify-center flex-1">
               <div className={`relative p-6 rounded-2xl ${iconBg} border-2 backdrop-blur-sm`}>
@@ -1042,88 +1373,140 @@ export default function BatchStreamCreation() {
                   <Loader2 className="absolute inset-2 w-10 h-10 text-white/20 animate-spin" />
                 )}
                 <Icon className={iconClass} />
+                
+                {showAnimation && (
+                  <>
+                    <div 
+                      className={`absolute inset-0 rounded-2xl border-2 animate-ping opacity-40 border-${pulseColor}`}
+                    />
+                    <div 
+                      className={`absolute inset-[-4px] rounded-2xl border animate-ping opacity-20 border-${pulseColor}`}
+                      style={{ 
+                        animationDelay: '0.5s',
+                        animationDuration: '2s'
+                      }}
+                    />
+                  </>
+                )}
+                
+                {overlayType?.includes('success') && (
+                  <div 
+                    className={`absolute inset-0 rounded-2xl opacity-30 blur-xl animate-pulse bg-${primaryColor}`}
+                  />
+                )}
               </div>
             </div>
             
             {showClose && (
               <button
                 onClick={closeOverlay}
-                className="p-3 rounded-xl hover:bg-slate-100 transition-all duration-300 border border-slate-200 backdrop-blur-sm relative z-10 group"
+                className="p-3 rounded-xl hover:bg-muted/20 transition-all duration-300 border border-border/20 backdrop-blur-sm relative z-10 group"
                 type="button"
               >
-                <X className="w-5 h-5 text-slate-400 group-hover:text-slate-600 transition-colors" />
+                <X className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
               </button>
             )}
           </div>
 
           <div className="space-y-4 relative z-10">
-            <h2 className="text-2xl font-bold text-slate-900">
-              {title}
-            </h2>
-            
-            <p className="text-lg text-slate-600 font-medium">
-              {subtitle}
-            </p>
-            
-            {overlayType === 'batch-pending' && (
-              <div className="space-y-3">
-                <div className="w-full bg-slate-200 rounded-full h-2">
-                  <div 
-                    className="bg-orange-500 h-2 rounded-full transition-all duration-500 ease-out"
-                    style={{
-                      width: `${(currentBatchProgress.current / currentBatchProgress.total) * 100}%`
-                    }}
-                  ></div>
-                </div>
-                
-                <div className="flex justify-center space-x-1">
-                  {[...Array(3)].map((_, i) => (
-                    <div
-                      key={i}
-                      className={`w-2 h-2 bg-orange-500 rounded-full animate-bounce`}
-                      style={{
-                        animationDelay: `${i * 0.2}s`,
-                        animationDuration: '1s'
-                      }}
-                    ></div>
-                  ))}
-                </div>
-              </div>
-            )}
-            
-            <p className="text-slate-600 text-sm leading-relaxed">
+            <div className="space-y-2">
+              <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+                {title}
+              </h1>
+              <p className="text-lg text-foreground/90 font-medium">
+                {subtitle}
+              </p>
+            </div>
+            <p className="text-muted-foreground leading-relaxed text-sm max-w-sm mx-auto px-2">
               {description}
             </p>
-            
-            {overlayTxHash && (
-              <div className="flex items-center justify-center gap-2 p-3 bg-slate-100 rounded-lg border border-slate-200">
-                <FileText className="w-4 h-4 text-slate-500" />
-                <span className="text-sm text-slate-600 font-mono">
-                  {overlayTxHash.slice(0, 10)}...{overlayTxHash.slice(-8)}
-                </span>
-                <button
-                  onClick={() => navigator.clipboard.writeText(overlayTxHash)}
-                  className="p-1 hover:bg-slate-200 rounded transition-colors"
-                  type="button"
-                >
-                  <Copy className="w-3 h-3 text-slate-500" />
-                </button>
-              </div>
-            )}
           </div>
 
+          {overlayType === 'batch-pending' && (
+            <div className="space-y-3 relative z-10">
+              <div className="w-full bg-muted/20 rounded-full h-2 overflow-hidden backdrop-blur-sm border border-border/10">
+                <div 
+                  className="h-full rounded-full bg-crypto-orange transition-all duration-500 ease-out"
+                  style={{
+                    width: `${(currentBatchProgress.current / currentBatchProgress.total) * 100}%`
+                  }}
+                />
+              </div>
+              
+              <div className="flex justify-center space-x-1">
+                {[...Array(3)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="w-2 h-2 bg-crypto-orange rounded-full animate-bounce"
+                    style={{
+                      animationDelay: `${i * 0.2}s`,
+                      animationDuration: '1s'
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {overlayTxHash && (
+            <div className="relative z-10">
+              <div className="p-6 bg-gradient-to-br from-muted/20 via-muted/10 to-transparent rounded-2xl border border-border/20 backdrop-blur-sm">
+                <div className="flex items-center justify-center gap-3 mb-4">
+                  <div className="w-3 h-3 rounded-full animate-pulse bg-emerald-400" />
+                  <p className="text-sm text-muted-foreground font-medium">Transaction Hash</p>
+                </div>
+                
+                <div className="relative group mb-4">
+                  <div className="flex items-center gap-2 p-3 bg-muted/20 rounded-lg border border-border/10">
+                    <p className="text-xs font-mono flex-1 break-all text-center">
+                      {overlayTxHash}
+                    </p>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => copyToClipboard(overlayTxHash, "transaction hash")}
+                      className="p-2 h-auto hover:bg-muted/30"
+                    >
+                      <Copy className="w-3 h-3" />
+                    </Button>
+                  </div>
+                </div>
+                
+                {selectedChain?.blockExplorerUrl && (
+                  <Button 
+                    variant="outline" 
+                    className="w-full bg-muted/10 border-border/30 hover:bg-muted/20"
+                  >
+                    <Link 
+                      href={`${selectedChain.blockExplorerUrl}/tx/${overlayTxHash}`} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-center gap-2 w-full"
+                    >
+                      <ExternalLink className="w-4 h-4" />
+                      View on {selectedChain?.name} Explorer
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
           {(showRetry || showClose) && (
-            <div className="flex justify-center gap-3 relative z-10">
+            <div className="flex gap-4 pt-2 relative z-10">
               {showRetry && (
                 <Button
                   onClick={() => {
                     closeOverlay();
-                    setTimeout(createBatchStreams, 100);
+                    if (overlayType === 'approval-error') {
+                      handleAssetApproval();
+                    } else if (overlayType === 'batch-error') {
+                      createBatchStreams();
+                    }
                   }}
-                  variant="outline"
-                  className="flex items-center gap-2"
+                  className="flex-1 bg-gradient-primary hover:opacity-90 text-white shadow-xl hover:shadow-2xl transition-all duration-300 py-6 rounded-xl border border-primary/20"
                 >
-                  <RefreshCw className="w-4 h-4" />
+                  <RefreshCw className="w-5 h-5 mr-3" />
                   Try Again
                 </Button>
               )}
@@ -1131,9 +1514,10 @@ export default function BatchStreamCreation() {
               {showClose && (
                 <Button
                   onClick={closeOverlay}
-                  className="bg-slate-900 hover:bg-slate-800 text-white"
+                  variant="outline"
+                  className={`${showRetry ? 'flex-1' : 'w-full'} bg-muted/10 border-border/30 hover:bg-muted/20 transition-all duration-300 py-6 rounded-xl backdrop-blur-sm hover:border-primary/30`}
                 >
-                  Continue
+                  {overlayType?.includes('success') ? 'Continue' : 'Close'}
                 </Button>
               )}
             </div>
@@ -1143,9 +1527,31 @@ export default function BatchStreamCreation() {
     );
   };
 
+  const hasSufficientBalance = useMemo(() => {
+    if (!token || !tokenBalance || totalAmount <= 0) return true;
+    
+    try {
+      const totalAmountBN = parseUnits(totalAmount.toString(), token.decimals);
+      const balanceBN = BigNumber.from(tokenBalance);
+      return balanceBN.gte(totalAmountBN);
+    } catch {
+      return false;
+    }
+  }, [token, tokenBalance, totalAmount]);
+
+  const hasSufficientAllowance = useMemo(() => {
+    if (!token || totalAmount <= 0) return false;
+    
+    try {
+      const totalAmountBN = parseUnits(totalAmount.toString(), token.decimals);
+      return tokenAllowance.gte(totalAmountBN);
+    } catch {
+      return false;
+    }
+  }, [token, tokenAllowance, totalAmount]);
+
   return (
     <div className="space-y-8">
-      {/* Header */}
       <div className="space-y-2">
         <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
           Create Multiple Streams
@@ -1164,7 +1570,6 @@ export default function BatchStreamCreation() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          {/* Token and Chain Selection */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="chain" className="text-foreground">Chain</Label>
@@ -1194,10 +1599,7 @@ export default function BatchStreamCreation() {
             </div>
             <div className="space-y-2">
               <Label>Token</Label>
-              <Select value={token?.id} onValueChange={(value) => {
-                const selectedToken = tokens.find(t => t.id === value);
-                if (selectedToken) setSelectedToken(selectedToken);
-              }}>
+              <Select value={token?.id} onValueChange={(value) => handleAssetSelection(value)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -1220,12 +1622,19 @@ export default function BatchStreamCreation() {
                   }
                 </SelectContent>
               </Select>
+              {isTokenSelected && (
+                <div className="flex flex-row justify-between">
+                  <small className="bg-gradient-primary bg-clip-text text-transparent">Balance:</small> 
+                  <small className="bg-gradient-primary bg-clip-text text-transparent">
+                    {humanTokenBalance()} {token?.text}
+                  </small>
+                </div>
+              )}
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Recipients Section */}
       <Card className="bg-card/50 backdrop-blur-sm border-border/50">
         <CardHeader>
           <div className="flex items-center justify-between">
@@ -1279,7 +1688,6 @@ export default function BatchStreamCreation() {
         </CardContent>
       </Card>
 
-      {/* Summary and Actions */}
       <Card className="bg-card/50 backdrop-blur-sm border-border/50 mb-20">
         <CardContent className="p-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
@@ -1294,22 +1702,51 @@ export default function BatchStreamCreation() {
                   <Coins className="w-4 h-4" />
                   <span>{totalAmount.toFixed(2)} {token?.text}</span>
                 </div>
+                {!hasSufficientBalance && (
+                  <div className="flex items-center gap-1 text-red-500">
+                    <AlertTriangle className="w-4 h-4" />
+                    <span>Insufficient balance</span>
+                  </div>
+                )}
               </div>
             </div>
 
-            <Button
-              onClick={createBatchStreams}
-              disabled={validRecipientsCount === 0}
-              className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
-            >
-              Create {validRecipientsCount} Streams
-            </Button>
+            <div className="flex gap-4">
+              {!hasSufficientAllowance && (
+                <Button
+                  onClick={selectedChainId && activeChainId != selectedChainId ? openChainModal : handleAssetApproval}
+                  disabled={approveLoading || approvalWaitIsLoading || !hasSufficientBalance || validRecipientsCount === 0}
+                  className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
+                >
+                  {selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}` :
+                   !hasSufficientBalance ? `Insufficient ${token?.text} balance` :
+                   approvalWaitIsLoading ? "Processing..." : 
+                   `Approve ${token?.text}`
+                  }
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              )}
+
+              {hasSufficientAllowance && (
+                <Button
+                  onClick={selectedChainId && activeChainId != selectedChainId ? openChainModal : createBatchStreams}
+                  disabled={batchStreamTxPending || batchStreamWaitIsLoading || !hasSufficientBalance || validRecipientsCount === 0}
+                  className="bg-gradient-primary hover:opacity-90 text-white px-8 shadow-glow"
+                >
+                  {selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}` :
+                   !hasSufficientBalance ? `Insufficient ${token?.text} balance` :
+                   batchStreamWaitIsLoading ? "Processing..." : 
+                   `Create ${validRecipientsCount} Streams`
+                  }
+                  <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              )}
+            </div>
           </div>
         </CardContent>
       </Card>
 
       <CalendarOverlay />
-    
       <StatusOverlay />
     </div>
   );
