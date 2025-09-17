@@ -16,7 +16,8 @@ export function LifiSwapWidget() {
         borderRadius: '16px',
       },
     },
-    apiKey: `${LIFI_API_KEY}`
+    //apiKey: `${LIFI_API_KEY}`,
+    integrator: `${LIFI_APP_IDENTIFIER}`
   } as Partial<WidgetConfig>;
 
   return (
