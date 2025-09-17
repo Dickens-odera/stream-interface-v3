@@ -15,7 +15,8 @@ import {
   Zap,
   LayoutDashboard,
   PiggyBankIcon,
-  TrendingUp
+  TrendingUp,
+  ArrowRightLeft
 } from "lucide-react";
 import {
   Sidebar,
@@ -78,7 +79,7 @@ const navigationItems = [
   {
     title: "Swap",
     url: "/dashboard/swap",
-    icon: Wallet,
+    icon: ArrowRightLeft,
     description: "Cross-chain swaps"
   },
   { 
