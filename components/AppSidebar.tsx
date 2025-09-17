@@ -75,6 +75,12 @@ const navigationItems = [
   //   icon: PieChart,
   //   description: "An overview of your assets"
   // },
+  {
+    title: "Swap",
+    url: "/dashboard/swap",
+    icon: Wallet,
+    description: "Cross-chain swaps"
+  },
   { 
     title: "Presale", 
     url: "/dashboard/presale", 
