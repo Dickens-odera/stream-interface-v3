@@ -1868,7 +1868,7 @@ if(activeChainId !== lineaMainnetChainId){
             </div>
 
             <div className="flex gap-4">
-              {totalAmount && !hasSufficientAllowance && (
+              {hasSufficientAllowance && (
                 <Button
                   onClick={selectedChainId && activeChainId != selectedChainId ? openChainModal : handleAssetApproval}
                   disabled={approveLoading || approvalWaitIsLoading || !hasSufficientBalance || validRecipientsCount === 0}
