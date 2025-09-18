@@ -1868,7 +1868,7 @@ if(activeChainId !== lineaMainnetChainId){
             </div>
 
             <div className="flex gap-4">
-              {!hasSufficientAllowance && (
+              {totalAmount && !hasSufficientAllowance && (
                 <Button
                   onClick={selectedChainId && activeChainId != selectedChainId ? openChainModal : handleAssetApproval}
                   disabled={approveLoading || approvalWaitIsLoading || !hasSufficientBalance || validRecipientsCount === 0}
@@ -1877,6 +1877,7 @@ if(activeChainId !== lineaMainnetChainId){
                   {selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}` :
                    !hasSufficientBalance ? `Insufficient ${token?.text} balance` :
                    approvalWaitIsLoading ? "Processing..." : 
+                   !totalAmount ? `Enter ${token?.text} Amount`:
                    `Approve ${token?.text}`
                   }
                   <ArrowRight className="w-4 h-4 ml-2" />
@@ -1891,6 +1892,7 @@ if(activeChainId !== lineaMainnetChainId){
                 >
                   {selectedChainId && activeChainId != selectedChainId ? `Switch to ${selectedChain.name}` :
                    !hasSufficientBalance ? `Insufficient ${token?.text} balance` :
+                   !totalAmount ? `Enter ${token?.text} Amount` :
                    batchStreamWaitIsLoading ? "Processing..." : 
                    `Create ${validRecipientsCount} Streams`
                   }
