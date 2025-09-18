@@ -5,6 +5,7 @@ import { ConnectButton } from '@rainbow-me/rainbowkit';
 import { TermsOfServiceDialog } from "./TermsOfServiceDialog";
 import { useAccount, useDisconnect } from "wagmi";
 import { useIsMobile } from "@/hooks/use-mobile"; 
+import { useAuth } from "@/hooks/use-auth";
 
 export function WalletConnectButton() {
   const [showTerms, setShowTerms] = useState(false);
@@ -12,6 +13,8 @@ export function WalletConnectButton() {
   const { address, isConnected } = useAccount();
   const { disconnect } = useDisconnect();
   const isMobile = useIsMobile();
+
+  const { session } = useAuth()
 
   const hasAgreedToTerms = (userAddress: string) => {
     return localStorage.getItem(`terms_agreed_${userAddress}`) === 'true';
@@ -206,12 +209,12 @@ export function WalletConnectButton() {
         }}
       </ConnectButton.Custom>
 
-      {showTerms && address && (
+      {showTerms && session?.address && (
         <TermsOfServiceDialog
           open={showTerms}
           onAccept={handleTermsAccept}
           onDecline={handleTermsDecline}
-          userAddress={address}
+          userAddress={session.address}
         />
       )}
     </>
