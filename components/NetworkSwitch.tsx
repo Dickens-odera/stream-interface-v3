@@ -6,7 +6,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Wallet, ArrowRight, Shield } from "lucide-react";
 import { useChainModal } from "@rainbow-me/rainbowkit";
 
-const PresaleChainSwitch = () => {
+interface NetworkSwitchProps{
+    title: string;
+    subTitle: string;
+}
+
+const NetworkSwitch = ({title, subTitle}: NetworkSwitchProps) => {
   const [isHovered, setIsHovered] = useState(false);
   const { openChainModal } = useChainModal();
   
@@ -31,12 +36,12 @@ const PresaleChainSwitch = () => {
                 Switch to Linea Network
               </h2>
               <p className="text-lg text-foreground/90 font-medium">
-                Unlock AJP Presale Access
+                {title}
               </p>
             </div>
             
             <p className="text-muted-foreground text-base leading-relaxed max-w-sm mx-auto">
-              The AJP presale is exclusively available on Linea mainnet. Switch networks to participate.
+              {subTitle}
             </p>
           </div>
 
@@ -70,4 +75,4 @@ const PresaleChainSwitch = () => {
   );
 };
 
-export default PresaleChainSwitch;
+export default NetworkSwitch;

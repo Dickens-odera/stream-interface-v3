@@ -81,7 +81,7 @@ import { useGetContractByChainId } from "@/hooks/useActiveStreamContract";
 import { Zero } from "@ethersproject/constants";
 import { EnhancedPresaleShimmer } from "@/components/presale/EnhancedPresaleShimmer"
 import { useToast } from "@/hooks/use-toast";
-import PresaleChainSwitch from "@/components/presale/PresaleChainSwitch"
+import NetworkSwitch from "@/components/NetworkSwitch"
 
 type OverlayType = 'approval-pending' | 'approval-success' | 'approval-error' | 'buy-pending' | 'buy-success' | 'buy-error' | null;
 
@@ -1021,7 +1021,10 @@ export default function EnhancedPresaleV1() {
   };
 
   if(activeChainId !== lineaChainId){
-    return <PresaleChainSwitch />
+    return <NetworkSwitch 
+      title="Unlock AJP Presale Access" 
+      subTitle="The AJP presale is exclusively available on Linea mainnet. Switch networks to participate." 
+    />
   }
 
   return (
