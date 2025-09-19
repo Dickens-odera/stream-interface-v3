@@ -1062,13 +1062,13 @@ export default function EnhancedPresaleV1() {
                 Network Switch Required
               </h3>
               <p className="text-lg text-foreground/90 font-medium">
-                Unlock Presale
+                Unlock $AJP Presale
               </p>
             </div>
             
             <div className="space-y-4">
               <p className="text-muted-foreground text-base leading-relaxed px-2">
-                $AJP Presale exclusively available on Linea network
+                $AJP Presale is exclusively available on Linea mainnet network
               </p>
               
               {/* Network badge with enhanced styling */}
