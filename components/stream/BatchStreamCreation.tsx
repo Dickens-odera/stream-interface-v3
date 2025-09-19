@@ -1555,7 +1555,7 @@ export default function BatchStreamCreation() {
     }
   }, [token, tokenAllowance, totalAmount]);
 
-  if(activeChainId !== lineaMainnetChainId){
+  if(activeChainId !== lineaMainnetChainId || selectedChain.id !== lineaMainnetChainId){
     return <NetworkSwitch 
       title="Unlock Batch Stream Access" 
       subTitle="Batch streams are exclusively available on Linea mainnet network." 
