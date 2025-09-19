@@ -70,6 +70,7 @@ import CatWifCap_Meme_Token_Logo from "@/assets/images/CatWifCap_Meme_Token_Logo
 import LINEA_Token_Logo from "@/assets/images/LINEA_Token_Logo.png"
 import MetamaskUSDTokenLogo from "@/assets/images/metamaskUSDLogo.png"
 import MOTH_Token_Logo from "@/assets/images/MOTH_Token_Logo.png"
+import MOTH_V2_Token_Logo from "@/assets/images/MOTH_LOGO_Linea.jpg"
 
 import type { IncomingStreamData, TokenInfoData } from '@/graphql/stream'
 import type { StreamApiData } from '@/helpers/stream'
@@ -193,7 +194,7 @@ const TOKENS: TokenMap = {
     { value: "0x82cc61354d78b846016b559e3ccd766fa7e793d5", decimals: 18, image: "", id: "LINDA", text: "LINDA"},
     { value: "0x092b9e25a7d143c83d44c27194f5cee7c1150f22", decimals: 18, image: "", id: "CatWifCap", text: "CWC"},
     { value: "0x1789e0043623282D5DCc7F213d703C6D8BAfBB04", decimals: 18, image: "", id: "LINEA", text:"LINEA"},
-    //{ value: "0xd3003060e18a7afc318f050255291078e9cf76b3", decimals: 18, image: "", id: "MOTH", text:"MOTH" },
+    // { value: "0xd3003060e18a7afc318f050255291078e9cf76b3", decimals: 18, image: "", id: "MOTH", text:"MOTH" },
     { value: "0xaca92e438df0b2401ff60da7e4337b687a2435da", decimals: 18, image: "", id:" mUSD", text: "mUSD"},
   ],
   [AVALANCHE_MAINNET_ID]: [
@@ -627,6 +628,7 @@ const CUSTOM_TOKEN_ICONS: string[] = [
   "yUSDC",
   "ZEUM",
   "ZED",
+  "MOTH",
 ];
 
 const SYMBOL_COLLISIONS: { [chainId: number]: { [value: string]: string } } = {
@@ -646,6 +648,9 @@ const SYMBOL_COLLISIONS: { [chainId: number]: { [value: string]: string } } = {
   // [CELO_MAINNET_ID]: {
   //   "0x471ece3750da237f93b8e339c536989b8978a438": "CELO"
   // }
+  // [LINEA_MAINNET_ID]: {
+  //   "0xD3003060E18A7afC318F050255291078e9cf76B3": "MOTH-1"
+  // }
 };
 
 function getIconUrl(chainId: AjiraPayChainId, address: string, symbol: string): string {
@@ -654,7 +659,6 @@ function getIconUrl(chainId: AjiraPayChainId, address: string, symbol: string): 
   if (SYMBOL_COLLISIONS[chainId] && SYMBOL_COLLISIONS[chainId][address]) {
     untangledSymbol = SYMBOL_COLLISIONS[chainId][address];
   }
-
   // Some tokens are not part of the "trustwallet/assets" repository, we load them from "sablier-labs/assets".
   if (CUSTOM_TOKEN_ICONS.includes(untangledSymbol)) {
     return "https://raw.githubusercontent.com/sablier-labs/assets/main/tokens/" + untangledSymbol + ".png";
@@ -977,11 +981,11 @@ export function getTokens(chainId: AjiraPayChainId): TokenItem[] {
     if(tokenWithIcon.text == "LINEA" && tokenWithIcon.value == "0x1789e0043623282D5DCc7F213d703C6D8BAfBB04"){
       tokenWithIcon.image = LINEA_Token_Logo.src;
     }
+    // if(tokenWithIcon.text == "MOTH" && tokenWithIcon.id == "MOTH" && tokenWithIcon.value == "0xD3003060E18A7afC318F050255291078e9cf76B3" && chainId == 59144){
+    //   tokenWithIcon.image = MOTH_V2_Token_Logo.src;
+    // }
     if(tokenWithIcon.text == "mUSD" && tokenWithIcon.value == "0xaca92e438df0b2401ff60da7e4337b687a2435da"){
       tokenWithIcon.image = MetamaskUSDTokenLogo.src;
-    }
-    if(tokenWithIcon.text == "MOTH" && tokenWithIcon.value == "0xD3003060E18A7afC318F050255291078e9cf76B3"){
-      tokenWithIcon.image = MOTH_Token_Logo.src;
     }
 
     return tokenWithIcon;
