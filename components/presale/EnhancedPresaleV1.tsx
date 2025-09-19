@@ -1019,6 +1019,129 @@ export default function EnhancedPresaleV1() {
     );
   };
 
+  if(activeChainId !== lineaChainId){
+    return (
+      <div 
+          //className="flex items-center justify-center min-h-[500px] relative overflow-hidden"
+          className="flex items-center justify-center relative overflow-hidden"
+  
+        >
+        {/* Animated background gradient - optimized for dark theme */}
+        <div 
+          //className="absolute inset-0 bg-gradient-to-br from-primary/[0.02] via-accent/[0.01] to-crypto-cyan/[0.02]" 
+          className="absolute inset-0" 
+  
+        />
+        
+        {/* Floating orbs with crypto theme colors */}
+        <div className="absolute top-1/4 left-1/4 w-32 h-32 bg-crypto-cyan/10 rounded-full blur-xl animate-pulse" />
+        <div className="absolute bottom-1/3 right-1/4 w-24 h-24 bg-crypto-orange/10 rounded-full blur-xl animate-pulse delay-1000" />
+        
+        {/* Subtle grid pattern overlay */}
+        <div className="absolute inset-0 opacity-[0.02]" style={{
+          backgroundImage: `radial-gradient(circle at 1px 1px, white 1px, transparent 0)`,
+          backgroundSize: '20px 20px'
+        }} />
+        
+        <div className="relative z-10 text-center max-w-md mx-auto px-6">
+          {/* Icon container with premium styling matching your theme */}
+          <div className="relative mb-8">
+            <div className="w-20 h-20 mx-auto bg-gradient-to-br from-crypto-cyan/30 via-crypto-orange/20 to-primary/30 rounded-2xl flex items-center justify-center shadow-2xl shadow-primary/25 mb-2 backdrop-blur-sm border border-border/30">
+              <Wallet className="w-10 h-10 text-foreground drop-shadow-lg" />
+            </div>
+            {/* Enhanced glow ring with theme colors */}
+            <div className="absolute inset-0 w-20 h-20 mx-auto rounded-2xl bg-gradient-to-br from-crypto-cyan/20 via-crypto-orange/15 to-primary/20 blur-md -z-10" />
+            {/* Pulsing ring effect */}
+            <div className="absolute inset-0 w-20 h-20 mx-auto rounded-2xl border-2 border-primary/30 animate-ping opacity-30" />
+          </div>
+          
+          {/* Typography hierarchy matching your component style */}
+          <div className="space-y-6 mb-8">
+            <div className="space-y-3">
+              <h3 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+                Network Switch Required
+              </h3>
+              <p className="text-lg text-foreground/90 font-medium">
+                Unlock Presale
+              </p>
+            </div>
+            
+            <div className="space-y-4">
+              <p className="text-muted-foreground text-base leading-relaxed px-2">
+                $AJP Presale exclusively available on Linea network
+              </p>
+              
+              {/* Network badge with enhanced styling */}
+              <div className="inline-flex items-center gap-3 px-6 py-3 bg-gradient-to-r from-primary/20 via-crypto-cyan/10 to-primary/20 rounded-xl border border-primary/30 backdrop-blur-sm">
+                <div className="w-3 h-3 bg-crypto-cyan rounded-full animate-pulse shadow-glow" />
+                <span className="text-foreground font-semibold text-sm tracking-wide">LINEA MAINNET</span>
+              </div>
+            </div>
+          </div>
+          
+          {/* Premium CTA button matching your component style */}
+          <Button 
+            className="relative group bg-gradient-primary hover:opacity-90 text-white px-10 py-4 rounded-xl font-semibold text-base shadow-2xl shadow-primary/30 transition-all duration-300 hover:shadow-primary/40 hover:scale-[1.02] active:scale-[0.98] border border-primary/20"
+            onClick={openChainModal}
+          >
+            <span className="relative z-10 flex items-center gap-3">
+              Switch to Linea
+              <svg className="w-5 h-5 transition-transform group-hover:translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+              </svg>
+            </span>
+            {/* Enhanced button shine effect */}
+            <div className="absolute inset-0 rounded-xl bg-gradient-to-r from-transparent via-white/30 to-transparent -skew-x-12 translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-1000" />
+          </Button>
+          
+          {/* Enhanced help text with better spacing */}
+          <div className="mt-8 p-4 bg-muted/20 rounded-lg border border-border/30 backdrop-blur-sm">
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              Switching networks is secure and takes just a few seconds through your connected wallet.
+            </p>
+          </div>
+          
+          {/* Floating progress dots */}
+          <div className="flex justify-center items-center space-x-2 mt-6">
+            <div className="w-2 h-2 bg-primary rounded-full animate-pulse"></div>
+            <div className="w-2 h-2 bg-primary/60 rounded-full animate-pulse delay-200"></div>
+            <div className="w-2 h-2 bg-primary/30 rounded-full animate-pulse delay-400"></div>
+          </div>
+        </div>
+        
+        {/* Floating particles for ambient effect */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          {[...Array(8)].map((_, i) => (
+            <div
+              key={i}
+              className="absolute w-1 h-1 rounded-full opacity-40 bg-primary"
+              style={{
+                left: `${20 + (i * 10)}%`,
+                top: `${30 + (i % 3) * 20}%`,
+                animation: `float ${3 + (i % 2)}s ease-in-out infinite`,
+                animationDelay: `${i * 0.2}s`
+              }}
+            />
+          ))}
+        </div>
+        
+        {/* Custom animations */}
+        <style jsx>{`
+          @keyframes float {
+            0%, 100% { 
+              transform: translateY(0px) translateX(0px) rotate(0deg); 
+              opacity: 0.4; 
+            }
+            50% { 
+              transform: translateY(-12px) translateX(2px) rotate(180deg); 
+              opacity: 0.8; 
+            }
+          }
+        `}</style>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-8 mb-10">
       <div className="flex items-center gap-4">
