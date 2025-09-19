@@ -16,17 +16,16 @@ export function LifiSwapWidget() {
         borderRadius: '16px',
       },
     },
-    apiKey: `${LIFI_API_KEY}`,
-    integrator: `${LIFI_APP_IDENTIFIER}`
+    //apiKey: `${LIFI_API_KEY}`,
   } as Partial<WidgetConfig>;
 
   return (
     <div>
       <ClientOnly fallback={<WidgetSkeleton config={config} />}>
         <LiFiWidget 
-            config={config} 
-            integrator={`${LIFI_APP_IDENTIFIER}`}
-            apiKey={`${LIFI_API_KEY}`}
+            config={config}
+            integrator='AjiraPayFinance'
+            fee={0.02}
         />
       </ClientOnly>
     </div>
