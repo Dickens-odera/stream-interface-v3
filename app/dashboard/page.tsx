@@ -29,21 +29,23 @@ import {formatUsdValue} from "@/lib/utils"
 import { DashboardShimmerLoader } from "@/components/stream/DashboardShimmerLoader";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { useAuth } from "@/hooks/use-auth";
 
 export default function DashboardHome() {
   const {address: userAddress} = useAccount()
   const [loadingNotifications, setLoadingNotifications] = useState<string[]>([]);
+  const {session} = useAuth()
 
   const queryClient = useQueryClient()
 
   const getStreamApiData = async() =>{
     const chainIds = SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) => chain.id)
-    return fetchStreamsFromApiByChains(userAddress as `0x${string}`, chainIds, "outgoing")
+    return fetchStreamsFromApiByChains(session?.address as `0x${string}`, chainIds, "outgoing")
   }
 
   const getIncomingStreamApiData = async() =>{
     const chainIds = SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) => chain.id)
-    return fetchStreamsFromApiByChains(userAddress as `0x${string}`, chainIds, "incoming")
+    return fetchStreamsFromApiByChains(session?.address as `0x${string}`, chainIds, "incoming")
   }
 
   const {
@@ -55,7 +57,7 @@ export default function DashboardHome() {
   } = useQuery({
     queryKey: ['outgoingStreams'],
     queryFn: getStreamApiData,
-    enabled: !!userAddress
+    enabled: !!session?.address
   })
 
   const {
@@ -67,7 +69,7 @@ export default function DashboardHome() {
   } = useQuery({
       queryKey: ['incomingStreamsData'],
       queryFn: getIncomingStreamApiData,
-      enabled: !!userAddress
+      enabled: !!session?.address
   })
 
   const mutation = useMutation({
@@ -104,7 +106,7 @@ export default function DashboardHome() {
   } = useCombinedStreamsWithPrices(
     outgoingStreamData || [],
     incomingStreamApiData || [],
-    userAddress as string
+    session?.address as string
   );
 
   useEffect(() => {
@@ -294,7 +296,7 @@ export default function DashboardHome() {
           <StreamList 
             streams={combinedStreams} 
             title="All Streams"
-            currentUserAddress={userAddress as `0x${string}`}
+            currentUserAddress={session?.address as `0x${string}`}
             shouldAddStreamTypeFilter={true}
             isPartiallyLoading={{
               outgoing: isLoading,

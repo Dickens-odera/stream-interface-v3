@@ -62,6 +62,7 @@ import { CancelStream } from "./stream/CancelStream";
 import { StreamDetailsShimmer } from "@/components/stream/StreamDetailsShimmer"
 import { getTokenInfo } from "@/helpers/tokens";
 import { SUPPORTED_CHAINS } from "@/lib/constants/chains";
+import { useAuth } from "@/hooks/use-auth";
 
 const LoadingSpinner = () => (
   <div className="items-center justify-center text-center content-center py-12">
@@ -103,6 +104,7 @@ export function StreamDetails() {
   const router = useRouter();
   const connectedChainId = useChainId();
   const { isConnected, address: userAddress } = useAccount();
+  const {session} = useAuth()
   
   const streamId = params.id as string;
   const chainId = searchParams.get('chainId');
@@ -179,7 +181,7 @@ export function StreamDetails() {
   }, []);
 
   const fetchStreamData = useCallback(async () => {
-    if (!chainId || !userAddress || !streamId || !streamContractReadInterface) {
+    if (!chainId || !session?.address || !streamId || !streamContractReadInterface) {
       return;
     }
 
@@ -234,7 +236,7 @@ export function StreamDetails() {
         setIsLoading(false);
       }
     }
-  }, [chainId, userAddress, streamId, streamContractReadInterface, calculateStreamedPercentage, streamInfoFromSubgraph?.deposit]);
+  }, [chainId, session?.address, streamId, streamContractReadInterface, calculateStreamedPercentage, streamInfoFromSubgraph?.deposit]);
 
   // Effect for data fetching with debouncing
   useEffect(() => {
@@ -357,8 +359,8 @@ export function StreamDetails() {
   const isStreamActive = streamStatus === StreamStatus.Streaming;
   const isStreamCompleted = streamStatus === StreamStatus.Ended;
   const isStreamCancelled = streamStatus === StreamStatus.Cancelled;
-  const isUserSender = streamData?.sender.toLowerCase() === userAddress?.toLowerCase();
-  const isUserRecipient = streamData?.recipient.toLowerCase() === userAddress?.toLowerCase();
+  const isUserSender = streamData?.sender.toLowerCase() === session?.address?.toLowerCase();
+  const isUserRecipient = streamData?.recipient.toLowerCase() === session?.address?.toLowerCase();
 
   if (error) {
     return <ErrorDisplay error={error} onRetry={fetchStreamData} />;

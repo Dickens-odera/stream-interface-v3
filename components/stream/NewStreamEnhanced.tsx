@@ -61,6 +61,7 @@ import { formatTokenAmount } from "@/utils/formatters";
 import Link from "next/link"
 import { useGetStreamChain } from "@/hooks/useGetStreamChain";
 import { handleStreamCompletion } from "@/app/actions/streams";
+import { useAuth } from "@/hooks/use-auth";
 
 interface CustomDateInputProps {
   label: string;
@@ -175,6 +176,7 @@ export default function NewStreamEnhanced() {
 
   const [activeStreamContract, activeStreamContractAbi] = useActiveStreamContractByChainId(selectedChainId)
   const {address: currentUserAddress} = useAccount()
+  const { session } = useAuth()
 
   const erc20ContractInterface: Contract = useGetContractByChainId(false, erc20ABI, selectedChainId, token?.value)
 
@@ -1176,9 +1178,9 @@ export default function NewStreamEnhanced() {
           setOverlayType('approval-success');
           
           // Update balances and allowances
-          const newTokenBalance: string = await erc20ContractInterface.balanceOf(currentUserAddress);
+          const newTokenBalance: string = await erc20ContractInterface.balanceOf(session?.address);
           setTokenBalance(newTokenBalance);
-          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, activeStreamContract);
+          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(session?.address, activeStreamContract);
           setTokenAllowance(newTokenAllowance);
         }
       }).catch((error: any) => {
@@ -1273,7 +1275,7 @@ export default function NewStreamEnhanced() {
 
           await handleStreamCompletion({
             txHash: receipt,
-            fromAddress: currentUserAddress!,
+            fromAddress: session?.address!,
             toAddress: finalRecipientAddress,
             amount: parseFloat(_amount.toString()),
             tokenAddress: token?.value!,
@@ -1285,9 +1287,9 @@ export default function NewStreamEnhanced() {
           setOverlayType('stream-success');
           
           // Update balances and allowances
-          const newTokenBalance: string = await erc20ContractInterface.balanceOf(currentUserAddress);
+          const newTokenBalance: string = await erc20ContractInterface.balanceOf(session?.address);
           setTokenBalance(newTokenBalance);
-          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, activeStreamContract);
+          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(session?.address, activeStreamContract);
           setTokenAllowance(newTokenAllowance);
         }
       }).catch((error: any) => {
@@ -1316,18 +1318,18 @@ export default function NewStreamEnhanced() {
       const controller: AbortController = new AbortController();
   
       async function getTokenInfo(): Promise<void> {
-        if(!activeChainId || !currentUserAddress) { return };
+        if(!activeChainId || !session?.address) { return };
   
         if(!token || token == undefined){return;}
               
         try{
-          const newTokenBalance: string = await erc20ContractInterface.balanceOf(currentUserAddress);
+          const newTokenBalance: string = await erc20ContractInterface.balanceOf(session?.address);
   
           if (controller.signal.aborted) {return;}
           
           setTokenBalance(newTokenBalance);
   
-          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, activeStreamContract);
+          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(session?.address, activeStreamContract);
   
           if (controller.signal.aborted) {
               return;
@@ -1346,7 +1348,7 @@ export default function NewStreamEnhanced() {
     return () => {
         controller.abort();
       };
-  }, [activeChainId, currentUserAddress, erc20ContractInterface, activeStreamContract, token]);
+  }, [activeChainId, session?.address, erc20ContractInterface, activeStreamContract, token]);
 
   useEffect(() => {
     setStreamRates(getStreamRates);

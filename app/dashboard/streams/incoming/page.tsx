@@ -22,18 +22,21 @@ import { formatUsdValue } from "@/lib/utils";
 import { DashboardShimmerLoader } from "@/components/stream/DashboardShimmerLoader";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { useAuth } from "@/hooks/use-auth";
 
 export default function IncomingStreams() {
   const router = useRouter();
   const chainId = useChainId()
   const {address} = useAccount();
+  const {session} = useAuth()
+  
   const [loadingNotifications, setLoadingNotifications] = useState<string[]>([]);
 
   const queryClient = useQueryClient()
 
   const getStreamApiData = async() =>{
     const chainIds = SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) => chain.id)
-    return fetchStreamsFromApiByChains(address as `0x${string}`, chainIds, "incoming")
+    return fetchStreamsFromApiByChains(session?.address as `0x${string}`, chainIds, "incoming")
   }
 
   const {
@@ -45,7 +48,7 @@ export default function IncomingStreams() {
   } = useQuery({
     queryKey: ['incomingStreamsData'],
     queryFn: getStreamApiData,
-    enabled: !!address
+    enabled: !!session?.address
   })
 
   const createStream = async() =>{}
@@ -65,7 +68,7 @@ export default function IncomingStreams() {
     legacyStats,
     isPricesLoading,
     pricesError
-  } = useIncomingStreamsWithPrices(streamApiData || [], address as string);
+  } = useIncomingStreamsWithPrices(streamApiData || [], session?.address as string);
 
   useEffect(() => {
     const notifications = [];
@@ -247,7 +250,7 @@ export default function IncomingStreams() {
           <StreamList 
             streams={incomingStreams} 
             title="Your Incoming Streams"
-            currentUserAddress={address as `0x${string}`}
+            currentUserAddress={session?.address as `0x${string}`}
             shouldAddStreamTypeFilter={false}
             isPartiallyLoading={{
               outgoing: false,

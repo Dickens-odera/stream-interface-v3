@@ -74,6 +74,7 @@ import { useDebounced } from "@/hooks/stream/useDebounced"
 import { handleStreamCompletion } from "@/app/actions/streams";
 import { normalize } from 'viem/ens'
 import Link from "next/link"
+import { useAuth } from "@/hooks/use-auth";
 
 interface CustomDateInputProps {
   label: string;
@@ -148,6 +149,7 @@ const parseWagmiError = (error: any): string => {
 export default function BatchStreamCreation() {
   const activeChainId = useChainId()
   const {address: currentUserAddress} = useAccount()
+  const { session } = useAuth()
   
   const lineaMainnetChainId = 59144;
 
@@ -471,7 +473,7 @@ export default function BatchStreamCreation() {
       if (!recipient.address) {
         newErrors[`recipient-${index}-address`] = "Address required";
       } 
-      if(recipient.address.toLowerCase() == currentUserAddress?.toLowerCase()){
+      if(recipient.address.toLowerCase() == session?.address?.toLowerCase()){
         newErrors[`recipient-${index}-address`] = "Sender and recipient addresses must be different";
       }
       if (!recipient.amount || parseFloat(recipient.amount) <= 0) {
@@ -595,9 +597,9 @@ export default function BatchStreamCreation() {
         if (receipt) {
           setOverlayType('approval-success');
           
-          const newTokenBalance: string = await erc20ContractInterface.balanceOf(currentUserAddress);
+          const newTokenBalance: string = await erc20ContractInterface.balanceOf(session?.address);
           setTokenBalance(newTokenBalance);
-          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, batchStreamContract);
+          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(session?.address, batchStreamContract);
           setTokenAllowance(newTokenAllowance);
         }
       }).catch((error: any) => {
@@ -701,9 +703,9 @@ export default function BatchStreamCreation() {
             endDate: ""
           }]);
           
-          const newTokenBalance: string = await erc20ContractInterface.balanceOf(currentUserAddress);
+          const newTokenBalance: string = await erc20ContractInterface.balanceOf(session?.address);
           setTokenBalance(newTokenBalance);
-          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, batchStreamContract);
+          const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(session?.address, batchStreamContract);
           setTokenAllowance(newTokenAllowance);
         }
       }).catch((error: any) => {
@@ -732,16 +734,16 @@ export default function BatchStreamCreation() {
     const controller: AbortController = new AbortController();
 
     async function getTokenInfo(): Promise<void> {
-      if(!activeChainId || !currentUserAddress || !token) { return };
+      if(!activeChainId || !session?.address || !token) { return };
             
       try{
-        const newTokenBalance: string = await erc20ContractInterface.balanceOf(currentUserAddress);
+        const newTokenBalance: string = await erc20ContractInterface.balanceOf(session?.address);
 
         if (controller.signal.aborted) {return;}
         
         setTokenBalance(newTokenBalance);
 
-        const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(currentUserAddress, batchStreamContract);
+        const newTokenAllowance: BigNumber = await erc20ContractInterface.allowance(session?.address, batchStreamContract);
 
         if (controller.signal.aborted) {
             return;
@@ -760,7 +762,7 @@ export default function BatchStreamCreation() {
     return () => {
         controller.abort();
     };
-  }, [activeChainId, currentUserAddress, erc20ContractInterface, batchStreamContract, token]);
+  }, [activeChainId, session?.address, erc20ContractInterface, batchStreamContract, token]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent): void => {

@@ -22,6 +22,7 @@ import { formatUsdValue } from "@/lib/utils";
 import { DashboardShimmerLoader } from "@/components/stream/DashboardShimmerLoader";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
+import { useAuth } from "@/hooks/use-auth";
 
 export default function OutgoingStreams() {
   const router = useRouter();
@@ -30,10 +31,11 @@ export default function OutgoingStreams() {
   const [loadingNotifications, setLoadingNotifications] = useState<string[]>([]);
 
   const queryClient = useQueryClient()
-
+  const {session} = useAuth()
+  
   const getOutgoingStreamApiData = async() =>{
       const chainIds = SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) => chain.id)
-      return fetchStreamsFromApiByChains(address as `0x${string}`, chainIds, "outgoing")
+      return fetchStreamsFromApiByChains(session?.address as `0x${string}`, chainIds, "outgoing")
   }
   
   const {
@@ -45,7 +47,7 @@ export default function OutgoingStreams() {
   } = useQuery({
     queryKey: ['outgoingStreams'],
     queryFn: getOutgoingStreamApiData,
-    enabled: !!address
+    enabled: !!session?.address
   })
   
   const withdrawFromStream = async() =>{}
@@ -65,7 +67,7 @@ export default function OutgoingStreams() {
     legacyStats,
     isPricesLoading,
     pricesError
-  } = useOutgoingStreamsWithPrices(streamApiData || [], address as string);
+  } = useOutgoingStreamsWithPrices(streamApiData || [], session?.address as string);
 
   useEffect(() => {
     const notifications = [];
@@ -244,7 +246,7 @@ export default function OutgoingStreams() {
           <StreamList 
             streams={outgoingStreams} 
             title="Your Outgoing Streams"
-            currentUserAddress={address as `0x${string}`}
+            currentUserAddress={session?.address as `0x${string}`}
             shouldAddStreamTypeFilter={false}
             isPartiallyLoading={{
               outgoing: isLoading,
