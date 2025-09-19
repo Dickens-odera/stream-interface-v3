@@ -1603,7 +1603,7 @@ export default function BatchStreamCreation() {
                 </SelectTrigger>
                 <SelectContent>
                   {
-                    SUPPORTED_CHAINS.filter((chain) => chain.isActive == true).map((chain) =>(
+                    SUPPORTED_CHAINS.filter((chain) => chain.isActive == true && chain?.isBatchStreamCompatible == true).map((chain) =>(
                       <SelectItem key={chain.id} value={chain.id.toString()}>
                         <div className="flex flex-row items-start gap-2">
                           <Image 

@@ -26,7 +26,8 @@ export interface ChainProps{
      isActive: boolean;
      alias?: string;
      coingeckoPlatformName?: string;
-     blockExplorerUrl?: string
+     blockExplorerUrl?: string;
+     isBatchStreamCompatible?: boolean;
 }
 
 export const SUPPORTED_CHAINS: ChainProps[] = [
@@ -37,7 +38,8 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         logoUri: CELO_LOGO.src,
         alias: 'celo',
         coingeckoPlatformName: 'celo',
-        blockExplorerUrl: "https://celoscan.io" 
+        blockExplorerUrl: "https://celoscan.io",
+        isBatchStreamCompatible: false 
     },
     {
         id: LINEA_MAINNET_ID,
@@ -46,7 +48,8 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         logoUri: LINEA_LOGO.src,
         alias: 'linea',
         coingeckoPlatformName: 'linea',
-        blockExplorerUrl: "https://lineascan.build"
+        blockExplorerUrl: "https://lineascan.build",
+        isBatchStreamCompatible: true
     },
     {
         id: POLYGON_MAINNET_ID,
@@ -55,7 +58,8 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         logoUri: POLYGON_LOGO.src,
         alias: 'polygon',
         coingeckoPlatformName: 'polygon-pos',
-        blockExplorerUrl: "http://polygonscan.com"
+        blockExplorerUrl: "http://polygonscan.com",
+        isBatchStreamCompatible: false
     },
     {
         id: BSC_MAINNET_ID,
@@ -64,7 +68,8 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         logoUri: BSC_LOGO.src,
         alias: 'bsc',
         coingeckoPlatformName: 'binance-smart-chain',
-        blockExplorerUrl: "https://bscscan.com"
+        blockExplorerUrl: "https://bscscan.com",
+        isBatchStreamCompatible: false
     },
     {
         id: BASE_MAINNET_CHAIN_ID,
@@ -73,7 +78,8 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         logoUri: BASE_LOGO.src,
         alias: 'base',
         coingeckoPlatformName: 'base',
-        blockExplorerUrl: "http://basescan.org"
+        blockExplorerUrl: "http://basescan.org",
+        isBatchStreamCompatible: false
     },
     {
         id: ARBITRUM_MAINNET_ID,
@@ -82,6 +88,7 @@ export const SUPPORTED_CHAINS: ChainProps[] = [
         logoUri: ARBITRUM_LOGO.src,
         alias: "arbitrum",
         coingeckoPlatformName: 'arbitrum-one',
-        blockExplorerUrl: "https://arbiscan.io"
+        blockExplorerUrl: "https://arbiscan.io",
+        isBatchStreamCompatible: false
     }
 ]
