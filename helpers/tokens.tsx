@@ -95,6 +95,7 @@ export const BASE_MAINNET_CHAIN_ID: number = 8453;
 export const DEFAULT_TOKEN_DECIMALS: number = 18;
 
 export const AJIRA_PAY_FINANCE_TOKEN = "0x9DBC0Ad09184226313FbDe094E7c3DD75c94f997"
+export const MAIN_AJIRA_PAY_FINANCE_TOKEN_ON_LINEA_MAINNET = "0x7324A70d1A70Cf0E9dAb2ea8335Ced1EC100bcF3"
 
 export type TokenItem = {
     value: string;
