@@ -195,7 +195,7 @@ const TOKENS: TokenMap = {
     { value: "0x092b9e25a7d143c83d44c27194f5cee7c1150f22", decimals: 18, image: "", id: "CatWifCap", text: "CWC"},
     { value: "0x1789e0043623282D5DCc7F213d703C6D8BAfBB04", decimals: 18, image: "", id: "LINEA", text:"LINEA"},
     // { value: "0xd3003060e18a7afc318f050255291078e9cf76b3", decimals: 18, image: "", id: "MOTH", text:"MOTH" },
-    { value: "0xaca92e438df0b2401ff60da7e4337b687a2435da", decimals: 18, image: "", id:" mUSD", text: "mUSD"},
+    { value: "0xaca92e438df0b2401ff60da7e4337b687a2435da", decimals: 6, image: "", id:" mUSD", text: "mUSD"},
   ],
   [AVALANCHE_MAINNET_ID]: [
     { value: "0x9366d30FeBA284E62900f6295BC28c9906f33172", decimals: 6, image: "", id: "BioFi", text: "BioFi" },

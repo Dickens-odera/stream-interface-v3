@@ -8,7 +8,22 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, DollarSign, Gift, Share2, Copy, CheckCircle, Trophy, TrendingUp, Star, Search, Filter, ArrowUpDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { 
+  Users, 
+  DollarSign, 
+  Gift, 
+  Share2, 
+  Copy, 
+  CheckCircle, 
+  Trophy, 
+  TrendingUp, 
+  Star, 
+  Search, 
+  Filter, 
+  ArrowUpDown, 
+  ChevronLeft, 
+  ChevronRight 
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useReferrals } from "@/hooks/useReferrals";
 import type { 
