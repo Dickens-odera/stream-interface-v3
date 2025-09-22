@@ -26,17 +26,28 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useReferrals } from "@/hooks/useReferrals";
+import { useReferralDetection } from "@/hooks/useReferralDetection";
 import type { 
   ReferralStats, 
-  ReferralUser, 
-  GeneratedReferralCode,
+  ReferralUser,
   TierType 
 } from "@/types/referral";
 import { ReferralShimmerLoader } from "@/components/ReferralShimmerLoader"
 
 export default function UserReferralProgramWithPagination() {
   const { toast } = useToast();
-  const { referralData, loading, generateReferralCode } = useReferrals();
+  
+  const { 
+    referralData, 
+    loading, 
+    error,
+    generateReferralCode, 
+    fetchReferralStats,
+    refetch 
+  } = useReferrals();
+  
+  const { isProcessingReferral, referralProcessed } = useReferralDetection();
+
   const [referralCode, setReferralCode] = useState<string>('');
   const [referralLink, setReferralLink] = useState<string>('');
   const [isInitialized, setIsInitialized] = useState<boolean>(false);
@@ -61,29 +72,6 @@ export default function UserReferralProgramWithPagination() {
   const itemsPerPage = 6;
 
   const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-
-  const locallyGenerateReferralCode = (): string => {
-    const characters = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
-    let result = 'user_';
-    for (let i = 0; i < 8; i++) {
-      result += characters.charAt(Math.floor(Math.random() * characters.length));
-    }
-    return result;
-  };
-
-  const getReferralCode = (): string => {
-    if (typeof window === 'undefined') return '';
-    
-    const existingCode = localStorage.getItem('referralCode');
-    
-    if (existingCode) {
-      return existingCode;
-    }
-    
-    const newCode = locallyGenerateReferralCode();
-    localStorage.setItem('referralCode', newCode);
-    return newCode;
-  };
 
   const copyToClipboard = (text: string, label: string): void => {
     navigator.clipboard.writeText(text);
@@ -113,29 +101,22 @@ export default function UserReferralProgramWithPagination() {
     }
   };
 
-  // Initialize referral code only once
   useEffect(() => {
-    if (!isInitialized) {
+    if (!isInitialized && !loading) {
       const initializeReferral = async () => {
         try {
-          const result: GeneratedReferralCode | null = await generateReferralCode();
+          const result = await generateReferralCode();
           if (result) {
             setReferralCode(result.code);
             setReferralLink(result.link);
-          } else {
-            // Fallback to local generation if API fails
-            const localCode = getReferralCode();
-            const localLink = `${APP_URL}/dashboard?ref=${localCode}`;
-            setReferralCode(localCode);
-            setReferralLink(localLink);
           }
         } catch (error) {
           console.error('Failed to generate referral code:', error);
-          // Fallback to local generation
-          const localCode = getReferralCode();
-          const localLink = `${APP_URL}/dashboard?ref=${localCode}`;
-          setReferralCode(localCode);
-          setReferralLink(localLink);
+          toast({
+            title: "Error",
+            description: "Failed to generate referral code",
+            variant: "destructive"
+          });
         } finally {
           setIsInitialized(true);
         }
@@ -143,14 +124,34 @@ export default function UserReferralProgramWithPagination() {
       
       initializeReferral();
     }
-  }, [generateReferralCode, isInitialized, APP_URL]);
+  }, [generateReferralCode, isInitialized, loading, toast]);
 
-  // Fetch leaderboard data on component mount
   useEffect(() => {
     fetchLeaderboard();
   }, []);
 
-  // Provide default values with proper typing
+  useEffect(() => {
+    if (isProcessingReferral) {
+      toast({
+        title: "Processing referral...",
+        description: "Setting up your referral connection",
+      });
+    }
+    if (referralProcessed && !isProcessingReferral) {
+      refetch();
+    }
+  }, [isProcessingReferral, referralProcessed, refetch, toast]);
+
+  useEffect(() => {
+    if (error) {
+      toast({
+        title: "Error",
+        description: error,
+        variant: "destructive"
+      });
+    }
+  }, [error, toast]);
+
   const defaultStats: ReferralStats = {
     totalReferrals: '0',
     totalEarned: '$0.00',
@@ -332,7 +333,6 @@ export default function UserReferralProgramWithPagination() {
 
   return (
     <div className="space-y-8 p-6">
-      
       <div className="space-y-2">
         <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
           Referral Hub
@@ -396,16 +396,17 @@ export default function UserReferralProgramWithPagination() {
                   <Button
                     onClick={() => copyToClipboard(referralLink, "Referral link")}
                     className="bg-crypto-cyan hover:opacity-90"
+                    disabled={!referralLink}
                   >
                     <Copy className="w-4 h-4" />
                   </Button>
                 </div>
                 <div className="flex gap-2">
-                  <Button className="flex-1 bg-gradient-primary">
+                  <Button className="flex-1 bg-gradient-primary" disabled={!referralLink}>
                     <Share2 className="w-4 h-4 mr-2" />
                     Share Link
                   </Button>
-                  <Button variant="outline" className="bg-muted/20 border-border/50">
+                  <Button variant="outline" className="bg-muted/20 border-border/50" disabled={!referralLink}>
                     Generate QR
                   </Button>
                 </div>
@@ -428,6 +429,7 @@ export default function UserReferralProgramWithPagination() {
                   <Button
                     onClick={() => copyToClipboard(referralCode, "Referral code")}
                     className="bg-crypto-orange hover:opacity-90"
+                    disabled={!referralCode}
                   >
                     <Copy className="w-4 h-4" />
                   </Button>
