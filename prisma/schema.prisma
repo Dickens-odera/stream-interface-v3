@@ -37,7 +37,16 @@ model User {
   totalStreamed Decimal  @default(0)
   streamCount   Int      @default(0)
   isActive      Boolean  @default(true)
-  
+}
+
+model ReferralEvent {
+  id              Int      @id @default(autoincrement())
+  type            String   @db.VarChar(50)
+  referrerAddress String   @db.VarChar(255)
+  referredAddress String   @db.VarChar(255)
+  referralCode    String   @db.VarChar(50)
+  metadata        Json?    // JSONB maps to Json in Prisma
+  createdAt       DateTime @default(now())
 }
 
 model ReferralEarning {

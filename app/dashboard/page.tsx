@@ -9,7 +9,10 @@ import {
   ArrowUpToLine,
   AlertTriangle,
   RefreshCw,
-  Wifi
+  Wifi,
+  CheckCircle,
+  UserPlus,
+  Loader2
  } from "lucide-react";
 import { StreamList } from "@/components/StreamList";
 import { StatsCard } from "@/components/StatsCard";
@@ -30,11 +33,17 @@ import { DashboardShimmerLoader } from "@/components/stream/DashboardShimmerLoad
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { useAuth } from "@/hooks/use-auth";
+import { useReferralDetection } from "@/hooks/useReferralDetection";
+import { useReferrals } from "@/hooks/useReferrals";
 
 export default function DashboardHome() {
   const {address: userAddress} = useAccount()
   const [loadingNotifications, setLoadingNotifications] = useState<string[]>([]);
-  const {session} = useAuth()
+  const {session, isAuthenticated} = useAuth()
+
+  // Referral system hooks
+  const { isProcessingReferral, referralProcessed } = useReferralDetection();
+  const { referralData, loading: referralLoading, error: referralError } = useReferrals();
 
   const queryClient = useQueryClient()
 
@@ -114,8 +123,23 @@ export default function DashboardHome() {
     if (isLoading) notifications.push("Loading outgoing streams...");
     if (incomingStreamLoading) notifications.push("Loading incoming streams...");
     if (isPricesLoading) notifications.push("Fetching USD prices...");
+    if (isProcessingReferral) notifications.push("Processing referral...");
     setLoadingNotifications(notifications);
-  }, [isLoading, incomingStreamLoading, isPricesLoading]);
+  }, [isLoading, incomingStreamLoading, isPricesLoading, isProcessingReferral]);
+
+  // Enhanced dashboard title with referral info
+  const getDashboardTitle = () => {
+    return (
+      <div className="space-y-2">
+        <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
+          Welcome to Your Dashboard
+        </h1>
+        <p className="text-muted-foreground">
+          Monitor your token streams, portfolio, and stream new payments across multiple chains.
+        </p>
+      </div>
+    );
+  };
 
   if (shouldShowMainLoader) {
       return(
@@ -126,7 +150,6 @@ export default function DashboardHome() {
           loadingText="Loading dashboard data..."
         />
       )
-
   }
 
   if (shouldShowError) {
@@ -196,16 +219,8 @@ export default function DashboardHome() {
 
   return (
     <div className="space-y-8">
-      <div className="space-y-2">
-        <h1 className="text-3xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-          Welcome to Your Dashboard
-        </h1>
-        <p className="text-muted-foreground">
-          Monitor your token streams, portfolio, and stream new payments across multiple chains.
-        </p>
-      </div>
+      {getDashboardTitle()}
 
-      {/* Loading Notifications - Show when some data is still loading */}
       {loadingNotifications.length > 0 && hasAnyData && (
         <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
           <div className="flex items-center gap-2">
