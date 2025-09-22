@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button"
 import { useAuth } from "@/hooks/use-auth";
 import { useReferralDetection } from "@/hooks/useReferralDetection";
 import { useReferrals } from "@/hooks/useReferrals";
+import { Suspense } from "react"
 
 export default function DashboardHome() {
   const {address: userAddress} = useAccount()
@@ -218,7 +219,9 @@ export default function DashboardHome() {
     }
 
   return (
-    <div className="space-y-8">
+    <>
+      <Suspense>
+            <div className="space-y-8">
       {getDashboardTitle()}
 
       {loadingNotifications.length > 0 && hasAnyData && (
@@ -322,5 +325,8 @@ export default function DashboardHome() {
         </div>
       </div>
     </div>
+      </Suspense>
+    </>
+
   );
 }
