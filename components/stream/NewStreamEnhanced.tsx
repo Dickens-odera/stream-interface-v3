@@ -1273,11 +1273,13 @@ export default function NewStreamEnhanced() {
         if (receipt) {
           const _amount = parseUnits(amount, token?.decimals as number);
 
+          //const value = parseFloat(amount) > 0 ? (parseFloat(amount) / (10 ** token?.decimals as number)) : 0;
+
           await handleStreamCompletion({
             txHash: receipt,
             fromAddress: session?.address!,
             toAddress: finalRecipientAddress,
-            amount: parseFloat(_amount.toString()),
+            amount: parseFloat(amount.toString()), //_amount
             tokenAddress: token?.value!,
             chainId: selectedChainId,
             streamStartTime: streamStartTime.toNumber(),
